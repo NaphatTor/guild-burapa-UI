@@ -1,0 +1,18 @@
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand-icon">🌷</div>
+      <div><div class="brand">วังบูรพา</div><div class="subtitle">รวมเมล็ดพันธุ์ที่คนในกิลด์มี</div></div>
+    </div>
+    <div class="badge">🚢 Boat League</div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar" aria-label="เมนูหลัก">
+      <div class="menu-title">เมนู</div>
+      <a routerLink="/inventory/member" routerLinkActive="active">🌱 เมล็ดพันธุ์ที่มี</a>
+      <a routerLink="/inventory/overview" routerLinkActive="active">🔎 ภาพรวมกิล</a>
+    </aside>
+    <main class="content"><router-outlet></router-outlet></main>
+  </div>
+</div>

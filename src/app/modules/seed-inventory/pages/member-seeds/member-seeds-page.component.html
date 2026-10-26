@@ -1,0 +1,44 @@
+<section class="page-head">
+  <div>
+    <div class="eyebrow">MEMBER</div>
+    <h1>เมล็ดพันธุ์ที่มี</h1>
+    <p>เลือกชื่อของคุณและใส่ดอกไม้ที่คุณมี</p>
+  </div>
+</section>
+<section class="card two-col">
+  <div>
+    <label>ชื่อสมาชิก</label>
+    <select [(ngModel)]="currentMemberId" (ngModelChange)="onMemberChange()">
+      <option *ngFor="let member of members" [value]="member.id">{{ memberName(member) }}</option>
+    </select>
+
+    <label class="field-gap">ค้นหาแล้วเพิ่มเมล็ดพันธุ์</label>
+    <input [(ngModel)]="searchTerm" autocomplete="off" placeholder="พิมพ์ชื่อเมล็ดพันธุ์ที่นี่">
+
+    <div class="suggestions" *ngIf="searchTerm.trim()">
+      <button type="button" *ngFor="let flower of suggestions" (click)="addSeed(flower)">＋ {{ flower }}</button>
+      <button type="button" class="new-flower" *ngIf="!suggestions.length && canCreateFlower"
+        (click)="createFlower()">ไม่พบชื่อดอกไม้นี้ พิ่มพ์ชื่อดอก: <strong>{{ searchTerm.trim() }}
+          ที่นี่</strong></button>
+      <div class="empty-small" *ngIf="!suggestions.length && !canCreateFlower">รายการที่ตรงกันถูกเลือกไว้แล้ว</div>
+    </div>
+    <div class="message" *ngIf="flowerMessage">{{ flowerMessage }}</div>
+    <button class="primary save" type="button" (click)="save()">💾 บันทึกข้อมูล</button>
+    <div class="success" *ngIf="savedMessage">{{ savedMessage }}</div>
+  </div>
+
+  <div>
+    <div class="section-bar">
+      <h2>ดอกไม้ที่เลือก <span>({{ selectedSeeds.length }} ชนิด)</span></h2><button class="outline" type="button"
+        (click)="clearSeeds()">ล้างรายการ</button>
+    </div>
+    <div class="chips" *ngIf="selectedSeeds.length; else emptySeeds">
+      <span class="chip" *ngFor="let seed of selectedSeeds; let i = index">{{ seed }} <button type="button"
+          (click)="removeSeed(i)" [attr.aria-label]="'ลบ ' + seed">×</button></span>
+    </div>
+    <ng-template #emptySeeds>
+      <div class="empty">ยังไม่มีเมล็ดพันธุ์ที่เลือก</div>
+    </ng-template>
+    <div class="notice">💡 ถ้าไม่พบชื่อ สามารถเพิ่มดอกไม้ใหม่ได้</div>
+  </div>
+</section>
