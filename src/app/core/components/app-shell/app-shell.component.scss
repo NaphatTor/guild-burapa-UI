@@ -2,6 +2,15 @@
     min-height: 100vh;
 }
 
+.account { display: flex; gap: 12px; align-items: center; }
+.account button {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    background: var(--surface);
+    color: var(--brand-strong);
+}
+
 .topbar {
     height: 72px;
     padding: 0 28px;

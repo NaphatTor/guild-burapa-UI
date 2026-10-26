@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { GuildMember, memberDisplayName } from '../../../../shared/models/guild-member.model';
 import { SeedInventoryService } from '../../services/seed-inventory.service';
 
@@ -6,6 +6,7 @@ import { SeedInventoryService } from '../../services/seed-inventory.service';
   standalone: false,
   selector: 'app-member-seeds-page',
   templateUrl: './member-seeds-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./member-seeds-page.component.scss'],
 })
 export class MemberSeedsPageComponent implements OnInit {

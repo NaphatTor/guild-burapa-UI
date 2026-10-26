@@ -4,8 +4,13 @@
       <div class="brand-icon">🌷</div>
       <div><div class="brand">วังบูรพา</div><div class="subtitle">รวมเมล็ดพันธุ์ที่คนในกิลด์มี</div></div>
     </div>
-    <div class="badge">🚢 Boat League</div>
+    <div class="account" *ngIf="auth.state$ | async as state">
+      <span *ngIf="state.profile">{{ state.profile.username }}</span>
+      <button *ngIf="state.uid" type="button" (click)="logout()">ออกจากระบบ</button>
+      <span *ngIf="!state.uid" class="badge">🚢 Boat League</span>
+    </div>
   </header>
+  <p *ngIf="logoutError" role="alert">{{ logoutError }}</p>
 
   <div class="workspace">
     <aside class="sidebar" aria-label="เมนูหลัก">
