@@ -73,7 +73,7 @@ Phase 3 integration checks previously passed: 13 API/emulator groups, 8 groups t
 browser login/session restore/logout/guard, and isolated Firestore-outage 503 handling. Those tests preceded screen integration.
 Member Seeds and Guild Overview now use the API; `/admin` provides the five supported Admin operations.
 Legacy localStorage data and its old service remain intact as migration sources; the current screens do not use that service.
-Starter-only migration has now passed offline validation, local Emulator apply and a zero-change rerun; no real browser localStorage export has been provided/read. See [the migration guide](../migration/README.md).
+Starter-only migration has now passed offline validation, local Emulator apply and a zero-change rerun; the owner confirmed the source is starter only, so no real browser localStorage export is required or has been read. See [the migration guide](../migration/README.md).
 
 All emulator services bind to loopback. Use the same project namespace for Angular, Emulator Suite, and the local backend. Local exports belong in the API repository's ignored `firebase/emulator-data/`; none are imported automatically. Emulator data is temporary unless explicitly exported; restart persistence has not been accepted.
 
@@ -123,6 +123,6 @@ The configured global Maven mirror is unreachable on this machine. A temporary p
 ## Deployment blockers and pending acceptance
 
 - Production `apiBaseUrl` intentionally remains `https://REPLACE_WITH_BACKEND_HOST/api/v1`; this is a deployment blocker. Production emulators are disabled; live mode rejects emulator environment variables.
-- Two-device acceptance, persistence across redeploy/restart, actual-browser export migration, backup/restore, and rollback remain pending.
+- Two-device acceptance, persistence across redeploy/restart, backup/restore, and rollback remain pending.
 - Backend and Hosting deployment have not been performed. Deployment requires separate approval; this README does not authorize it.
 - Earlier emulator API/concurrency checks were run using temporary local harnesses. A repeatable full emulator integration suite in the repository remains follow-up work. DOM tests use test doubles and do not replace those checks.

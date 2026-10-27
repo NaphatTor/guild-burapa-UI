@@ -2,6 +2,14 @@
 
 The authoritative plan is [section 11 of the main plan](../database-api-plan.md). Export preparation lives in this UI repository; validation/import lives in the [API repository](https://github.com/NaphatTor/guild-burapa-API). The importer has no production mode. No browser localStorage export has been provided or read during implementation.
 
+## Confirmed source for the current migration
+
+On 2026-10-27 the owner confirmed that nobody has entered real inventory data in the old application: the displayed data is the repository starter. **Use starter only for this migration. No browser URL/profile search or localStorage export is needed.** The browser-snapshot instructions below are retained only for a future, explicitly supplied source; do not merge snapshots or add starter fallback to actual data without review.
+
+Prepare a new starter-only export with the command below, preserve a byte-identical backup in a sibling folder outside both repositories (for example `../guild-migration-backups/`), and compare SHA-256 hashes. Keep the working export and reports in ignored `migration-private/`. Never modify the starter TypeScript source to perform migration.
+
+Confirmed-source recheck: 13 members, 65 flowers, 79 seed links; zero invalid records, warnings or duplicates. Offline validation passed. Read-only Emulator preview found the complete previously imported set; both subsequent apply runs created/updated zero records, with 13/65/79 unchanged. This reused the local suite at 8083; no production, account provisioning or deployment was performed. Exports/reports/backups remain outside Git.
+
 ## Sources and format
 
 The preserved service is `src/app/modules/seed-inventory/services/seed-inventory.service.ts`; starter members are in `src/app/modules/seed-inventory/data/member.ts`. The flower catalog is derived from the starter seeds. Check these paths against the repository if locating the retained service.
@@ -15,7 +23,7 @@ The existing service overlays saved seeds onto starter members by ID/name, with 
 
 Repository starter inspection on 2026-10-27 found **13 members, 65 unique flowers, 79 member/flower seed links** and no invalid/duplicate records. The earlier plan's larger catalog estimate is not present in this source; a complete catalog must be supplied if more flowers are expected. These counts describe repository data, not a user's current browser inventory.
 
-## 1. Export without changing the old browser
+## 1. Optional future browser export without changing the old browser
 
 Open the old application's **exact original origin** in your own browser. `localhost`, `127.0.0.1`, and different ports have separate storage. Copy the contents of [export-browser.js](../scripts/migration/export-browser.js) into that page's DevTools console and run it manually.
 
@@ -136,4 +144,4 @@ mvn clean verify
 
 It leaves uniquely named fictional fixtures in the Emulator and does not delete existing data. With Java 24 the suite contains 59 tests: 58 pass with this opt-in enabled and the live credential smoke is skipped. Without the Emulator opt-in, 57 pass and both optional tests are skipped. This importer test does not replace a full API/browser integration harness.
 
-Still needed from the owner: actual exports from each original browser/device; the authoritative snapshot selection; identity/rename/metadata conflict resolutions; any missing full flower catalog; approval of imported historical creator=null; the first real ADMIN identity and verified account-to-member assignments. Actual-browser migration, two-device/restart/redeploy persistence, production backup/restore, rollback and production migration remain **pending**. Production API URL is still a placeholder and a deployment blocker. No production or deployment work is authorized by this guide.
+For the confirmed starter-only source, no actual browser export or snapshot-selection decision is outstanding. If real browser data is supplied later, review its authoritative source and any identity/metadata conflicts before merging; the existing browser preparation command includes starter fallback and must not be applied automatically. Any catalog expansion beyond these 65 flowers is separate work. The first real ADMIN identity and verified account-to-member assignments still require owner decisions; imported historical creators remain null. Two-device/restart/redeploy persistence, production backup/restore, rollback and production migration remain **pending**. Production API URL is still a placeholder and a deployment blocker. No production or deployment work is authorized by this guide.

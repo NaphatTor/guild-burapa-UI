@@ -29,10 +29,10 @@ Member Seeds, Guild Overview and Admin use Spring APIs with Firebase Bearer toke
 
 Firebase Hosting configuration belongs here. Firestore rules, indexes, and the only Auth/Firestore Emulator Suite configuration belong in the API repository. Both `.firebaserc` files select only `burapa-ed6dd`.
 
-Production builds disable emulators. The production API URL deliberately remains `https://REPLACE_WITH_BACKEND_HOST/api/v1`: deployment is blocked until it is explicitly configured and accepted. No deployment is authorized by these setup commands. Starter-only Emulator migration and rerun are verified; actual-browser migration, two-device/redeploy persistence, backup/restore, and rollback remain pending in the main plan.
+Production builds disable emulators. The production API URL deliberately remains `https://REPLACE_WITH_BACKEND_HOST/api/v1`: deployment is blocked until it is explicitly configured and accepted. No deployment is authorized by these setup commands. Starter-only Emulator migration and rerun are verified; the owner confirmed starter-only data and no browser export is needed. Two-device/redeploy persistence, backup/restore, and rollback remain pending in the main plan.
 
 Do not commit credentials, real tokens/passwords, emulator exports, dependencies, build outputs, or cache. `docs/database-api-plan.md` is an obsolete plan and is excluded.
 
 ## Legacy migration
 
-See [migration/README.md](migration/README.md) for the browser export helper, offline validation, Emulator-only apply/rerun, member mapping and first-ADMIN procedure. No real browser export has been supplied or read. Keep exports/mappings/reports in ignored migration-private/. Run npm run test:migration for the five export tests. Starter-only verification found 13 members, 65 flowers and 79 seed links; the second Emulator import created/updated zero records.
+See [migration/README.md](migration/README.md) for the browser export helper, offline validation, Emulator-only apply/rerun, member mapping and first-ADMIN procedure. The owner confirmed the existing data is starter only; no real browser export is needed or has been read. Keep exports/mappings/reports in ignored migration-private/. Run npm run test:migration for the five export tests. Starter-only verification found 13 members, 65 flowers and 79 seed links; the second Emulator import created/updated zero records.

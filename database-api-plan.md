@@ -771,7 +771,7 @@ test fail หลังตรวจหนึ่งรอบ         → สลั
 - [x] overview รวม flower ไม่มี owner และตัด owner inactive (local API integration และ frontend tests)
 - [x] API/Firestore error ไม่กลายเป็น empty state (local outage และ DOM tests)
 - [x] เครื่องมือ export/import มี offline dry-run และ Emulator apply/rerun ไม่ซ้ำ (starter 13 สมาชิก / 65 flowers / 79 seed links; ยังไม่มี export จาก browser จริง)
-- [ ] รับ localStorage export จริงจากแต่ละเครื่อง ตรวจ identity/ข้อมูลซ้ำ และยืนยันผล migration กับเจ้าของข้อมูล
+- [x] ผู้ใช้ยืนยันใช้ข้อมูลตั้งต้นเท่านั้น ไม่มีข้อมูลกรอกจริงใน localStorage จึงไม่ต้องรับ browser export; หากมีข้อมูลจริงภายหลังต้องตรวจ source/identity ก่อนรวม
 - [x] ไม่พบ service-account JSON, private key หรือรหัสผ่านใช้งานจริงในไฟล์ที่ Git มองเห็น; ค่ารหัสผ่านใน tests เป็น fixture จำลองเท่านั้น
 - [x] firestore.rules ไม่เปิด public
 - [x] local Emulator checks และ frontend tests ผ่าน; production/live credential acceptance ยังไม่ทำ
@@ -806,7 +806,7 @@ test fail หลังตรวจหนึ่งรอบ         → สลั
 - [x] Browser local recheck กับ Backend/Emulator จริง: Member Seeds และ Overview โหลดเสร็จโดยไม่คลิกซ้ำ, ผลค้นหา debounce อัปเดตเอง, substring มีปุ่มสร้างแต่ exact normalized duplicate ไม่มี, Admin โหลดรายชื่อได้เอง (การส่งฟอร์ม async success/error ตรวจผ่าน DOM test doubles)
 - [x] หยุดเฉพาะ Backend local ของโปรเจกต์ที่ล็อก JAR และรัน `mvn clean verify` ใหม่ผ่านด้วย Java 24.0.1/Maven 3.9.12: 49 ผ่าน, 1 live credential test skipped; settings ชั่วคราวถูกลบและ global settings ไม่เปลี่ยน
 - [ ] full Emulator integration harness แบบทำซ้ำได้ใน repo (ผล Phase 3 เดิมมาจาก temporary local harness); DOM tests ใช้ test doubles ไม่ใช่ end-to-end server tests
-- [ ] acceptance สองเครื่อง, persistence หลัง redeploy/restart, migration จาก browser export จริง, backup/restore และ rollback
+- [ ] acceptance สองเครื่อง, persistence หลัง redeploy/restart, backup/restore และ rollback
 - [ ] production readiness: backend URL ยังเป็น placeholder, ยังไม่ deploy Backend/Hosting และยังไม่ทดสอบ live credential
 
 ### Migration tooling ณ 2026-10-27 (Emulator เท่านั้น)
@@ -816,7 +816,9 @@ test fail หลังตรวจหนึ่งรอบ         → สลั
 - [x] Emulator importer เพิ่มเฉพาะข้อมูลที่ขาด รักษา metadata/seed เดิม ไม่สร้าง Auth user และไม่ลบข้อมูล; รัน starter ซ้ำ created/updated เป็นศูนย์
 - [x] UI build และ tests 56 รายการผ่าน; Java 24 clean verify: 58 ผ่าน / 1 live credential smoke skipped รวม migration unit 8 และ Emulator integration 1
 - [x] คู่มือ export/review/import, identity mapping, account memberId และวิธี bootstrap ADMIN เฉพาะ Emulator: [migration/README.md](migration/README.md)
-- [ ] รับ export จริง เลือก snapshot หลัก แก้ชื่อ/identity conflict ยืนยัน catalog ที่อาจไม่ครบ และยอมรับ historical createdByUid=null
+- [x] ยืนยัน source เป็น starter เท่านั้น: 13 สมาชิก / 65 flowers / 79 seed links, invalid/duplicates/warnings เป็นศูนย์; สำรอง export นอก repo และเทียบ hash ตรงกัน
+- [x] ตรวจ Emulator ที่มี starter อยู่แล้วและ apply ซ้ำสองรอบ: created/updated เป็นศูนย์; ไม่อ่านหรือแก้ localStorage
+- [ ] หากมี browser export จริงหรือขยาย catalog ในอนาคต ต้องตรวจแหล่งข้อมูล/identity ก่อนรวม; historical createdByUid คงเป็น null
 - [ ] ยืนยัน ADMIN คนแรกและ account-to-member mapping จริง; ยังไม่ได้สร้าง/เปลี่ยนบัญชีด้วย migration tool
 - [ ] ตรวจ persistence/backup/restore/rollback และ production migration/deploy ภายใต้คำสั่งแยก; production API URL ยังเป็น placeholder
 
