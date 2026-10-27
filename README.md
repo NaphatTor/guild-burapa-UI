@@ -23,7 +23,7 @@ Angular serves http://127.0.0.1:4201 and calls http://localhost:8082/api/v1. Sta
 
 Member Seeds, Guild Overview and Admin use Spring APIs with Firebase Bearer tokens. The legacy localStorage service/data are preserved for reviewed export/import and are not used as the current screens' database. ADMIN-only account/member management is at `/admin`.
 
-`npm test` runs 56 tests, including 7 Angular TestBed DOM regressions for asynchronous rendering, debounce search, exact normalized flower creation and Admin responses. The DOM suite uses network-free test doubles; the separate emulator smoke is `node tests/auth-emulator.mjs` after the API-owned Auth Emulator is running.
+`npm test` runs 67 tests, including 10 Angular TestBed DOM regressions for asynchronous rendering, debounce search, exact normalized flower creation and Admin responses. The DOM suite uses network-free test doubles; the separate emulator smoke is `node tests/auth-emulator.mjs` after the API-owned Auth Emulator is running.
 
 ## Firebase ownership and deployment status
 
@@ -36,3 +36,7 @@ Do not commit credentials, real tokens/passwords, emulator exports, dependencies
 ## Legacy migration
 
 See [migration/README.md](migration/README.md) for the browser export helper, offline validation, Emulator-only apply/rerun, member mapping and first-ADMIN procedure. The owner confirmed the existing data is starter only; no real browser export is needed or has been read. Keep exports/mappings/reports in ignored migration-private/. Run npm run test:migration for the five export tests. Starter-only verification found 13 members, 65 flowers and 79 seed links; the second Emulator import created/updated zero records.
+
+## Backend cold start
+
+Login and initial guarded navigation show connection progress. Network/timeout failures preserve the signed-in UID and offer manual retry; they do not become incorrect-password messages. Only backend GET/HEAD retry automatically for network/timeout/502/503/504 failures: at most two retries, 30 seconds per attempt and delays of 1 then 2 seconds. All writes, including account creation, reset password and seed saves, retain a 10-second timeout and are never automatically retried. Backend now targets Java 25 LTS; container evaluation remains pending in the API repo. Firebase Hosting remains Spark and production API URL remains a placeholder.

@@ -11,6 +11,7 @@ import { FirebaseAuthClient } from '../src/app/core/auth/firebase-auth.client';
 import { adminGuard, memberGuard } from '../src/app/core/auth/auth.guards';
 import { AuthState } from '../src/app/core/auth/auth.models';
 import { ApiError } from '../src/app/core/api/api-error';
+import { authErrorMessage } from '../src/app/core/auth/auth.errors';
 
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const profile = (uid: string, role = 'MEMBER', active = true) => ({ uid, username: 'muffin', role, memberId: 'm1', active });
@@ -187,4 +188,36 @@ test('interceptor-normalized authorization errors keep the existing denied auth 
     assert.equal(t.state.status, 'accessDenied');
     assert.equal(t.state.profile, null);
   } finally { t.close(); }
+});
+
+test('cold-start network/timeout failures preserve the signed-in UID and allow profile retry without another login', async () => {
+  for (const error of [new ApiError('NETWORK_ERROR'), new ApiError('TIMEOUT'), new HttpErrorResponse({ status: 504 })]) {
+    const t = setup();
+    try {
+      t.users.next(user('u1')); await tick(); t.requests[0].response.error(error);
+      assert.equal(t.state.status, 'error'); assert.equal(t.state.uid, 'u1'); assert.equal(t.state.profile, null);
+      assert.doesNotMatch(t.state.message, /ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง/);
+      t.auth.retryProfile(); await tick(); assert.equal(t.state.status, 'loadingProfile');
+      t.respond(profile('u1')); assert.equal(t.state.status, 'authenticated'); assert.equal(t.signIns.length, 0);
+    } finally { t.close(); }
+  }
+});
+
+test('Firebase network/timeout login errors are distinct from invalid credentials', () => {
+  for (const code of ['auth/network-request-failed', 'auth/timeout']) {
+    assert.match(authErrorMessage({ code }), /เชื่อมต่อ/);
+    assert.doesNotMatch(authErrorMessage({ code }), /ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง/);
+  }
+  assert.match(authErrorMessage({ code: 'auth/invalid-credential' }), /ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง/);
+});
+
+test('a slow backend profile remains connecting beyond the former ten-second deadline', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const t = setup();
+  try {
+    t.users.next(user('slow')); await tick();
+    context.mock.timers.tick(11_000); await tick();
+    assert.equal(t.state.status, 'loadingProfile'); assert.equal(t.state.uid, 'slow');
+    t.respond(profile('slow')); assert.equal(t.state.status, 'authenticated');
+  } finally { t.close(); context.mock.timers.reset(); }
 });

@@ -30,7 +30,7 @@ flowchart LR
 | Database | Cloud Firestore (production และ Firebase Emulator (local)) |
 | Hosting | Firebase Hosting |
 | Authorization | Firestore Security Rules + `users/{uid}.role` |
-| Backend | Java 24 + Spring Boot 4.1.2 + Maven |
+| Backend | Java 25 LTS + Spring Boot 4.1.2 + Maven |
 | Data access | DAO + Firebase Admin SDK |
 | API | Spring REST API `/api/v1` |
 | Database access | Spring เป็นผู้เรียก Cloud Firestore; browser ห้ามอ่าน Firestore ตรง |
@@ -42,7 +42,7 @@ flowchart LR
 ### 1.1 สิ่งที่ห้ามสร้าง
 
 - ห้ามสร้าง PostgreSQL, JdbcTemplate หรือ Flyway สำหรับระบบรอบนี้
-- ใช้ Java 24 + Spring Boot 4.1.2 + DAO เป็น backend หลัก
+- ใช้ Java 25 LTS + Spring Boot 4.1.2 + DAO เป็น backend หลัก (ผู้ใช้อนุมัติเปลี่ยนจาก Java 24 วันที่ 2026-10-27)
 - ห้ามทำ JWT เอง; Firebase Auth ออก ID token และ Spring ตรวจ token ด้วย Firebase Admin SDK
 - ห้ามให้ Angular อ่าน/เขียน Firestore โดยตรงใน production
 - ห้ามใช้ localStorage เป็นฐานข้อมูลหลัก
@@ -447,7 +447,7 @@ Controller
 
 ข้อกำหนด:
 
-- ใช้ Java 24, Spring Boot 4.1.2, Maven
+- ใช้ Java 25 LTS, Spring Boot 4.1.2, Maven
 - ใช้ Spring Web, Validation, Security และ Firebase Admin SDK
 - ไม่ใช้ JPA, PostgreSQL, JdbcTemplate หรือ Flyway
 - ใช้ `@Transactional` เฉพาะ logic ในแอปที่จำเป็น แต่ Firestore atomicity ต้องใช้ transaction/batch ของ Firestore เป็นหลัก
@@ -596,73 +596,58 @@ Firestore ไม่รองรับ contains search แบบฐานข้�
 | 9 | refresh/deploy ใหม่ | ข้อมูลยังอยู่ |
 | 10 | ใช้ Emulator + Spring integration test | ทุก security case ผ่าน |
 
-## 13. Firebase local development
+## ## 13. Firebase local development
 
-ติดตั้ง Firebase CLI และ login ในเครื่องผู้พัฒนา ไม่ commit credential:
+ใช้ project `burapa-ed6dd` เท่านั้น ไม่สร้าง dev/prod project ใหม่ตามตัวอย่างเก่า โค้ดแยกเป็น `guild-burapa-UI` และ `guild-burapa-API` แล้ว; ไม่มี `backend/` ซ้อนใน API repo และใช้ Maven โดยตรง
 
-```bash
-npm install -g firebase-tools
-firebase login
-firebase use guild-seed-finder-dev
-firebase emulators:start --only auth,firestore,hosting
+- Node 24.22.1, Angular/CLI 22.2.3 และ Java 25 LTS (Temurin 25.0.5 ผ่านการทดสอบ)
+- Angular 4201, Spring Boot 8082, Firestore Emulator 8083, Auth Emulator 9098, Emulator UI 4001
+- API repo เป็นเจ้าของ Auth/Firestore Emulator config; ตรวจพอร์ตก่อนเริ่มและใช้ suite เดิมถ้ารันอยู่ ห้ามเปิดซ้ำ
+- ไม่เปิด Hosting Emulator ใน workflow นี้ ไม่แตะ process 8080/4200
+- local profile ต้องใช้ loopback emulator hosts ทั้งคู่ และไม่โหลด credential จริง
+- production Angular ต้องปิด Emulator; Backend live ต้องไม่มี emulator variables
+
+คำสั่งตรวจจาก UI repo:
+
+```powershell
+npm test
+npm run build
 ```
 
-Spring local config ต้องตั้ง `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` และ project ID ของ dev; Angular local config ใช้ Firebase Auth Emulator สำหรับ login และ `API_BASE_URL=http://localhost:8081`
+คำสั่งตรวจจาก API repo หลังตั้ง JAVA_HOME เป็น JDK 25:
 
-รัน backend แยก:
-
-```bash
-cd backend
-./mvnw spring-boot:run
+```powershell
+mvn clean verify
 ```
 
-Angular local config ต้องชี้ไป Emulator/Backend local เมื่อ `production=false` และ production config ต้องไม่ชี้ emulator
-
-ตรวจ version:
-
-```bash
-node --version       # v24.22.1
-ng version           # Angular/CLI 22.2.3
-firebase --version
-```
+การรัน local แบบครบใช้ค่าตาม [firebase/README.md](firebase/README.md) และ [API README](https://github.com/NaphatTor/guild-burapa-API/blob/main/README.md) ไม่ใช้ project/port ตัวอย่างเก่า
 
 ## 14. Deploy
 
-ก่อน deploy production:
+ข้อจำกัดล่าสุด: ไม่เสียเงิน ไม่ผูกบัตร ไม่เปิด Blaze ไม่ใช้ Cloud Run; Frontend ใช้ Firebase Hosting Spark ภายในโควตาฟรี และ Backend คง Spring Boot + Firebase Auth/Firestore
 
-1. รัน Angular unit tests
-2. รัน Emulator rules tests
-3. `npm run build` ด้วย Node 24.22.1
-4. ตรวจ environment เป็น production project
-5. deploy backend Docker image ไป Cloud Run หรือ Docker host ที่กำหนด และตั้ง Firebase service account เป็น secret
-6. ตั้ง `API_BASE_URL` ของ frontend เป็น backend URL
-7. deploy rules/indexes ก่อน frontend หากมี schema/rule change
-8. deploy hosting
-9. smoke test login, member list, seed read/write, overview
+**ยังไม่อนุมัติสร้าง cloud resource หรือ deploy**; Render Free เป็นเพียงตัวเลือกประเมิน ไม่ใช่ host ที่เลือกแล้ว
 
-คำสั่งตัวอย่าง:
+เตรียมแล้ว:
 
-```bash
-npm ci
-npm test
-npm run build
-firebase use guild-seed-finder-prod
-firebase deploy --only firestore:rules,firestore:indexes,hosting
-```
+- API Dockerfile Java 25 LTS แบบ multi-stage, non-root runtime และ `.dockerignore` แบบ allowlist ไม่รวม secrets/export/cache
+- live profile ใช้ `0.0.0.0`, platform `PORT` และกำหนด `CORS_ALLOWED_ORIGINS` ชัดเจน
+- Angular แสดง connection state/manual retry; GET/HEAD transient failures ลองซ้ำแบบจำกัด โดยไม่ retry writes
+- build/tests และ native Java 25 JAR health/Emulator smoke ผ่าน; Docker image/container RAM/cold-start ยัง pending เพราะ Engine ไม่พร้อม
 
-Backend ต้อง build/deploy แยก:
+ก่อนเปิดใช้งานภายใต้คำสั่งแยก ต้องทำตามลำดับ:
 
-```bash
-cd backend
-./mvnw clean verify
-docker build -t guild-seed-finder-api .
-```
+1. ตรวจ Docker image build, Java patch/digest, health, RAM และ cold start ภายใต้ 512 MB / 0.1 CPU
+2. ยืนยันข้อจำกัด free hosting, การไม่ผูกบัตร, quota และ wake-up behavior; หยุดหากขั้นตอนใดต้องเสียเงิน
+3. ตั้ง runtime-only Firebase credential/identity ที่ปลอดภัยนอก Git/image และยืนยัน project `burapa-ed6dd`
+4. ตรวจ production backup/data ก่อนอนุมัติ bootstrap ADMIN/import starter แยก; importer ปัจจุบันรองรับ Emulator เท่านั้น
+5. ตั้ง Backend HTTPS URL จริงใน `environment.prod.ts`, exact Hosting origins ใน CORS และตรวจ Auth domains
+6. build/test Backend และ Angular อีกครั้งก่อน deploy ที่ได้รับอนุมัติ โดยแยก Hosting จาก UI กับ rules/indexes จาก API repo
+7. smoke test MEMBER/ADMIN, seed read/write/conflict, overview และ persistence สองเครื่อง; เก็บ rollback evidence
 
-Cloud Run หรือ Docker host ต้องมี `GOOGLE_APPLICATION_CREDENTIALS`/workload identity, `FIREBASE_PROJECT_ID`, `CORS_ALLOWED_ORIGINS` และ `SERVER_PORT` ครบก่อนรับ traffic
+Backend URL ยังเป็น placeholder และยังไม่มี runtime credential/resource/production import จากงานเตรียมนี้ ดูหลักฐานและ pending checks ใน [API container evaluation](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/container-evaluation.md)
 
-ห้ามใช้ `firebase deploy --only hosting` ถ้ามีการแก้ rules แล้วแต่ยังไม่ได้ deploy rules
-
-## 15. Backup และ rollback
+15. Backup และ rollback
 
 - export Firestore ก่อน import ใหญ่หรือแก้ rules สำคัญ
 - เก็บ export แยกจาก repo และจำกัดสิทธิ์ไฟล์
@@ -711,7 +696,7 @@ Cloud Run หรือ Docker host ต้องมี `GOOGLE_APPLICATION_CREDEN
 1. unit tests
 2. Spring integration tests + Emulator
 3. rules tests สำหรับ direct access ที่เปิดใช้ใน local
-4. build ด้วย Node 24.22.1 และ Java 24
+4. build ด้วย Node 24.22.1 และ Java 25 LTS
 5. deploy backend dev/staging
 6. deploy Firebase Hosting dev/staging
 7. smoke test
@@ -821,6 +806,19 @@ test fail หลังตรวจหนึ่งรอบ         → สลั
 - [ ] หากมี browser export จริงหรือขยาย catalog ในอนาคต ต้องตรวจแหล่งข้อมูล/identity ก่อนรวม; historical createdByUid คงเป็น null
 - [ ] ยืนยัน ADMIN คนแรกและ account-to-member mapping จริง; ยังไม่ได้สร้าง/เปลี่ยนบัญชีด้วย migration tool
 - [ ] ตรวจ persistence/backup/restore/rollback และ production migration/deploy ภายใต้คำสั่งแยก; production API URL ยังเป็น placeholder
+
+### Java 25 LTS และ Backend cold start ณ 2026-10-27
+
+ข้อกำหนด Java 25 LTS แทน Java 24 ตามการอนุมัติล่าสุด; ผลทดสอบ Java 24 ด้านบนคงไว้เป็นประวัติ ไม่ใช่ผล container ปัจจุบัน
+
+- [x] Maven target/Enforcer และ setup/migration docs ใช้ Java 25 LTS; Temurin 25.0.5 clean verify ผ่าน 61 / live credential smoke skipped 1
+- [x] Angular build และ tests 67 รายการผ่าน รวม safe read retry, ไม่มี mutation retry, logout cancellation, profile ช้ากว่า 10 วินาที และ DOM connection/error/manual retry
+- [x] GET/HEAD ลองได้สูงสุด 3 attempts, timeout 30 วินาที/attempt, delay 1/2 วินาที เฉพาะ transient failures; write timeout 10 วินาที ไม่มี automatic retry
+- [x] เตรียม Dockerfile Java 25, non-root runtime, build-context allowlist, live CORS/PORT และ entrypoint checks 6 cases; ดู [API container evaluation](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/container-evaluation.md)
+- [ ] Docker image build, container health และ RAM/cold start ภายใต้ 512 MB / 0.1 CPU: Docker Engine ยังไม่พร้อม จึงยังไม่ทดสอบและไม่วนแก้เครื่อง
+- [ ] ประเมิน Render wake-up จริงหลังได้รับคำสั่งสร้าง Free resource แยก; ยังไม่เลือก/deploy host
+
+คง Firebase Hosting Spark, ไม่ผูกบัตร, ไม่เปิด Blaze, ไม่ใช้ Cloud Run และยังไม่ทำ ADMIN/bootstrap/import production
 
 ## 18. สิ่งที่ Codex ไม่ต้องถาม
 

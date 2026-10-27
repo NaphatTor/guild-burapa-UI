@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -17,6 +17,7 @@ export class LoginPageComponent {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly cdr = inject(ChangeDetectorRef);
   username = '';
   password = '';
   submitting = false;
@@ -46,6 +47,7 @@ export class LoginPageComponent {
       this.errorMessage = authErrorMessage(error);
     } finally {
       this.submitting = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -55,6 +57,8 @@ export class LoginPageComponent {
       await this.router.navigateByUrl('/auth/login');
     } catch (error) {
       this.errorMessage = authErrorMessage(error);
+    } finally {
+      this.cdr.markForCheck();
     }
   }
 }

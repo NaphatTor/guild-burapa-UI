@@ -77,10 +77,11 @@ export class AuthService {
       }
       return user.getIdToken();
     }).pipe(
+      // Bound Firebase token retrieval separately. The interceptor owns the backend cold-start/retry window.
+      timeout(10000),
       switchMap((token) => this.http.get<unknown>(`${environment.apiBaseUrl}/auth/me`, {
         headers: { Authorization: `Bearer ${token}` }
       })),
-      timeout(10000),
       map((value): AuthState => {
         const profile = readAuthProfile(value, user.uid);
         return profile.active
@@ -93,7 +94,7 @@ export class AuthService {
           status: denied ? 'accessDenied' : 'error', uid: user.uid, profile: null,
           message: denied
             ? 'ไม่สามารถยืนยันสิทธิ์บัญชีนี้ได้ กรุณาติดต่อผู้ดูแลหรือเข้าสู่ระบบอีกครั้ง'
-            : 'เข้าสู่ Firebase แล้ว แต่ยังตรวจสอบสิทธิ์กับระบบกลางไม่ได้ กรุณาลองใหม่ภายหลัง'
+            : 'เข้าสู่ Firebase แล้ว แต่ยังเชื่อมต่อระบบกลางไม่ได้ เซิร์ฟเวอร์อาจกำลังเริ่มทำงานหรือเครือข่ายขัดข้อง กรุณาลองเชื่อมต่อใหม่'
         });
       }),
       startWith<AuthState>({ status: 'loadingProfile', uid: user.uid, profile: null, message: '' })

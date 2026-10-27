@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom, take, timeout } from 'rxjs';
+import { TimeoutError, firstValueFrom, take, timeout } from 'rxjs';
 import { FirebaseAuthClient } from '../auth/firebase-auth.client';
 import { ApiError } from './api-error';
 
@@ -11,13 +11,20 @@ export class ApiTokenService {
   async getToken(): Promise<string> {
     try {
       const user = await firstValueFrom(this.client.user$.pipe(take(1), timeout(10000)));
-      if (!user) throw new Error();
+      if (!user) throw new ApiError('AUTHENTICATION_REQUIRED', 401);
       const token = await user.getIdToken();
       const current = await firstValueFrom(this.client.user$.pipe(take(1), timeout(10000)));
-      if (!token.trim() || !current || current.uid !== user.uid) throw new Error();
+      if (!token.trim() || !current || current.uid !== user.uid) throw new ApiError('AUTHENTICATION_REQUIRED', 401);
       return token;
-    } catch {
-      throw new ApiError('AUTHENTICATION_REQUIRED', 401);
+    } catch (error: unknown) {
+      if (error instanceof ApiError) throw error;
+      if (error instanceof TimeoutError) throw new ApiError('TIMEOUT');
+      const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
+      if (code === 'auth/network-request-failed' || code === 'auth/timeout') throw new ApiError('NETWORK_ERROR');
+      if (code === 'auth/user-token-expired' || code === 'auth/invalid-user-token' || code === 'auth/user-disabled') {
+        throw new ApiError('AUTHENTICATION_REQUIRED', 401);
+      }
+      throw new ApiError('UNKNOWN_ERROR');
     }
   }
 }

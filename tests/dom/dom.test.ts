@@ -14,6 +14,10 @@ import { ApiError } from '../../src/app/core/api/api-error';
 import { MemberSeedsPageComponent } from '../../src/app/modules/seed-inventory/pages/member-seeds/member-seeds-page.component';
 import { GuildOverviewPageComponent } from '../../src/app/modules/seed-inventory/pages/guild-overview/guild-overview-page.component';
 import { AdminPageComponent } from '../../src/app/modules/admin/admin-page.component';
+import { LoginPageComponent } from '../../src/app/core/auth/login-page.component';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { CoreModule } from '../../src/app/core/core.module';
+import { AppShellComponent } from '../../src/app/core/components/app-shell/app-shell.component';
 import type { AuthState } from '../../src/app/core/auth/auth.models';
 import type { FlowerSummary, InventoryRow, MemberSummary, SeedInventory } from '../../src/app/core/api/api.models';
 
@@ -144,4 +148,55 @@ test('Admin DOM renders async member list, submission success and error without 
   root.querySelector<HTMLInputElement>('#edit-member-id')!.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
   await fixture.whenStable(); await later(() => patch.error(new ApiError('ACCESS_DENIED', 403))); await fixture.whenStable();
   assert.match(root.textContent!, /403/); assert.equal(root.querySelector<HTMLFieldSetElement>('fieldset')!.disabled, true);
+});
+
+test('Login DOM shows backend connection, a safe network error and manual retry through async states', async () => {
+  const state = new BehaviorSubject<AuthState>({ status: 'loadingProfile', uid: 'fixture', profile: null, message: '' });
+  let retries = 0;
+  await TestBed.configureTestingModule({ imports: [LoginPageComponent], providers: [provideZonelessChangeDetection(), provideRouter([]),
+    { provide: ActivatedRoute, useValue: { snapshot: { routeConfig: { path: 'auth/access-denied' }, queryParamMap: new Map() } } },
+    { provide: AuthService, useValue: { state$: state, retryProfile: () => { retries++; state.next({ status: 'loadingProfile', uid: 'fixture', profile: null, message: '' }); } } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(LoginPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  assert.match(root.querySelector('[role="status"]')!.textContent!, /กำลังเชื่อมต่อระบบกลาง/);
+  assert.equal(root.querySelector('form'), null);
+  await later(() => state.next({ status: 'error', uid: 'fixture', profile: null, message: 'เชื่อมต่อระบบกลางไม่ได้ กรุณาลองเชื่อมต่อใหม่' }));
+  await fixture.whenStable(); assert.equal(root.querySelector('[role="status"]'), null);
+  assert.doesNotMatch(root.textContent!, /ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง/);
+  const retry = [...root.querySelectorAll('button')].find((button) => button.textContent?.includes('ลองเชื่อมต่อใหม่'))!;
+  assert.ok(retry); retry.click(); await fixture.whenStable(); assert.equal(retries, 1);
+  assert.match(root.querySelector('[role="status"]')!.textContent!, /กำลังเชื่อมต่อระบบกลาง/);
+});
+
+test('Login DOM renders an asynchronous Firebase network failure, clears password and unlocks retry', async () => {
+  const state = new BehaviorSubject<AuthState>({ status: 'signedOut', uid: null, profile: null, message: '' });
+  let rejectLogin!: (reason: unknown) => void;
+  await TestBed.configureTestingModule({ imports: [LoginPageComponent], providers: [provideZonelessChangeDetection(), provideRouter([]),
+    { provide: ActivatedRoute, useValue: { snapshot: { routeConfig: { path: 'auth/login' }, queryParamMap: new Map() } } },
+    { provide: AuthService, useValue: { state$: state, login: () => new Promise<void>((_resolve, reject) => { rejectLogin = reject; }) } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(LoginPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  input(root, '#username', 'fixture'); input(root, '#password', 'fixture-only'); await fixture.whenStable();
+  root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await fixture.whenStable();
+  assert.match(root.textContent!, /กำลังเข้าสู่ระบบ/);
+  await later(() => rejectLogin({ code: 'auth/network-request-failed' })); await fixture.whenStable();
+  assert.match(root.querySelector('[role="alert"]')!.textContent!, /เชื่อมต่อ/);
+  assert.doesNotMatch(root.textContent!, /ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง/);
+  assert.equal(root.querySelector<HTMLInputElement>('#password')!.value, '');
+  assert.equal(root.querySelector<HTMLInputElement>('#username')!.disabled, false);
+});
+
+test('Shell DOM shows connection progress during initial guarded navigation before a login route exists', async () => {
+  const state = new BehaviorSubject<AuthState>({ status: 'loadingProfile', uid: 'fixture', profile: null, message: '' });
+  await TestBed.configureTestingModule({ imports: [CoreModule], providers: [provideZonelessChangeDetection(), provideRouter([]),
+    { provide: AuthService, useValue: { state$: state } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(AppShellComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  assert.match(root.querySelector('[role="status"]')!.textContent!, /กำลังเชื่อมต่อระบบกลาง/);
+  await later(() => state.next({ status: 'authenticated', uid: 'fixture', message: '',
+    profile: { uid: 'fixture', username: 'fixture', role: 'MEMBER', memberId: 'm1', active: true } }));
+  await fixture.whenStable(); assert.equal(root.querySelector('[role="status"]'), null);
 });

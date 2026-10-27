@@ -17,10 +17,10 @@ The root `database-api-plan.md` is the implementation plan. This is the UI repos
 
 ## Local Emulator Suite
 
-Use Node **24.22.1** and Java **24**, for example in PowerShell:
+Use Node **24.22.1** and Java **25 LTS**. Set JAVA_HOME to your installed JDK 25 directory; the path below is an example:
 
 ```powershell
-$env:JAVA_HOME = 'D:\Java\jdk-24.0.1'
+$env:JAVA_HOME = 'C:\tools\temurin-25'
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 node --version
 java -version
@@ -55,7 +55,7 @@ The Phase 3 run started the cached CLI with an ignored loopback-only Node networ
 Start the backend from the API repository root in a separate PowerShell terminal with process-local variables (the `.env.example` is reference only):
 
 ```powershell
-$env:JAVA_HOME = 'D:\Java\jdk-24.0.1'
+$env:JAVA_HOME = 'C:\tools\temurin-25'
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 $env:GOOGLE_APPLICATION_CREDENTIALS = ''
 $env:FIREBASE_PROJECT_ID = 'burapa-ed6dd'
@@ -91,7 +91,7 @@ Hosting serves `dist/guild-seed-finder/browser` with an SPA fallback to `index.h
 - Username is trimmed and lowercased, validated against `[a-z0-9._-]{3,50}`, and mapped to `<username>@burapa-ed6dd.firebaseapp.com`. Backend provisioning uses the same mapping. Password length is 6–20; public registration is unavailable.
 - Firebase owns session persistence and tokens. Login passwords go only to Firebase Auth. ADMIN account creation and reset intentionally send a temporary password to the protected Spring Admin API; the UI clears it after submission and never stores it in account summaries or localStorage. No application role is trusted from localStorage or client input.
 - `onIdTokenChanged` restores authentication state and triggers a profile recheck after token changes. Logout/account changes cancel obsolete profile requests.
-- AuthService calls `GET <apiBaseUrl>/auth/me` with the Firebase ID token in the Bearer header. A 10-second timeout or failed/invalid response never grants access.
+- AuthService calls `GET <apiBaseUrl>/auth/me` with the Firebase ID token in the Bearer header. Backend GET/HEAD allow at most three 30-second attempts with 1/2-second retry delays for network/timeout/502/503/504 errors. Firebase token retrieval has its own timeout; failed/invalid profiles never grant access. Writes retain a 10-second timeout and are never automatically retried.
 - The expected JSON response is `{ "uid": "<Firebase UID>", "username": "muffin", "role": "MEMBER", "memberId": "m1", "active": true }`. Role is only `MEMBER` or `ADMIN`; MEMBER requires memberId. The server must read these values from `users/{uid}` and enforce authorization on every request.
 - `memberGuard` / `authGuard` allow active MEMBER and ADMIN sessions into inventory routes; `adminGuard` allows active ADMIN only at `/admin`. The Admin menu is hidden for MEMBER. Server authorization remains authoritative.
 - Authentication states distinguish initialization, signed out, profile loading, authorized, denied, and error. Guards wait for initialization/profile loading. Missing backend configuration, missing user mapping, inactive accounts, and API failures all block protected routes.
@@ -109,13 +109,13 @@ npm run build
 node tests/auth-emulator.mjs # requires the local Auth Emulator at 9098
 ```
 
-`npm test` runs all seven suites and stops on failure: Auth 9, API 8, Member Seeds 8, Overview 7, Admin 12, DOM 7, migration export 5 (56 total). `test:dom` compiles the actual components/templates with Angular's AOT compiler, then runs Angular TestBed with jsdom and zoneless automatic rendering. It asserts DOM loading/error/success, save controls, delayed search results, exact-match creation, and Admin async responses. It does not call `detectChanges()` after API/debounce completion. Network and legacy storage access are blocked in these tests. jsdom is a dev dependency, not part of the production bundle.
+`npm test` runs all seven suites and stops on failure: Auth 12, API 13, Member Seeds 8, Overview 7, Admin 12, DOM 10, migration export 5 (67 total). `test:dom` compiles the actual components/templates with Angular's AOT compiler, then runs Angular TestBed with jsdom and zoneless automatic rendering. It asserts DOM loading/error/success, save controls, delayed search results, exact-match creation, and Admin async responses. It does not call `detectChanges()` after API/debounce completion. Network and legacy storage access are blocked in these tests. jsdom is a dev dependency, not part of the production bundle.
 
 The local Auth smoke creates only an ephemeral emulator account and exercises native Firebase login/token/logout. The prior API/HttpClient emulator integration and real-browser checks are separate from the mocked DOM suite; production access is not covered. The old unconfigured `ng test` script has been replaced by the aggregate Node/TestBed runner.
 
 ### Backend verification
 
-Use Java 24 (not 25) and Maven 3.9+. The latest `mvn clean verify` passed with Java 24.0.1 and Maven 3.9.12: 58 tests passed, 1 opt-in live credential smoke test skipped (including 8 migration validation tests and the opt-in Firestore Emulator migration test). Set `RUN_FIREBASE_LIVE_SMOKE=false` and do not load a credential for ordinary tests.
+Use Java 25 LTS and Maven 3.9+. Set JAVA_HOME to your installed JDK 25 directory; example paths above must be adapted. The latest `mvn clean verify` passed with Temurin 25.0.5 and Maven 3.9.12: 61 tests passed, 1 opt-in live credential smoke test skipped (including 8 migration validation tests, the opt-in Firestore Emulator migration test and 3 deployment-profile tests). Set `RUN_FIREBASE_LIVE_SMOKE=false` and do not load a credential for ordinary tests.
 Stop only this project's running backend before `clean verify` on Windows: the running JAR can otherwise be locked. Identify its 8082 listener and verify the Java command references `target/guild-seed-finder-api-0.1.0-SNAPSHOT.jar` in the API root with the local profile. Do not stop all Java processes or services on 8080/4200.
 
 The configured global Maven mirror is unreachable on this machine. A temporary per-command settings file with a `central-direct` mirror (`mirrorOf=*`, URL `https://repo.maven.apache.org/maven2/`) was passed using both `-gs` and `-s`, then removed in `finally`. Global settings and credential files were unchanged. After verification, start the local backend again with the command above.
@@ -126,3 +126,5 @@ The configured global Maven mirror is unreachable on this machine. A temporary p
 - Two-device acceptance, persistence across redeploy/restart, backup/restore, and rollback remain pending.
 - Backend and Hosting deployment have not been performed. Deployment requires separate approval; this README does not authorize it.
 - Earlier emulator API/concurrency checks were run using temporary local harnesses. A repeatable full emulator integration suite in the repository remains follow-up work. DOM tests use test doubles and do not replace those checks.
+
+Cold-start UI: login and the shell during initial guarded navigation show connection status. A transient backend failure preserves Firebase identity and provides manual retry after the finite retry budget. Firebase credential failures remain distinct from network/timeout failures. Tests cover no automatic mutation retries, cancellation after logout, delayed profile responses and DOM retry/error rendering. No deployment or paid service is enabled.

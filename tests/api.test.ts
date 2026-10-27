@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EnvironmentInjector, Injector, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
-import { BehaviorSubject, Observable, Subject, TimeoutError, firstValueFrom, of, switchMap, throwError, toArray } from 'rxjs';
+import { BehaviorSubject, NEVER, Observable, Subject, TimeoutError, defer, firstValueFrom, of, switchMap, throwError, toArray } from 'rxjs';
+import { TestScheduler } from 'rxjs/testing';
+import { BACKEND_HTTP_POLICY, DEFAULT_BACKEND_HTTP_POLICY, backendHttpPolicy } from '../src/app/core/api/backend-http-policy';
 import type { User } from 'firebase/auth';
 import { FirebaseAuthClient } from '../src/app/core/auth/firebase-auth.client';
 import { API_BASE_URL, AdminApiService, ApiClient, ApiError, ApiTokenService, AuthApiService,
@@ -12,7 +14,7 @@ import { API_BASE_URL, AdminApiService, ApiClient, ApiError, ApiTokenService, Au
 
 const base = 'http://localhost:8081/api/v1';
 const injector = (providers: Parameters<typeof createEnvironmentInjector>[0]) =>
-  createEnvironmentInjector(providers, Injector.create({ providers: [] }) as EnvironmentInjector);
+  createEnvironmentInjector([{ provide: BACKEND_HTTP_POLICY, useValue: { ...DEFAULT_BACKEND_HTTP_POLICY, retryDelayMs: 0 } }, ...providers], Injector.create({ providers: [] }) as EnvironmentInjector);
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 test('API services send exact backend methods, paths and DTO bodies only when subscribed', async () => {
@@ -151,4 +153,79 @@ test('switchMap cancels the previous request state before another selection can 
   oldRequest.next('stale'); newRequest.next('current');
   assert.deepEqual(states, [{ status: 'loading' }, { status: 'loading' }, { status: 'success', data: 'current' }]);
   subscription.unsubscribe();
+});
+
+test('GET transient failures retry at most twice and obtain a token for every attempt', async () => {
+  let calls = 0, tokens = 0;
+  const di = injector([{ provide: API_BASE_URL, useValue: base },
+    { provide: ApiTokenService, useValue: { getToken: async () => `token-${++tokens}` } }]);
+  try {
+    const response = runInInjectionContext(di, () => firebaseBearerInterceptor(new HttpRequest('GET', base + '/inventory'), (request) => {
+      calls++; assert.equal(request.headers.get('Authorization'), `Bearer token-${calls}`);
+      return throwError(() => new HttpErrorResponse({ status: 503 }));
+    }));
+    await assert.rejects(firstValueFrom(response), (error: ApiError) => error.status === 503);
+    assert.equal(calls, 3); assert.equal(tokens, 3);
+  } finally { di.destroy(); }
+});
+
+test('GET can recover from a network failure but authorization/validation/conflict errors never retry', async () => {
+  for (const status of [0, 400, 401, 403, 404, 409, 429]) {
+    let calls = 0;
+    const di = injector([{ provide: API_BASE_URL, useValue: base }, { provide: ApiTokenService, useValue: { getToken: async () => 'token' } }]);
+    try {
+      const request = runInInjectionContext(di, () => firebaseBearerInterceptor(new HttpRequest('GET', base + '/members'), () => {
+        calls++; return calls === 1 ? throwError(() => new HttpErrorResponse({ status })) : of(new HttpResponse({ body: [] }));
+      }));
+      if (status === 0) { await firstValueFrom(request); assert.equal(calls, 2); }
+      else { await assert.rejects(firstValueFrom(request)); assert.equal(calls, 1); }
+    } finally { di.destroy(); }
+  }
+});
+
+test('all mutating API operations make exactly one attempt on network/timeout/503 errors', async () => {
+  for (const [method, path] of [['POST', '/admin/accounts'], ['POST', '/admin/accounts/uid/reset-password'],
+    ['PUT', '/members/m1/seeds'], ['PATCH', '/admin/accounts/uid'], ['POST', '/flowers'], ['DELETE', '/unused']]) {
+    for (const error of [new HttpErrorResponse({ status: 0 }), new HttpErrorResponse({ status: 503 }), new TimeoutError()]) {
+      let calls = 0;
+      const di = injector([{ provide: API_BASE_URL, useValue: base }, { provide: ApiTokenService, useValue: { getToken: async () => 'token' } }]);
+      try {
+        const request = runInInjectionContext(di, () => firebaseBearerInterceptor(new HttpRequest(method, base + path, {}), () => {
+          calls++; return throwError(() => error);
+        }));
+        await assert.rejects(firstValueFrom(request)); assert.equal(calls, 1, `${method} ${path}`);
+      } finally { di.destroy(); }
+    }
+  }
+});
+
+test('virtual-time cold-start timeout has a finite budget; unsubscribe cancels delayed retries', () => {
+  const scheduler = new TestScheduler(assert.deepEqual);
+  scheduler.run(({ flush }) => {
+    const policy = { ...DEFAULT_BACKEND_HTTP_POLICY, readTimeoutMs: 10, retryDelayMs: 5 };
+    let attempts = 0, failedAt = -1;
+    defer(() => { attempts++; return NEVER; }).pipe(backendHttpPolicy('GET', policy)).subscribe({ error: (error) => {
+      assert.ok(error instanceof TimeoutError); failedAt = scheduler.frame;
+    } });
+    let cancelledAttempts = 0;
+    const subscription = defer(() => { cancelledAttempts++; return throwError(() => new HttpErrorResponse({ status: 502 })); })
+      .pipe(backendHttpPolicy('GET', policy)).subscribe({ error: () => assert.fail('cancelled request must not fail later') });
+    scheduler.schedule(() => subscription.unsubscribe(), 1);
+    flush(); assert.equal(attempts, 3); assert.equal(failedAt, 45); assert.equal(cancelledAttempts, 1);
+  });
+});
+
+test('token network failures remain network errors and logout before a retry prevents sending', async () => {
+  const users = new BehaviorSubject<User | null>({ uid: 'uid', getIdToken: async () => { throw { code: 'auth/network-request-failed' }; } } as unknown as User);
+  const di = injector([ApiTokenService, { provide: API_BASE_URL, useValue: base }, { provide: FirebaseAuthClient, useValue: { user$: users } }]);
+  try {
+    await assert.rejects(di.get(ApiTokenService).getToken(), (error: ApiError) => error.code === 'NETWORK_ERROR' && error.status !== 401);
+    users.next({ uid: 'uid', getIdToken: async () => 'token' } as User);
+    let calls = 0;
+    const request = runInInjectionContext(di, () => firebaseBearerInterceptor(new HttpRequest('GET', base + '/members'), () => {
+      calls++; users.next(null); return throwError(() => new HttpErrorResponse({ status: 503 }));
+    }));
+    await assert.rejects(firstValueFrom(request), (error: ApiError) => error.code === 'AUTHENTICATION_REQUIRED');
+    assert.equal(calls, 1);
+  } finally { di.destroy(); }
 });

@@ -13,7 +13,7 @@ import { authErrorMessage } from '../../auth/auth.errors';
 })
 export class AppShellComponent {
   readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  readonly router = inject(Router);
   logoutError = '';
 
   constructor() {
