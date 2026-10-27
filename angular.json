@@ -36,6 +36,7 @@
         },
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
+          "options": {"host": "127.0.0.1", "port": 4201},
           "configurations": {
             "production": {"buildTarget": "guild-seed-finder:build:production"},
             "development": {"buildTarget": "guild-seed-finder:build:development"}

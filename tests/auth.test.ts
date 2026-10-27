@@ -1,0 +1,190 @@
+import '@angular/compiler';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EnvironmentInjector, Injector, NgZone, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { BehaviorSubject, Observable, Subject, firstValueFrom } from 'rxjs';
+import { User } from 'firebase/auth';
+import { AuthService } from '../src/app/core/auth/auth.service';
+import { FirebaseAuthClient } from '../src/app/core/auth/firebase-auth.client';
+import { adminGuard, memberGuard } from '../src/app/core/auth/auth.guards';
+import { AuthState } from '../src/app/core/auth/auth.models';
+import { ApiError } from '../src/app/core/api/api-error';
+
+const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+const profile = (uid: string, role = 'MEMBER', active = true) => ({ uid, username: 'muffin', role, memberId: 'm1', active });
+const user = (uid: string) => ({ uid, getIdToken: async () => `token-${uid}` }) as User;
+
+function setup() {
+  const users = new BehaviorSubject<User | null>(null);
+  const requests: { url: string; options: { headers: { Authorization: string } }; response: Subject<unknown> }[] = [];
+  const signIns: string[][] = [];
+  const injector = createEnvironmentInjector([
+    AuthService,
+    { provide: NgZone, useValue: { run: (fn: () => unknown) => fn() } },
+    { provide: FirebaseAuthClient, useValue: {
+      user$: users.asObservable(),
+      signIn: async (email: string, password: string) => { signIns.push([email, password]); },
+      signOut: async () => { users.next(null); }
+    } },
+    { provide: HttpClient, useValue: { get: (url: string, options: { headers: { Authorization: string } }) => {
+      const response = new Subject<unknown>();
+      requests.push({ url, options, response });
+      return response.asObservable();
+    } } },
+    { provide: Router, useValue: { createUrlTree: (commands: string[], options: unknown) => ({ commands, options }) } }
+  ], Injector.create({ providers: [] }) as EnvironmentInjector);
+  const auth = injector.get(AuthService);
+  let state!: AuthState;
+  const sub = auth.state$.subscribe((value) => { state = value; });
+  const guard = async (admin = false) => firstValueFrom(runInInjectionContext(injector, () =>
+    (admin ? adminGuard : memberGuard)({} as never, { url: '/inventory/member' } as never)
+  ) as Observable<unknown>);
+  const respond = (body: unknown, index = requests.length - 1) => {
+    requests[index].response.next(body);
+    requests[index].response.complete();
+  };
+  return { users, auth, requests, signIns, guard, respond, get state() { return state; }, close() { sub.unsubscribe(); injector.destroy(); } };
+}
+
+test('username login uses Firebase only and rejects invalid input without a request', async () => {
+  const t = setup();
+  try {
+    await t.auth.login('  MuFFin  ', 'secret1');
+    assert.deepEqual(t.signIns, [['muffin@burapa-ed6dd.firebaseapp.com', 'secret1']]);
+    await assert.rejects(t.auth.login('bad@email', 'secret1'));
+    await assert.rejects(t.auth.login('valid', 'short'));
+    await assert.rejects(t.auth.login('valid', 'x'.repeat(21)));
+    assert.equal(t.signIns.length, 1);
+    assert.equal(t.requests.length, 0);
+    await assert.rejects(t.auth.getIdToken(), /AUTHENTICATION_REQUIRED/);
+  } finally { t.close(); }
+});
+
+test('guards wait for the server profile; active MEMBER cannot enter an ADMIN route', async () => {
+  const t = setup();
+  try {
+    t.users.next(user('u1'));
+    let settled = false;
+    const pending = t.guard().then((value) => { settled = true; return value; });
+    await tick();
+    assert.equal(settled, false);
+    assert.equal(t.state.status, 'loadingProfile');
+    assert.equal(t.requests[0].url, 'http://localhost:8082/api/v1/auth/me');
+    assert.equal(t.requests[0].options.headers.Authorization, 'Bearer token-u1');
+    t.respond(profile('u1'));
+    assert.equal(await pending, true);
+    assert.equal(t.state.status, 'authenticated');
+    assert.equal(await t.auth.getIdToken(), 'token-u1');
+    assert.deepEqual((await t.guard(true) as { commands: string[] }).commands, ['/auth/access-denied']);
+  } finally { t.close(); }
+});
+
+test('ADMIN can enter both role guards and signed-out users are sent to login', async () => {
+  const t = setup();
+  try {
+    assert.deepEqual((await t.guard() as { commands: string[] }).commands, ['/auth/login']);
+    t.users.next(user('admin'));
+    await tick();
+    t.respond(profile('admin', 'ADMIN'));
+    assert.equal(await t.guard(), true);
+    assert.equal(await t.guard(true), true);
+    await t.auth.logout();
+    assert.equal(t.state.status, 'signedOut');
+    assert.equal(t.state.profile, null);
+  } finally { t.close(); }
+});
+
+test('inactive, wrong UID, unknown role and unlinked MEMBER profiles fail closed', async () => {
+  for (const body of [profile('u1', 'MEMBER', false), profile('other'), profile('u1', 'OWNER'), { ...profile('u1'), memberId: null }]) {
+    const t = setup();
+    try {
+      t.users.next(user('u1'));
+      await tick();
+      t.respond(body);
+      assert.notEqual(t.state.status, 'authenticated');
+      assert.deepEqual((await t.guard() as { commands: string[] }).commands, ['/auth/access-denied']);
+    } finally { t.close(); }
+  }
+});
+
+test('API failures do not grant access and retry sends a fresh profile request', async () => {
+  const t = setup();
+  try {
+    t.users.next(user('u1'));
+    await tick();
+    t.requests[0].response.error(new HttpErrorResponse({ status: 403 }));
+    assert.equal(t.state.status, 'accessDenied');
+    t.auth.retryProfile();
+    await tick();
+    t.requests[1].response.error(new HttpErrorResponse({ status: 0 }));
+    assert.equal(t.state.status, 'error');
+    assert.equal(t.state.profile, null);
+    assert.notEqual(await t.guard(true), true);
+    t.auth.retryProfile();
+    await tick();
+    t.respond(profile('u1'));
+    assert.equal(t.state.status, 'authenticated');
+  } finally { t.close(); }
+});
+
+test('a response from an old account cannot restore access after switching or logout', async () => {
+  const t = setup();
+  try {
+    t.users.next(user('old'));
+    await tick();
+    t.users.next(user('new'));
+    await tick();
+    t.respond(profile('old', 'ADMIN'), 0);
+    assert.equal(t.state.uid, 'new');
+    assert.equal(t.state.status, 'loadingProfile');
+    await t.auth.logout();
+    t.respond(profile('new'), 1);
+    assert.equal(t.state.status, 'signedOut');
+    assert.equal(t.state.profile, null);
+  } finally { t.close(); }
+});
+
+test('token refresh rechecks the role instead of preserving old ADMIN privileges', async () => {
+  const t = setup();
+  try {
+    t.users.next(user('u1'));
+    await tick();
+    t.respond(profile('u1', 'ADMIN'));
+    assert.equal(await t.guard(true), true);
+    t.users.next(user('u1'));
+    await tick();
+    assert.equal(t.state.profile, null);
+    t.respond(profile('u1'));
+    assert.notEqual(await t.guard(true), true);
+  } finally { t.close(); }
+});
+
+test('an in-flight token cannot be returned after logout', async () => {
+  const t = setup();
+  try {
+    const account = user('u1');
+    t.users.next(account);
+    await tick();
+    t.respond(profile('u1'));
+    let resolveToken!: (token: string) => void;
+    account.getIdToken = () => new Promise((resolve) => { resolveToken = resolve; });
+    const pending = t.auth.getIdToken();
+    await tick();
+    await t.auth.logout();
+    resolveToken('old-token');
+    await assert.rejects(pending, /AUTHENTICATION_REQUIRED/);
+  } finally { t.close(); }
+});
+
+test('interceptor-normalized authorization errors keep the existing denied auth state', async () => {
+  const t = setup();
+  try {
+    t.users.next(user('u1'));
+    await tick();
+    t.requests[0].response.error(new ApiError('ACCESS_DENIED', 403));
+    assert.equal(t.state.status, 'accessDenied');
+    assert.equal(t.state.profile, null);
+  } finally { t.close(); }
+});

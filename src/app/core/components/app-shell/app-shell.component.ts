@@ -18,8 +18,10 @@ export class AppShellComponent {
 
   constructor() {
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
-      if (this.router.url.startsWith('/inventory') &&
-          (state.status === 'signedOut' || state.status === 'accessDenied' || state.status === 'error')) {
+      const adminPage = this.router.url.split(/[?#]/u)[0] === '/admin';
+      if (((this.router.url.startsWith('/inventory') || adminPage) &&
+          (state.status === 'signedOut' || state.status === 'accessDenied' || state.status === 'error')) ||
+          (adminPage && state.status === 'authenticated' && (!state.profile?.active || state.profile.role !== 'ADMIN'))) {
         void this.router.navigate([state.status === 'signedOut' ? '/auth/login' : '/auth/access-denied']);
       }
     });

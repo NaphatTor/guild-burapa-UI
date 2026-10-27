@@ -1,0 +1,99 @@
+<section class="page-head">
+  <div class="eyebrow">ADMIN</div><h1>จัดการบัญชีและสมาชิก</h1>
+  <p>สร้างและแก้ข้อมูลผ่านระบบกลาง</p>
+</section>
+<div class="error" role="alert" *ngIf="denied || !authorized">403 — บัญชีนี้ไม่มีสิทธิ์จัดการข้อมูล กรุณาเข้าสู่ระบบด้วยบัญชี ADMIN</div>
+<ng-container *ngIf="authorized">
+  <div class="notice">รายการบัญชีด้านล่างแสดงเฉพาะผลการทำรายการในหน้านี้ หากต้องการแก้บัญชีอื่น ให้กรอก UID ที่ตรวจสอบแล้ว ไม่มีการเปลี่ยน username</div>
+  <div class="message" role="status" *ngIf="membersLoading">กำลังโหลดรายชื่อสมาชิก…</div>
+  <div class="error" role="alert" *ngIf="membersError">{{ membersError }} <button type="button" [disabled]="!canManage || busy" (click)="loadMembers()">ลองโหลดใหม่</button></div>
+  <section class="card">
+    <div class="section-bar"><h2>สมาชิก</h2><button class="outline" type="button" [disabled]="!canManage || busy || membersLoading" (click)="loadMembers()">โหลดสมาชิก Active ล่าสุด</button></div>
+    <p class="hint">API รายชื่อคืนเฉพาะสมาชิก Active รวมผลสร้าง/แก้ไขในรอบนี้ สมาชิกที่ปิดอยู่สามารถแก้ด้วย memberId เดิม</p>
+    <ul class="summaries">
+      <li *ngFor="let member of members"><strong>{{ member.gameName }}</strong> {{ member.nickname ? '(' + member.nickname + ')' : '' }} — {{ member.active ? 'Active' : 'ปิดใช้งาน' }}<code>{{ member.memberId }}</code><button type="button" class="outline" [disabled]="!canManage || busy" (click)="useMember(member.memberId)">ใช้ memberId นี้แก้ไข</button></li>
+    </ul>
+    <p class="hint" *ngIf="!membersLoading && !membersError && !members.length">ยังไม่มีสมาชิกในรายการนี้</p>
+  </section>
+  <div class="grid">
+    <section class="card">
+      <h2>สร้างสมาชิก</h2>
+      <form (ngSubmit)="createMember()" novalidate>
+        <fieldset [disabled]="!canManage || busy">
+          <label for="create-game">ชื่อในเกม</label><input id="create-game" name="gameName" [(ngModel)]="createMemberForm.gameName" required maxlength="100">
+          <label for="create-nick">ชื่อเล่น (ไม่จำเป็น)</label><input id="create-nick" name="nickname" [(ngModel)]="createMemberForm.nickname" maxlength="100">
+          <label class="check"><input type="checkbox" name="active" [(ngModel)]="createMemberForm.active"> เปิดใช้งานสมาชิก</label>
+          <button class="primary" type="submit">{{ states.createMember.loading ? 'กำลังสร้าง…' : 'สร้างสมาชิก' }}</button>
+        </fieldset>
+      </form>
+      <ng-container *ngTemplateOutlet="feedback; context: { $implicit: states.createMember }"></ng-container>
+    </section>
+    <section class="card">
+      <h2>แก้ไขสมาชิก</h2>
+      <form (ngSubmit)="patchMember()" novalidate>
+        <fieldset [disabled]="!canManage || busy">
+          <label for="edit-member-id">memberId</label><input id="edit-member-id" name="memberId" [(ngModel)]="patchMemberForm.memberId" required>
+          <label for="edit-game">ชื่อในเกมใหม่ (เว้นว่างเพื่อคงเดิม)</label><input id="edit-game" name="gameName" [(ngModel)]="patchMemberForm.gameName" maxlength="100">
+          <label class="check"><input type="checkbox" name="changeNickname" [(ngModel)]="patchMemberForm.changeNickname"> เปลี่ยนชื่อเล่น</label>
+          <label for="edit-nick">ชื่อเล่นใหม่ (เว้นว่างเพื่อล้าง)</label><input id="edit-nick" name="nickname" [(ngModel)]="patchMemberForm.nickname" [disabled]="!patchMemberForm.changeNickname" maxlength="100">
+          <label for="edit-member-active">สถานะ</label><select id="edit-member-active" name="active" [(ngModel)]="patchMemberForm.active"><option value="">คงเดิม</option><option value="true">Active</option><option value="false">ปิดใช้งาน</option></select>
+          <button class="primary" type="submit">{{ states.patchMember.loading ? 'กำลังบันทึก…' : 'บันทึกสมาชิก' }}</button>
+        </fieldset>
+      </form>
+      <ng-container *ngTemplateOutlet="feedback; context: { $implicit: states.patchMember }"></ng-container>
+    </section>
+    <section class="card">
+      <h2>สร้างบัญชี</h2>
+      <form (ngSubmit)="createAccount()" novalidate autocomplete="off">
+        <fieldset [disabled]="!canManage || busy">
+          <label for="create-username">ชื่อผู้ใช้</label><input id="create-username" name="username" [(ngModel)]="createAccountForm.username" required maxlength="50" autocomplete="off" autocapitalize="none">
+          <label for="create-password">รหัสผ่านชั่วคราว (6–20 ตัว)</label><input id="create-password" name="password" type="password" [(ngModel)]="createAccountForm.password" required minlength="6" maxlength="20" autocomplete="new-password">
+          <label for="create-role">สิทธิ์</label><select id="create-role" name="role" [(ngModel)]="createAccountForm.role"><option value="MEMBER">MEMBER</option><option value="ADMIN">ADMIN</option></select>
+          <label for="create-mapping">memberId (MEMBER ต้องระบุ)</label><input id="create-mapping" name="memberId" [(ngModel)]="createAccountForm.memberId" list="admin-member-ids">
+          <button class="primary" type="submit">{{ states.createAccount.loading ? 'กำลังสร้าง…' : 'สร้างบัญชี' }}</button>
+        </fieldset>
+      </form>
+      <p class="hint">หากระบบขัดข้องระหว่างสร้าง ให้ลองด้วย username/role/memberId เดิม รหัสผ่านของบัญชีที่สร้างค้างไว้อาจยังเป็นค่าเดิม ใช้ reset หลังสร้างสำเร็จ</p>
+      <ng-container *ngTemplateOutlet="feedback; context: { $implicit: states.createAccount }"></ng-container>
+    </section>
+    <section class="card">
+      <h2>แก้ไขบัญชี</h2>
+      <form (ngSubmit)="patchAccount()" novalidate>
+        <fieldset [disabled]="!canManage || busy">
+          <label for="edit-uid">UID บัญชี</label><input id="edit-uid" name="uid" [(ngModel)]="patchAccountForm.uid" required maxlength="128">
+          <label for="edit-role">สิทธิ์</label><select id="edit-role" name="role" [(ngModel)]="patchAccountForm.role"><option value="">คงเดิม</option><option value="MEMBER">MEMBER</option><option value="ADMIN">ADMIN</option></select>
+          <label for="edit-mapping-mode">การผูกสมาชิก</label><select id="edit-mapping-mode" name="mapping" [(ngModel)]="patchAccountForm.mapping"><option value="keep">คงเดิม</option><option value="set">เปลี่ยน memberId</option><option value="clear">ล้าง memberId (เฉพาะบัญชี ADMIN)</option></select>
+          <label for="edit-mapping" *ngIf="patchAccountForm.mapping === 'set'">memberId ใหม่</label><input *ngIf="patchAccountForm.mapping === 'set'" id="edit-mapping" name="memberId" [(ngModel)]="patchAccountForm.memberId" list="admin-member-ids">
+          <label for="edit-account-active">สถานะ</label><select id="edit-account-active" name="active" [(ngModel)]="patchAccountForm.active"><option value="">คงเดิม</option><option value="true">Active</option><option value="false">ปิดใช้งาน</option></select>
+          <p class="hint">ระบบจะตรวจ role และ memberId ที่รวมกับค่าเดิมอีกครั้ง หากแก้บัญชีของตัวเองอาจเสียสิทธิ์ ADMIN ทันที</p>
+          <button class="primary" type="submit">{{ states.patchAccount.loading ? 'กำลังบันทึก…' : 'บันทึกบัญชี' }}</button>
+        </fieldset>
+      </form>
+      <ng-container *ngTemplateOutlet="feedback; context: { $implicit: states.patchAccount }"></ng-container>
+    </section>
+    <section class="card">
+      <h2>Reset password</h2>
+      <form (ngSubmit)="resetPassword()" novalidate autocomplete="off">
+        <fieldset [disabled]="!canManage || busy">
+          <label for="reset-uid">UID บัญชี</label><input id="reset-uid" name="uid" [(ngModel)]="resetPasswordForm.uid" required maxlength="128">
+          <label for="reset-password">รหัสผ่านใหม่ (6–20 ตัว)</label><input id="reset-password" name="password" type="password" [(ngModel)]="resetPasswordForm.password" required minlength="6" maxlength="20" autocomplete="new-password">
+          <label for="reset-confirmation">ยืนยันรหัสผ่านใหม่</label><input id="reset-confirmation" name="confirmation" type="password" [(ngModel)]="resetPasswordForm.confirmation" required maxlength="20" autocomplete="new-password">
+          <button class="primary" type="submit">{{ states.resetPassword.loading ? 'กำลังตั้งรหัสผ่าน…' : 'ตั้งรหัสผ่านใหม่' }}</button>
+        </fieldset>
+      </form>
+      <p class="hint">เปลี่ยนรหัสผ่านสำหรับการ login ครั้งถัดไป โดย session/token เดิมอาจยังใช้ได้จนหมดอายุ</p>
+      <ng-container *ngTemplateOutlet="feedback; context: { $implicit: states.resetPassword }"></ng-container>
+    </section>
+    <section class="card">
+      <h2>บัญชีที่ทำรายการในหน้านี้</h2>
+      <ul class="summaries"><li *ngFor="let account of accounts"><strong>{{ account.username }}</strong> — {{ account.role }} / {{ account.active ? 'Active' : 'ปิดใช้งาน' }}<code>{{ account.uid }}</code><span>memberId: {{ account.memberId || 'ไม่ได้ผูก' }}</span><button class="outline" type="button" [disabled]="!canManage || busy" (click)="useAccount(account)">ใช้ UID นี้แก้ไข / reset</button></li></ul>
+      <p class="hint" *ngIf="!accounts.length">ผลการสร้างหรือแก้ไขบัญชีจะแสดงที่นี่ ไม่มีการเก็บรหัสผ่าน</p>
+    </section>
+  </div>
+  <datalist id="admin-member-ids"><option *ngFor="let member of members" [value]="member.memberId">{{ member.gameName }}</option></datalist>
+</ng-container>
+<ng-template #feedback let-state>
+  <div class="message" role="status" *ngIf="state.loading">กำลังส่งข้อมูล กรุณารอสักครู่…</div>
+  <div class="error" role="alert" *ngIf="state.error">{{ state.error }}</div>
+  <div class="success" role="status" *ngIf="state.success">{{ state.success }}</div>
+</ng-template>

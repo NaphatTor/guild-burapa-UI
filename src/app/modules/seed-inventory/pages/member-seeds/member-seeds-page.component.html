@@ -5,40 +5,51 @@
     <p>เลือกชื่อของคุณและใส่ดอกไม้ที่คุณมี</p>
   </div>
 </section>
-<section class="card two-col">
+<div class="notice">หน้านี้ใช้ข้อมูลจากระบบกลาง ข้อมูลทดลองเดิมในเบราว์เซอร์ยังเก็บไว้และยังไม่ได้ย้ายเข้าระบบ</div>
+<div class="message" role="status" *ngIf="loading">กำลังโหลดข้อมูล…</div>
+<div class="error" role="alert" *ngIf="errorMessage">
+  {{ errorMessage }}
+  <button class="outline" type="button" [disabled]="busy" (click)="loaded ? reloadMember() : loadPage()">โหลดข้อมูลล่าสุด</button>
+</div>
+<div class="empty" *ngIf="loaded && !loading && !members.length">ไม่พบสมาชิกที่เปิดใช้งานและผูกกับบัญชีนี้ กรุณาติดต่อผู้ดูแล</div>
+<section class="card two-col" *ngIf="loaded && members.length" [attr.aria-busy]="busy">
   <div>
     <label>ชื่อสมาชิก</label>
-    <select [(ngModel)]="currentMemberId" (ngModelChange)="onMemberChange()">
-      <option *ngFor="let member of members" [value]="member.id">{{ memberName(member) }}</option>
+    <select #memberSelect [ngModel]="currentMemberId" (ngModelChange)="onMemberChange($event); memberSelect.value = currentMemberId" [disabled]="busy || members.length === 1">
+      <option *ngFor="let member of members" [value]="member.memberId">{{ memberName(member) }}</option>
     </select>
 
     <label class="field-gap">ค้นหาแล้วเพิ่มเมล็ดพันธุ์</label>
-    <input [(ngModel)]="searchTerm" autocomplete="off" placeholder="พิมพ์ชื่อเมล็ดพันธุ์ที่นี่">
+    <input [(ngModel)]="searchTerm" [disabled]="!canEdit || busy" autocomplete="off" placeholder="พิมพ์ชื่อเมล็ดพันธุ์ที่นี่">
 
     <div class="suggestions" *ngIf="searchTerm.trim()">
-      <button type="button" *ngFor="let flower of suggestions" (click)="addSeed(flower)">＋ {{ flower }}</button>
-      <button type="button" class="new-flower" *ngIf="!suggestions.length && canCreateFlower"
-        (click)="createFlower()">ไม่พบชื่อดอกไม้นี้ พิ่มพ์ชื่อดอก: <strong>{{ searchTerm.trim() }}
+      <button type="button" *ngFor="let flower of suggestions" [disabled]="!canEdit || busy || selectedSeeds.length >= 400" (click)="addSeed(flower)">＋ {{ flower.name }}</button>
+      <button type="button" class="new-flower" *ngIf="canCreateFlower"
+        [disabled]="!canEdit || busy || selectedSeeds.length >= 400" (click)="createFlower()">เพิ่มชื่อดอกไม้ใหม่: <strong>{{ searchTerm.trim() }}
           ที่นี่</strong></button>
       <div class="empty-small" *ngIf="!suggestions.length && !canCreateFlower">รายการที่ตรงกันถูกเลือกไว้แล้ว</div>
     </div>
-    <div class="message" *ngIf="flowerMessage">{{ flowerMessage }}</div>
-    <button class="primary save" type="button" (click)="save()">💾 บันทึกข้อมูล</button>
-    <div class="success" *ngIf="savedMessage">{{ savedMessage }}</div>
+    <div class="message" role="status" *ngIf="creatingFlower">กำลังปรับปรุงรายชื่อดอกไม้…</div>
+    <div class="message" role="alert" *ngIf="flowerMessage">{{ flowerMessage }}
+      <button class="outline" type="button" [disabled]="!canEdit || busy" (click)="refreshFlowers()">โหลดรายชื่อดอกไม้ล่าสุด</button>
+    </div>
+    <button class="primary save" type="button" [disabled]="!canEdit || busy || conflict || !dirty" (click)="save()">{{ saving ? 'กำลังบันทึก…' : '💾 บันทึกข้อมูล' }}</button>
+    <div class="message" *ngIf="dirty && !saving">มีรายการที่ยังไม่ได้บันทึก</div>
+    <div class="success" role="status" *ngIf="savedMessage">{{ savedMessage }}</div>
   </div>
 
   <div>
     <div class="section-bar">
       <h2>ดอกไม้ที่เลือก <span>({{ selectedSeeds.length }} ชนิด)</span></h2><button class="outline" type="button"
-        (click)="clearSeeds()">ล้างรายการ</button>
+        [disabled]="!canEdit || busy" (click)="clearSeeds()">ล้างรายการ</button>
     </div>
     <div class="chips" *ngIf="selectedSeeds.length; else emptySeeds">
-      <span class="chip" *ngFor="let seed of selectedSeeds; let i = index">{{ seed }} <button type="button"
-          (click)="removeSeed(i)" [attr.aria-label]="'ลบ ' + seed">×</button></span>
+      <span class="chip" *ngFor="let seed of selectedSeeds; let i = index">{{ flowerName(seed) }} <button type="button"
+          [disabled]="!canEdit || busy" (click)="removeSeed(i)" [attr.aria-label]="'ลบ ' + flowerName(seed)">×</button></span>
     </div>
     <ng-template #emptySeeds>
-      <div class="empty">ยังไม่มีเมล็ดพันธุ์ที่เลือก</div>
+      <div class="empty" *ngIf="!loading && seedVersion !== null">ยังไม่มีเมล็ดพันธุ์ที่เลือก</div>
     </ng-template>
-    <div class="notice">💡 ถ้าไม่พบชื่อ สามารถเพิ่มดอกไม้ใหม่ได้</div>
+    <div class="notice">💡 ถ้าไม่พบชื่อ สามารถเพิ่มดอกไม้ใหม่ได้ เลือกได้สูงสุด 400 ชนิด</div>
   </div>
 </section>

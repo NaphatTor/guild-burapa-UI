@@ -3,6 +3,15 @@
 สถานะ: ข้อกำหนดฉบับพร้อมพัฒนา (implementation-ready)  
 เป้าหมาย: ให้ Codex รับ source code Angular ปัจจุบัน แล้วสร้างระบบที่ใช้ Firebase เป็น Auth/Hosting/Database และใช้ Spring Boot เป็น Backend กลางตามรูปแบบบริษัท
 
+## Repository ownership after the split
+
+- UI: https://github.com/NaphatTor/guild-burapa-UI — Angular source/config/tests and Firebase Hosting.
+- API: https://github.com/NaphatTor/guild-burapa-API — root `pom.xml`, Spring `src/`, Firestore rules/indexes and the sole Auth/Firestore Emulator configuration.
+- This file in UI is authoritative. API links to it; the obsolete `docs/database-api-plan.md` is not included.
+- Run UI commands at UI root and Maven/backend/emulator commands at API root. There is no filesystem dependency between the repositories.
+- The original `guild` directory and its staged checkpoint are preserved; build outputs, caches, dependencies, credentials and emulator state were not copied.
+- Local ports remain Angular 4201, API 8082, Firestore 8083, Auth 9098, Emulator UI 4001. Do not start a second Emulator Suite or touch 8080/4200.
+- Runtime/deployment acceptance is unchanged: production URL placeholder, migration, two-device/redeploy persistence, backup/restore and rollback remain pending.
 ## 1. สถาปัตยกรรมที่ล็อกไว้
 
 ```mermaid
@@ -417,7 +426,7 @@ UI ต้องแสดง “ข้อมูลถูกแก้ไขจา�
 สร้าง package ตาม feature:
 
 ```text
-backend/src/main/java/.../guildseedfinder/
+guild-burapa-API/src/main/java/.../guildseedfinder/
   auth/
   member/
   flower/
@@ -450,11 +459,11 @@ Controller
 environment ขั้นต่ำ:
 
 ```text
-FIREBASE_PROJECT_ID=guild-seed-finder-dev
-FIREBASE_INTERNAL_EMAIL_DOMAIN=guild-seed-finder.firebaseapp.com
+FIREBASE_PROJECT_ID=burapa-ed6dd
+FIREBASE_INTERNAL_EMAIL_DOMAIN=burapa-ed6dd.firebaseapp.com
 GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/firebase-service-account.json
-CORS_ALLOWED_ORIGINS=http://localhost:4200
-SERVER_PORT=8080
+CORS_ALLOWED_ORIGINS=http://localhost:4201,http://127.0.0.1:4201
+SERVER_PORT=8082
 ```
 
 สร้าง `.env.example` เท่านั้น ห้าม commit service-account JSON
@@ -748,28 +757,56 @@ test fail หลังตรวจหนึ่งรอบ         → สลั
 
 ## 17. Definition of Done
 
-- [ ] Angular/CLI 22.2.3 และ Node 24.22.1 ถูกล็อกใน project files
-- [ ] Firebase Auth login/logout ทำงาน
-- [ ] Spring MEMBER/ADMIN authorization ผ่าน integration tests
-- [ ] Firestore rules ไม่เปิด public และ direct-access tests ผ่านถ้าเปิด local mode
-- [ ] MEMBER แก้ seed ตัวเองได้แต่แก้คนอื่นไม่ได้
-- [ ] ADMIN แก้แทนได้
-- [ ] Firestore เป็น source of truth เดียว
+- [x] Angular/CLI 22.2.3 และ Node 24.22.1 ถูกล็อกใน project files
+- [x] Firebase Auth login/logout ทำงานใน local Emulator
+- [x] Spring MEMBER/ADMIN authorization ผ่าน local Emulator integration tests
+- [x] Firestore rules ไม่เปิด public และ local direct-access tests ผ่าน
+- [x] MEMBER แก้ seed ตัวเองได้แต่แก้คนอื่นไม่ได้ (ตรวจผ่าน local Emulator)
+- [x] ADMIN แก้แทนได้ (ตรวจผ่าน local Emulator)
+- [x] หน้าปัจจุบันใช้ Spring API/Firestore เป็น source of truth; localStorage เดิมเก็บไว้เป็น migration source และไม่ถูกลบ
 - [ ] สองเครื่องเห็นข้อมูลชุดเดียวกัน
 - [ ] refresh/redeploy แล้วข้อมูลยังอยู่
-- [ ] seedVersion conflict ไม่ทับข้อมูลใหม่
-- [ ] flower normalized ซ้ำไม่สร้าง document ซ้ำ
-- [ ] overview รวม flower ไม่มี owner และตัด owner inactive
-- [ ] API/Firestore error ไม่กลายเป็น empty state
+- [x] seedVersion conflict ไม่ทับข้อมูลใหม่ (Emulator concurrent save ได้หนึ่ง 200 และหนึ่ง 409)
+- [x] flower normalized ซ้ำไม่สร้าง document ซ้ำ; UI ตรวจ exact match และเสนอสร้างชื่อที่เป็น substring ได้
+- [x] overview รวม flower ไม่มี owner และตัด owner inactive (local API integration และ frontend tests)
+- [x] API/Firestore error ไม่กลายเป็น empty state (local outage และ DOM tests)
 - [ ] localStorage export/import มี dry-run และ rerun ไม่ซ้ำ
-- [ ] ไม่มี service-account JSON/password ใน git
-- [ ] firestore.rules ไม่เปิด public
-- [ ] Emulator tests และ frontend tests ผ่าน
+- [x] ไม่พบ service-account JSON, private key หรือรหัสผ่านใช้งานจริงในไฟล์ที่ Git มองเห็น; ค่ารหัสผ่านใน tests เป็น fixture จำลองเท่านั้น
+- [x] firestore.rules ไม่เปิด public
+- [x] local Emulator checks และ frontend tests ผ่าน; production/live credential acceptance ยังไม่ทำ
 - [ ] Spring backend deploy สำเร็จ
 - [ ] Firebase Hosting deploy สำเร็จ
 - [ ] backup/export ก่อน production data migration
 - [ ] rollback hosting/rules ทดลองแล้ว
 - [ ] README มี setup, emulator, test, import, deploy และ rollback
+- [x] README มี setup/local Emulator/build/test และระบุ deployment/migration/rollback ที่ยัง pending ตามจริง
+- [ ] ตั้ง production backend URL จริงและตรวจ deployment configuration (ปัจจุบันคง placeholder ตามคำสั่ง)
+
+### สถานะงาน Backend ณ 2026-10-27
+
+- [x] สร้าง Spring Boot 4.1.2 + Java 24 + Maven พร้อม local/live profiles และ Firebase Admin SDK
+- [x] ตรวจ Firebase Bearer token, โหลด `users/{uid}` จาก Firestore และปฏิเสธบัญชีที่ไม่มีหรือ inactive
+- [x] เพิ่ม `GET /api/v1/auth/me` และจำกัดเส้นทาง admin ด้วย role จาก Firestore
+- [x] เพิ่มการอ่าน active members/flowers, สร้าง flower ด้วย normalized deterministic ID และ inventory overview
+- [x] เพิ่มการอ่าน/บันทึก seeds ผ่าน Firestore transaction พร้อมตรวจ ownership และ `seedVersion` conflict
+- [x] เพิ่ม process/readiness health checks และ JSON error responses
+- [x] `mvn clean verify` ผ่านบน Java 24: 49 tests ผ่าน, ไม่มี failures/errors; live credential smoke test 1 รายการถูกข้าม
+- [x] ทดสอบ Firestore DAO/transactions กับ Firebase Emulator ใน Phase 3: 13 API groups รวม concurrent save และ direct-access denial; automated Maven tests ยังเป็น unit/MockMvc ไม่ใช่ Emulator suite
+- [x] เพิ่ม Admin APIs สำหรับสร้าง/แก้บัญชีและสมาชิก รวมถึง reset password พร้อม ADMIN/validation/unit tests และทดสอบทั้งห้า endpoint กับ local Emulator ใน Phase 3
+- [x] เชื่อม Angular services กับ Spring API และทดสอบ 8 real HttpClient groups ผ่าน Emulator; Member Seeds, Overview และ Admin UI เชื่อม services แล้ว
+- [ ] ทำ migration export/import ตามข้อ 11 และดำเนิน deploy/acceptance tests ตามข้อ 14–15
+
+### ผลแก้ Final Review ณ 2026-10-27 (local เท่านั้น)
+
+- [x] คง Angular zoneless configuration และเพิ่ม `ChangeDetectorRef.markForCheck()` ใน Member Seeds/Overview หลัง async และ debounce; Admin ใช้วิธีเดียวกันอยู่แล้ว
+- [x] เพิ่ม Angular TestBed DOM regression tests 7 รายการ ใช้ template จริง, AOT และ jsdom; ไม่สั่ง `detectChanges()` หลัง API/debounce เพื่อไม่กลบบั๊ก
+- [x] `npm test` รวม 51 รายการผ่าน (Auth 9, API 8, Member Seeds 8, Overview 7, Admin 12, DOM 7); `npm run build` ผ่าน
+- [x] ตรวจความไวของ DOM tests ใน bundle จำลอง: นำ render notification ออกแล้วล้มเหลว 5 tests; กลับไปใช้ substring duplicate check แล้วล้มเหลว 1 test โดยไม่แก้ source จริงเพื่อทดสอบนี้
+- [x] Browser local recheck กับ Backend/Emulator จริง: Member Seeds และ Overview โหลดเสร็จโดยไม่คลิกซ้ำ, ผลค้นหา debounce อัปเดตเอง, substring มีปุ่มสร้างแต่ exact normalized duplicate ไม่มี, Admin โหลดรายชื่อได้เอง (การส่งฟอร์ม async success/error ตรวจผ่าน DOM test doubles)
+- [x] หยุดเฉพาะ Backend local ของโปรเจกต์ที่ล็อก JAR และรัน `mvn clean verify` ใหม่ผ่านด้วย Java 24.0.1/Maven 3.9.12: 49 ผ่าน, 1 live credential test skipped; settings ชั่วคราวถูกลบและ global settings ไม่เปลี่ยน
+- [ ] full Emulator integration harness แบบทำซ้ำได้ใน repo (ผล Phase 3 เดิมมาจาก temporary local harness); DOM tests ใช้ test doubles ไม่ใช่ end-to-end server tests
+- [ ] acceptance สองเครื่อง, persistence หลัง redeploy/restart, migration dry-run/rerun, backup/restore และ rollback
+- [ ] production readiness: backend URL ยังเป็น placeholder, ยังไม่ deploy Backend/Hosting และยังไม่ทดสอบ live credential
 
 ## 18. สิ่งที่ Codex ไม่ต้องถาม
 

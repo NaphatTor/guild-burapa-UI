@@ -1,0 +1,142 @@
+import '@angular/compiler';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ChangeDetectorRef } from '@angular/core';
+import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
+import { MemberSeedsPageComponent } from '../src/app/modules/seed-inventory/pages/member-seeds/member-seeds-page.component';
+import { MemberApiService } from '../src/app/core/api/member-api.service';
+import { FlowerApiService } from '../src/app/core/api/flower-api.service';
+import { ApiError } from '../src/app/core/api/api-error';
+import { AuthService } from '../src/app/core/auth/auth.service';
+import type { AuthState } from '../src/app/core/auth/auth.models';
+import type { FlowerSummary, SaveSeedsRequest, SeedInventory } from '../src/app/core/api/api.models';
+
+// The page must neither read nor overwrite the legacy migration source.
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw Error('Legacy storage was accessed'); } });
+let confirmResult = true;
+Object.defineProperty(globalThis, 'window', { configurable: true, value: { confirm: () => confirmResult } });
+const flower: FlowerSummary = { flowerId: 'f1', name: 'Rose', normalizedName: 'rose', active: true };
+const other: FlowerSummary = { flowerId: 'f2', name: 'Lily', normalizedName: 'lily', active: true };
+const inventory = (id = 'm1', version = 7, ids = ['f1']): SeedInventory => ({ memberId: id, seedVersion: version, flowerIds: ids });
+function setup(role: 'MEMBER' | 'ADMIN' = 'MEMBER', start = true) {
+  confirmResult = true;
+  const states = new BehaviorSubject<AuthState>({ status: 'authenticated', uid: 'u1', message: '',
+    profile: { uid: 'u1', username: 'member1', active: true, role, memberId: 'm1' } });
+  const saves: { id: string; request: SaveSeedsRequest }[] = [];
+  const reads: string[] = [];
+  let load: (id: string) => Observable<SeedInventory> = (id) => of(inventory(id));
+  let save: () => Observable<SeedInventory> = () => of(inventory('m1', 8, ['f1', 'f2']));
+  let list: () => Observable<FlowerSummary[]> = () => of([flower, other]);
+  let create: (name: string) => Observable<FlowerSummary> = (name) => of({ ...other, name });
+  const members = {
+    list: () => of(['m1', 'm2'].map((memberId) => ({ memberId, gameName: memberId, nickname: null, active: true, seedVersion: 0 }))),
+    getSeeds: (id: string) => { reads.push(id); return load(id); },
+    saveSeeds: (id: string, request: SaveSeedsRequest) => { saves.push({ id, request }); return save(); }
+  };
+  const flowers = { list: () => list(), create: ({ name }: { name: string }) => create(name) };
+  const page = new MemberSeedsPageComponent(members as unknown as MemberApiService,
+    flowers as FlowerApiService, { state$: states.asObservable() } as AuthService,
+    { markForCheck: () => {} } as ChangeDetectorRef);
+  if (start) page.ngOnInit();
+  return { page, states, saves, reads, setLoad: (fn: typeof load) => { load = fn; },
+    setSave: (fn: typeof save) => { save = fn; }, setList: (fn: typeof list) => { list = fn; },
+    setCreate: (fn: typeof create) => { create = fn; } };
+}
+
+test('loads API inventory/version, restricts MEMBER to self, and never accesses localStorage', () => {
+  const { page, reads } = setup();
+  try {
+    assert.deepEqual(page.members.map((m) => m.memberId), ['m1']);
+    assert.deepEqual(reads, ['m1']); assert.equal(page.seedVersion, 7);
+    assert.equal(page.flowerName(page.selectedSeeds[0]), 'Rose');
+    page.onMemberChange('m2'); assert.deepEqual(reads, ['m1']);
+  } finally { page.ngOnDestroy(); }
+});
+
+test('save sends IDs and loaded expectedVersion; prevents duplicate writes while saving', () => {
+  const f = setup(); const pending = new Subject<SeedInventory>(); f.setSave(() => pending);
+  try {
+    f.page.addSeed(other); f.page.save(); f.page.save(); f.page.clearSeeds();
+    assert.equal(f.page.saving, true); assert.equal(f.saves.length, 1);
+    assert.deepEqual(f.saves[0], { id: 'm1', request: { expectedVersion: 7, flowerIds: ['f1', 'f2'] } });
+    pending.next(inventory('m1', 8, ['f1', 'f2'])); pending.complete();
+    assert.equal(f.page.seedVersion, 8); assert.equal(f.page.dirty, false);
+    assert.equal(f.page.savedMessage, 'บันทึกข้อมูลแล้ว ✓');
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('409 retains draft and old version, blocks overwrite, and reload requires explicit consent', () => {
+  const f = setup(); f.setSave(() => throwError(() => new ApiError('CONFLICT', 409)));
+  try {
+    f.page.addSeed(other); f.page.save(); f.page.save();
+    assert.equal(f.saves.length, 1); assert.equal(f.page.conflict, true);
+    assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']); assert.equal(f.page.seedVersion, 7);
+    f.setLoad(() => of(inventory('m1', 9, ['f2'])));
+    confirmResult = false; f.page.reloadMember(); assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
+    confirmResult = true; f.page.reloadMember();
+    assert.equal(f.page.conflict, false); assert.equal(f.page.seedVersion, 9);
+    assert.deepEqual(f.page.selectedSeeds, ['f2']);
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('load failure is an error, not empty state; retry reads again and preserves unknown IDs', () => {
+  const f = setup('MEMBER', false);
+  f.setList(() => throwError(() => new ApiError('DATA_UNAVAILABLE', 503)));
+  try {
+    f.page.ngOnInit(); assert.equal(f.page.loaded, false); assert.ok(f.page.errorMessage);
+    f.setList(() => of([flower])); f.setLoad(() => of(inventory('m1', 3, ['hidden-flower'])));
+    f.page.loadPage(); assert.equal(f.page.loaded, true);
+    assert.deepEqual(f.page.selectedSeeds, ['hidden-flower']);
+    assert.match(f.page.flowerName('hidden-flower'), /hidden-flower/);
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('failed save retains draft and allows deliberate retry without reporting success', () => {
+  const f = setup(); f.setSave(() => throwError(() => new ApiError('NETWORK_ERROR')));
+  try {
+    f.page.clearSeeds(); f.page.save();
+    assert.deepEqual(f.page.selectedSeeds, []); assert.equal(f.page.dirty, true);
+    assert.equal(f.page.savedMessage, ''); assert.ok(f.page.errorMessage); assert.equal(f.page.saving, false);
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('ADMIN can switch members, confirms dirty draft and ignores canceled/stale loads', () => {
+  const f = setup('ADMIN'); const pending = new Subject<SeedInventory>();
+  try {
+    f.page.addSeed(other); confirmResult = false; f.page.onMemberChange('m2');
+    assert.equal(f.page.currentMemberId, 'm1');
+    confirmResult = true; f.setLoad(() => pending); f.page.onMemberChange('m2');
+    assert.equal(f.page.canEdit, false); assert.deepEqual(f.page.selectedSeeds, []);
+    f.states.next({ status: 'signedOut', uid: null, profile: null, message: '' });
+    pending.next(inventory('m2')); assert.deepEqual(f.page.selectedSeeds, []);
+    assert.equal(f.page.currentMemberId, '');
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('same-account token refresh preserves draft; logout cancels pending save', () => {
+  const f = setup(); const pending = new Subject<SeedInventory>();
+  try {
+    const authenticated = f.states.value; f.page.addSeed(other);
+    f.states.next({ status: 'loadingProfile', uid: 'u1', profile: null, message: '' });
+    f.states.next(authenticated); assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
+    f.setSave(() => pending); f.page.save();
+    f.states.next({ status: 'signedOut', uid: null, profile: null, message: '' });
+    pending.next(inventory('m1', 8)); assert.deepEqual(f.page.selectedSeeds, []);
+    assert.equal(f.page.savedMessage, ''); assert.equal(f.page.canEdit, false);
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('flower creation uses API ID, validates 100 characters and duplicate conflict keeps draft', () => {
+  const f = setup(); const names: string[] = [];
+  f.setCreate((name) => { names.push(name); return of({ ...other, name }); });
+  try {
+    f.page.searchTerm = 'x'.repeat(101); f.page.createFlower(); assert.equal(names.length, 0);
+    f.page.searchTerm = '  New   Flower  '; f.page.createFlower();
+    assert.deepEqual(names, ['New Flower']); assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
+    f.setCreate(() => throwError(() => new ApiError('CONFLICT', 409)));
+    f.page.searchTerm = 'Another'; f.page.createFlower();
+    assert.match(f.page.flowerMessage, /มีชื่อดอกไม้/); assert.equal(f.page.conflict, false);
+    assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
+    f.page.refreshFlowers(); assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
+  } finally { f.page.ngOnDestroy(); }
+});

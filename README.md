@@ -1,47 +1,34 @@
-# Guild Seed Finder v4 — Angular structure
+# Guild Burapa UI
 
-เวอร์ชันนี้ย้ายจาก Prototype HTML ไฟล์เดียวมาเป็นโครง Angular แบบแยกหน้าที่ เพื่อให้โค้ดอ่านและต่อยอดง่าย โดย **ไม่ได้คัดลอก source, asset, ชื่อ component หรือ style จากระบบบริษัท**
+Angular frontend for Guild Burapa. This repository contains the application, frontend tests, public Firebase Web configuration and Firebase Hosting configuration.
 
-## โครงหลัก
+- UI: https://github.com/NaphatTor/guild-burapa-UI
+- API: https://github.com/NaphatTor/guild-burapa-API
+- Authoritative implementation plan: [database-api-plan.md](database-api-plan.md)
+- API contract: [ADMIN_API.md](https://github.com/NaphatTor/guild-burapa-API/blob/main/ADMIN_API.md)
+- Detailed local setup and validation: [firebase/README.md](firebase/README.md)
 
-- `core/` — app shell / navigation ที่ใช้ทั้งระบบ
-- `shared/` — model และ module กลาง
-- `modules/seed-inventory/` — feature ของคลังเมล็ดพันธุ์
-  - `pages/member-seeds/` — สมาชิกแก้รายการเมล็ดของตัวเอง
-  - `pages/guild-overview/` — หัวหน้า/รองกิลค้นหาผู้ถือเมล็ด
-  - `services/seed-inventory.service.ts` — business logic และ persistence
-  - `data/` — รายชื่อดอกไม้ตั้งต้น + รายชื่อสมาชิกใน `member.ts`
-- Routing แยก feature module และ lazy load จาก root
+## Run and verify
 
-## ตอนนี้ข้อมูลเก็บที่ไหน
+Use Node 24.22.1 and npm 11.19.1. Run from this repository root:
 
-ยังใช้ `localStorage` เพื่อพัฒนาหน้าจอและ flow ก่อน ดังนั้นยังไม่แชร์ข้ามเครื่อง/สมาชิก
-
-จุดสำคัญคือ component ไม่คุยกับ `localStorage` โดยตรงแล้ว ทุกอย่างผ่าน `SeedInventoryService` ทำให้ภายหลังเปลี่ยนเป็น Google Apps Script, Firestore หรือ REST API ได้โดยไม่ต้องรื้อหน้า UI ทั้งหมด
-
-## รันบนเครื่อง
-
-ใช้ Node ที่รองรับ Angular 21 จากนั้น:
-
-```bash
-npm install
+```powershell
+npm ci
+npm test
+npm run build
 npm start
 ```
 
-เปิด `http://localhost:4200`
+Angular serves http://127.0.0.1:4201 and calls http://localhost:8082/api/v1. Start the backend and Auth/Firestore emulators from the API repository as described in its README. This UI repo has no Auth/Firestore emulator configuration; do not start a second Emulator Suite here. Hosting Emulator is not used in this workflow.
 
-## Build
+Member Seeds, Guild Overview and Admin use Spring APIs with Firebase Bearer tokens. The legacy localStorage service/data are preserved for a later migration and are not used as the current screens' database. ADMIN-only account/member management is at `/admin`.
 
-```bash
-npm run build
-```
+`npm test` runs 51 tests, including 7 Angular TestBed DOM regressions for asynchronous rendering, debounce search, exact normalized flower creation and Admin responses. The DOM suite uses network-free test doubles; the separate emulator smoke is `node tests/auth-emulator.mjs` after the API-owned Auth Emulator is running.
 
-ไฟล์ production จะอยู่ใต้ `dist/guild-seed-finder/`
+## Firebase ownership and deployment status
 
-## ขั้นถัดไปที่แนะนำ
+Firebase Hosting configuration belongs here. Firestore rules, indexes, and the only Auth/Firestore Emulator Suite configuration belong in the API repository. Both `.firebaserc` files select only `burapa-ed6dd`.
 
-1. ทำ Member identity ให้สมาชิกแก้ได้เฉพาะข้อมูลตัวเอง
-2. เปลี่ยน persistence จาก localStorage เป็น shared backend
-3. เพิ่มหน้า Leader จัด Active / Inactive member
-4. เติม master flower ให้ครบจากหน้าคลังที่เหลือ
-5. ค่อยเพิ่มรูปดอกไม้ภายหลัง
+Production builds disable emulators. The production API URL deliberately remains `https://REPLACE_WITH_BACKEND_HOST/api/v1`: deployment is blocked until it is explicitly configured and accepted. No deployment is authorized by these setup commands. Migration, two-device/redeploy persistence, backup/restore, and rollback remain pending in the main plan.
+
+Do not commit credentials, real tokens/passwords, emulator exports, dependencies, build outputs, or cache. `docs/database-api-plan.md` is an obsolete plan and is excluded.

@@ -5,8 +5,13 @@
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
-    "test": "ng test",
-    "test:auth": "node scripts/test-auth.mjs"
+    "test": "node scripts/test-all.mjs",
+    "test:auth": "node scripts/test-auth.mjs",
+    "test:api": "node scripts/test-api.mjs",
+    "test:member-seeds": "node scripts/test-member-seeds.mjs",
+    "test:overview": "node scripts/test-overview.mjs",
+    "test:admin": "node scripts/test-admin.mjs",
+    "test:dom": "node scripts/test-dom.mjs"
   },
   "dependencies": {
     "@angular/animations": "22.2.3",
@@ -26,6 +31,7 @@
     "@angular-devkit/build-angular": "22.2.3",
     "@angular/cli": "22.2.3",
     "@angular/compiler-cli": "22.2.3",
+    "jsdom": "^30.1.3",
     "typescript": "~6.0.3"
   },
   "engines": {

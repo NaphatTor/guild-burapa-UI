@@ -1,19 +1,21 @@
 <section class="page-head"><div><div class="eyebrow">LEADER / DEPUTY</div><h1>ภาพรวมเมล็ดพันธุ์ในกิล</h1><p>ค้นหาดอกไม้จากเควสเรือ แล้วดูว่าสมาชิก Active คนไหนมีเมล็ดนั้น</p></div></section>
-<div class="stats"><div class="stat"><span>สมาชิก Active</span><strong>{{ activeCount }}</strong></div><div class="stat"><span>ดอกไม้ที่มีคนถือ</span><strong>{{ ownedCount }}</strong></div><div class="stat"><span>ดอกไม้ในรายการทั้งหมด</span><strong>{{ masterCount }}</strong></div></div>
-<section class="card">
+<div class="message" role="status" *ngIf="loading">กำลังโหลดภาพรวมเมล็ดพันธุ์…</div>
+<div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }} <button type="button" (click)="refresh()">ลองโหลดใหม่</button></div>
+<div class="stats" *ngIf="loaded"><div class="stat"><span>สมาชิก Active</span><strong>{{ activeCount }}</strong></div><div class="stat"><span>ดอกไม้ที่มีคนถือ</span><strong>{{ ownedCount }}</strong></div><div class="stat"><span>ดอกไม้ในรายการทั้งหมด</span><strong>{{ masterCount }}</strong></div></div>
+<section class="card" *ngIf="loaded">
   <label>🔎 ค้นหาชื่อดอกไม้ / เควสเรือ</label>
-  <input [(ngModel)]="query" placeholder="พิมพ์บางส่วนของชื่อดอกไม้...">
-  <div class="section-bar"><h2>{{ query.trim() ? 'ผลการค้นหา' : 'ดอกไม้ทั้งหมดที่สมาชิกมี' }}</h2><span>{{ rows.length }} ชนิด</span></div>
+  <input [ngModel]="query" (ngModelChange)="onQueryChange($event)" placeholder="พิมพ์บางส่วนของชื่อดอกไม้...">
+  <div class="section-bar"><h2>{{ query.trim() ? 'ผลการค้นหา' : 'ดอกไม้ทั้งหมดในกิล' }}</h2><span>{{ rows.length }} ชนิด</span><button class="refresh" type="button" (click)="refresh()">โหลดข้อมูลล่าสุด</button></div>
   <div class="list" *ngIf="rows.length; else noRows">
     <article class="flower" *ngFor="let row of rows">
-      <button type="button" class="flower-head" (click)="toggle(row.flowerName)">
-        <span><strong>{{ row.flowerName }}</strong><small>{{ row.owners.length ? 'มีสมาชิก ' + row.owners.length + ' คน' : 'ยังไม่พบคนที่มี' }}</small></span><span>{{ expandedFlower === row.flowerName ? '⌃' : '⌄' }}</span>
+      <button type="button" class="flower-head" (click)="toggle(row.flowerId)" [attr.aria-expanded]="expandedFlower === row.flowerId">
+        <span><strong>{{ row.name }}</strong><small>{{ row.owners.length ? 'มีสมาชิก ' + row.owners.length + ' คน' : 'ยังไม่พบคนที่มี' }}</small></span><span>{{ expandedFlower === row.flowerId ? '⌃' : '⌄' }}</span>
       </button>
-      <div class="owners" *ngIf="expandedFlower === row.flowerName">
+      <div class="owners" *ngIf="expandedFlower === row.flowerId">
         <span class="owner" *ngFor="let owner of row.owners; let i = index">👤 {{ ownerName(i, row) }}</span>
         <span class="muted" *ngIf="!row.owners.length">ไม่มีสมาชิก Active ที่แจ้งว่ามีเมล็ดนี้</span>
       </div>
     </article>
   </div>
-  <ng-template #noRows><div class="empty">ไม่พบดอกไม้ที่ตรงกับคำค้นหา</div></ng-template>
+  <ng-template #noRows><div class="empty">{{ query.trim() ? 'ไม่พบดอกไม้ที่ตรงกับคำค้นหา' : 'ยังไม่มีดอกไม้ในรายการระบบกลาง' }}</div></ng-template>
 </section>

@@ -1,0 +1,147 @@
+import { afterEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { NgModule, provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
+import { BehaviorSubject, Subject, of } from 'rxjs';
+import { SharedModule } from '../../src/app/shared/shared.module';
+import { AuthService } from '../../src/app/core/auth/auth.service';
+import { MemberApiService } from '../../src/app/core/api/member-api.service';
+import { FlowerApiService } from '../../src/app/core/api/flower-api.service';
+import { InventoryApiService } from '../../src/app/core/api/inventory-api.service';
+import { AdminApiService } from '../../src/app/core/api/admin-api.service';
+import { ApiError } from '../../src/app/core/api/api-error';
+import { MemberSeedsPageComponent } from '../../src/app/modules/seed-inventory/pages/member-seeds/member-seeds-page.component';
+import { GuildOverviewPageComponent } from '../../src/app/modules/seed-inventory/pages/guild-overview/guild-overview-page.component';
+import { AdminPageComponent } from '../../src/app/modules/admin/admin-page.component';
+import type { AuthState } from '../../src/app/core/auth/auth.models';
+import type { FlowerSummary, InventoryRow, MemberSummary, SeedInventory } from '../../src/app/core/api/api.models';
+
+@NgModule({
+  declarations: [MemberSeedsPageComponent, GuildOverviewPageComponent],
+  imports: [SharedModule],
+  exports: [MemberSeedsPageComponent, GuildOverviewPageComponent]
+})
+class InventoryDomTestModule {}
+
+TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
+afterEach(() => TestBed.resetTestingModule());
+const member: MemberSummary = { memberId: 'm1', gameName: 'DOM Player', nickname: null, active: true, seedVersion: 0 };
+const flowers: FlowerSummary[] = [
+  { flowerId: 'red', name: 'กุหลาบแดง', normalizedName: 'กุหลาบแดง', active: true },
+  { flowerId: 'lily', name: 'Lily', normalizedName: 'lily', active: true }
+];
+const rows: InventoryRow[] = flowers.map((flower) => ({ flowerId: flower.flowerId, name: flower.name,
+  owners: flower.flowerId === 'red' ? [member] : [] }));
+const auth = () => ({ state$: new BehaviorSubject<AuthState>({ status: 'authenticated', uid: 'admin', message: '',
+  profile: { uid: 'admin', username: 'admin', role: 'ADMIN', memberId: null, active: true } }), retryProfile() {} });
+const later = async (action: () => void) => { await new Promise<void>((resolve) => setTimeout(() => { action(); resolve(); }, 0)); };
+function input(root: HTMLElement, selector: string, value: string): void {
+  const element = root.querySelector<HTMLInputElement>(selector)!;
+  assert.ok(element, selector); element.value = value; element.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+async function memberFixture() {
+  const seeds = new Subject<SeedInventory>(), save = new Subject<SeedInventory>();
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => seeds, saveSeeds: () => save } },
+    { provide: FlowerApiService, useValue: { list: () => of(flowers) } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(MemberSeedsPageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  return { fixture, root: fixture.nativeElement as HTMLElement, seeds, save };
+}
+
+test('Member Seeds DOM exits loading after an async API response without another UI event', async () => {
+  const { fixture, root, seeds } = await memberFixture();
+  assert.match(root.textContent!, /กำลังโหลดข้อมูล/);
+  await later(() => { seeds.next({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }); seeds.complete(); });
+  await fixture.whenStable(); // No detectChanges() after API responses: regression must detect missing render notification.
+  assert.doesNotMatch(root.textContent!, /กำลังโหลดข้อมูล/);
+  assert.match(root.querySelector('.chips')!.textContent!, /กุหลาบแดง/);
+});
+
+test('Member Seeds DOM shows async save success and unlocks controls', async () => {
+  const { fixture, root, seeds, save } = await memberFixture();
+  await later(() => { seeds.next({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }); seeds.complete(); });
+  await fixture.whenStable();
+  root.querySelector<HTMLButtonElement>('.section-bar button')!.click(); await fixture.whenStable();
+  root.querySelector<HTMLButtonElement>('.save')!.click(); await fixture.whenStable();
+  assert.match(root.textContent!, /กำลังบันทึก/);
+  await later(() => { save.next({ memberId: 'm1', seedVersion: 2, flowerIds: [] }); save.complete(); });
+  await fixture.whenStable();
+  assert.match(root.querySelector('.success')!.textContent!, /บันทึกข้อมูลแล้ว/);
+  assert.equal(root.querySelector<HTMLInputElement>('input')!.disabled, false);
+});
+
+test('Member Seeds DOM shows async errors rather than staying in loading', async () => {
+  const { fixture, root, seeds } = await memberFixture();
+  await later(() => seeds.error(new ApiError('DATA_UNAVAILABLE', 503))); await fixture.whenStable();
+  assert.doesNotMatch(root.textContent!, /กำลังโหลดข้อมูล/);
+  assert.match(root.querySelector('[role="alert"]')!.textContent!, /ระบบข้อมูลไม่พร้อม/);
+});
+
+test('Member Seeds DOM offers a substring name but hides exact normalized duplicate creation', async () => {
+  const { fixture, root, seeds } = await memberFixture();
+  await later(() => { seeds.next({ memberId: 'm1', seedVersion: 0, flowerIds: [] }); seeds.complete(); });
+  await fixture.whenStable();
+  input(root, 'input', 'กุหลาบ'); await fixture.whenStable();
+  assert.ok(root.querySelector('.new-flower'), 'กุหลาบ must be creatable even while กุหลาบแดง is suggested');
+  input(root, 'input', '  กุหลาบแดง  '); await fixture.whenStable(); assert.equal(root.querySelector('.new-flower'), null);
+  input(root, 'input', '  LILY '); await fixture.whenStable(); assert.equal(root.querySelector('.new-flower'), null);
+});
+
+async function overviewFixture() {
+  const response = new Subject<InventoryRow[]>();
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    { provide: InventoryApiService, useValue: { list: () => response } },
+    { provide: MemberApiService, useValue: { list: () => of([member]) } },
+    { provide: FlowerApiService, useValue: { list: () => of(flowers) } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(GuildOverviewPageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  return { fixture, root: fixture.nativeElement as HTMLElement, response };
+}
+
+test('Overview DOM renders async inventory and debounce results without further interaction', async () => {
+  const { fixture, root, response } = await overviewFixture(); assert.match(root.textContent!, /กำลังโหลดภาพรวม/);
+  await later(() => { response.next(rows); response.complete(); }); await fixture.whenStable();
+  assert.doesNotMatch(root.textContent!, /กำลังโหลดภาพรวม/); assert.equal(root.querySelectorAll('.flower').length, 2);
+  input(root, 'input', 'does-not-exist'); await fixture.whenStable();
+  await new Promise((resolve) => setTimeout(resolve, 300)); await fixture.whenStable();
+  assert.equal(root.querySelectorAll('.flower').length, 0); assert.match(root.querySelector('.empty')!.textContent!, /ไม่พบดอกไม้/);
+  input(root, 'input', '  LILY  '); await fixture.whenStable();
+  await new Promise((resolve) => setTimeout(resolve, 300)); await fixture.whenStable();
+  assert.equal(root.querySelectorAll('.flower').length, 1); assert.match(root.querySelector('.flower')!.textContent!, /ยังไม่พบคนที่มี/);
+});
+
+test('Overview DOM replaces loading with an async error, never an empty result', async () => {
+  const { fixture, root, response } = await overviewFixture();
+  await later(() => response.error(new ApiError('NETWORK_ERROR'))); await fixture.whenStable();
+  assert.doesNotMatch(root.textContent!, /กำลังโหลดภาพรวม/); assert.ok(root.querySelector('[role="alert"]'));
+  assert.equal(root.querySelector('.empty'), null); assert.equal(root.querySelector('.stats'), null);
+});
+
+test('Admin DOM renders async member list, submission success and error without extra clicks', async () => {
+  const members = new Subject<MemberSummary[]>(), create = new Subject<MemberSummary>(), patch = new Subject<MemberSummary>();
+  await TestBed.configureTestingModule({ imports: [AdminPageComponent], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    { provide: MemberApiService, useValue: { list: () => members } },
+    { provide: AdminApiService, useValue: { createMember: () => create, patchMember: () => patch } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(AdminPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement; assert.match(root.textContent!, /กำลังโหลดรายชื่อสมาชิก/);
+  await later(() => { members.next([member]); members.complete(); }); await fixture.whenStable();
+  assert.doesNotMatch(root.textContent!, /กำลังโหลดรายชื่อสมาชิก/); assert.match(root.querySelector('.summaries')!.textContent!, /DOM Player/);
+  input(root, '#create-game', 'New DOM Player'); await fixture.whenStable();
+  root.querySelector<HTMLInputElement>('#create-game')!.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  await fixture.whenStable(); assert.match(root.textContent!, /กำลังส่งข้อมูล/);
+  await later(() => { create.next({ ...member, gameName: 'New DOM Player' }); create.complete(); }); await fixture.whenStable();
+  assert.match(root.querySelector('.success')!.textContent!, /สร้างสมาชิก New DOM Player สำเร็จ/);
+  input(root, '#edit-member-id', 'm1'); input(root, '#edit-game', 'Edited'); await fixture.whenStable();
+  root.querySelector<HTMLInputElement>('#edit-member-id')!.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  await fixture.whenStable(); await later(() => patch.error(new ApiError('ACCESS_DENIED', 403))); await fixture.whenStable();
+  assert.match(root.textContent!, /403/); assert.equal(root.querySelector<HTMLFieldSetElement>('fieldset')!.disabled, true);
+});

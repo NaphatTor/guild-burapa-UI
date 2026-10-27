@@ -1,7 +1,11 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { FlowerInventoryRow } from '../../../../shared/models/flower-inventory.model';
-import { memberDisplayName } from '../../../../shared/models/guild-member.model';
-import { SeedInventoryService } from '../../services/seed-inventory.service';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Subject, Subscription, debounceTime, distinctUntilChanged, forkJoin } from 'rxjs';
+import { InventoryApiService } from '../../../../core/api/inventory-api.service';
+import { MemberApiService } from '../../../../core/api/member-api.service';
+import { FlowerApiService } from '../../../../core/api/flower-api.service';
+import { toApiError } from '../../../../core/api/api-error';
+import { InventoryRow } from '../../../../core/api/api.models';
+import { AuthService } from '../../../../core/auth/auth.service';
 
 @Component({
   standalone: false,
@@ -10,24 +14,90 @@ import { SeedInventoryService } from '../../services/seed-inventory.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./guild-overview-page.component.scss'],
 })
-export class GuildOverviewPageComponent implements OnInit {
+export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   query = '';
-  inventory: FlowerInventoryRow[] = [];
+  inventory: InventoryRow[] = [];
   expandedFlower = '';
+  activeCount = 0;
+  masterCount = 0;
+  loading = false;
+  loaded = false;
+  errorMessage = '';
+  private uid: string | null = null;
+  private appliedQuery = '';
+  private flowerNames = new Map<string, string>();
+  private readonly queryChanges = new Subject<string>();
+  private readonly subscriptions = new Subscription();
+  private request = new Subscription();
 
-  constructor(private readonly inventoryService: SeedInventoryService) {}
-  ngOnInit(): void { this.refresh(); }
+  constructor(private readonly inventoryApi: InventoryApiService,
+    private readonly memberApi: MemberApiService, private readonly flowerApi: FlowerApiService,
+    private readonly auth: AuthService, private readonly changeDetector: ChangeDetectorRef) {}
 
-  get activeCount(): number { return this.inventoryService.getActiveMembers().length; }
-  get masterCount(): number { return this.inventoryService.getFlowers().length; }
-  get ownedCount(): number { return this.inventory.filter((row) => row.owners.length > 0).length; }
-
-  get rows(): FlowerInventoryRow[] {
-    const q = this.inventoryService.normalize(this.query);
-    return this.inventory.filter((row) => this.inventoryService.normalize(row.flowerName).includes(q) && (q.length > 0 || row.owners.length > 0));
+  ngOnInit(): void {
+    this.subscriptions.add(this.queryChanges.pipe(debounceTime(250), distinctUntilChanged()).subscribe((query) => {
+      this.appliedQuery = this.normalize(query);
+      this.changeDetector.markForCheck();
+    }));
+    this.subscriptions.add(this.auth.state$.subscribe((state) => {
+      // A token refresh for the same account need not reload or flash the overview.
+      if (state.status === 'loadingProfile' && state.uid === this.uid) return;
+      const uid = state.status === 'authenticated' && state.profile?.active ? state.uid : null;
+      if (uid === this.uid) return;
+      this.request.unsubscribe();
+      this.uid = uid;
+      this.resetData();
+      this.query = ''; this.appliedQuery = ''; this.queryChanges.next('');
+      if (uid) this.refresh();
+      this.changeDetector.markForCheck();
+    }));
   }
 
-  ownerName(ownerIndex: number, row: FlowerInventoryRow): string { return memberDisplayName(row.owners[ownerIndex]); }
-  toggle(flowerName: string): void { this.expandedFlower = this.expandedFlower === flowerName ? '' : flowerName; }
-  refresh(): void { this.inventory = this.inventoryService.buildInventory(); }
+  ngOnDestroy(): void {
+    this.request.unsubscribe(); this.subscriptions.unsubscribe(); this.queryChanges.complete();
+  }
+
+  get ownedCount(): number { return this.inventory.filter((row) => row.owners.length > 0).length; }
+
+  get rows(): InventoryRow[] {
+    if (!this.loaded) return [];
+    return this.inventory.filter((row) => (this.flowerNames.get(row.flowerId) ?? this.normalize(row.name)).includes(this.appliedQuery));
+  }
+
+  ownerName(ownerIndex: number, row: InventoryRow): string {
+    const owner = row.owners[ownerIndex];
+    return owner.nickname ? `${owner.gameName} (${owner.nickname})` : owner.gameName;
+  }
+  toggle(flowerId: string): void { this.expandedFlower = this.expandedFlower === flowerId ? '' : flowerId; }
+  onQueryChange(query: string): void { this.query = query; this.queryChanges.next(query); }
+
+  refresh(): void {
+    if (!this.uid) return;
+    this.request.unsubscribe();
+    this.resetData();
+    this.loading = true;
+    // Commit a complete result only. A failed read must not look like "no owners".
+    this.request = forkJoin({ inventory: this.inventoryApi.list(), members: this.memberApi.list(), flowers: this.flowerApi.list() }).subscribe({
+      next: ({ inventory, members, flowers }) => {
+        this.inventory = inventory;
+        this.activeCount = members.filter((member) => member.active).length;
+        this.masterCount = flowers.filter((flower) => flower.active).length;
+        this.flowerNames = new Map(flowers.map((flower) => [flower.flowerId, this.normalize(flower.name)]));
+        this.appliedQuery = this.normalize(this.query);
+        this.loading = false; this.loaded = true;
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        this.loading = false;
+        this.errorMessage = toApiError(error).message;
+        this.changeDetector.markForCheck();
+      }
+    });
+  }
+
+  private resetData(): void {
+    this.inventory = []; this.flowerNames.clear(); this.activeCount = 0; this.masterCount = 0;
+    this.loading = false; this.loaded = false; this.errorMessage = ''; this.expandedFlower = '';
+  }
+  private normalize(value: string): string { return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
 }

@@ -1,6 +1,11 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
-import { GuildMember, memberDisplayName } from '../../../../shared/models/guild-member.model';
-import { SeedInventoryService } from '../../services/seed-inventory.service';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Subscription, forkJoin } from 'rxjs';
+import { MemberApiService } from '../../../../core/api/member-api.service';
+import { FlowerApiService } from '../../../../core/api/flower-api.service';
+import { toApiError } from '../../../../core/api/api-error';
+import { FlowerSummary, MemberSummary, SeedInventory } from '../../../../core/api/api.models';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { AuthProfile } from '../../../../core/auth/auth.models';
 
 @Component({
   standalone: false,
@@ -9,74 +14,195 @@ import { SeedInventoryService } from '../../services/seed-inventory.service';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./member-seeds-page.component.scss'],
 })
-export class MemberSeedsPageComponent implements OnInit {
-  members: GuildMember[] = [];
+export class MemberSeedsPageComponent implements OnInit, OnDestroy {
+  members: MemberSummary[] = [];
+  flowers: FlowerSummary[] = [];
   currentMemberId = '';
   selectedSeeds: string[] = [];
   searchTerm = '';
   savedMessage = '';
   flowerMessage = '';
 
-  constructor(private readonly inventoryService: SeedInventoryService) {}
+  errorMessage = '';
+  loading = false;
+  saving = false;
+  creatingFlower = false;
+  conflict = false;
+  loaded = false;
+  seedVersion: number | null = null;
+  private originalSeeds: string[] = [];
+  private profile: AuthProfile | null = null;
+  private authSubscription = new Subscription();
+  private requests = new Subscription();
+  private seedRequest = new Subscription();
+
+  constructor(private readonly memberApi: MemberApiService,
+    private readonly flowerApi: FlowerApiService, private readonly auth: AuthService,
+    private readonly changeDetector: ChangeDetectorRef) {}
 
   ngOnInit(): void {
-    this.members = this.inventoryService.getMembers();
-    this.currentMemberId = this.members[0]?.id ?? '';
-    this.loadMember();
+    this.authSubscription = this.auth.state$.subscribe((state) => {
+      // Token refresh for the same user must not discard the current draft.
+      if (state.status === 'loadingProfile' && state.uid === this.profile?.uid) return;
+      const next = state.status === 'authenticated' && state.profile?.active ? state.profile : null;
+      if (JSON.stringify(next) === JSON.stringify(this.profile)) return;
+      this.requests.unsubscribe(); this.seedRequest.unsubscribe();
+      this.requests = new Subscription(); this.profile = next;
+      this.members = []; this.flowers = []; this.currentMemberId = '';
+      this.selectedSeeds = []; this.originalSeeds = []; this.seedVersion = null;
+      this.loaded = false; this.loading = false; this.saving = false; this.creatingFlower = false;
+      this.conflict = false; this.savedMessage = ''; this.flowerMessage = ''; this.errorMessage = '';
+      if (next) this.loadPage();
+      this.changeDetector.markForCheck();
+    });
   }
 
-  memberName(member: GuildMember): string { return memberDisplayName(member); }
+  ngOnDestroy(): void {
+    this.authSubscription.unsubscribe(); this.requests.unsubscribe(); this.seedRequest.unsubscribe();
+  }
 
-  get suggestions(): string[] {
-    const q = this.inventoryService.normalize(this.searchTerm);
-    if (!q) return [];
-    return this.inventoryService.getFlowers()
-      .filter((flower) => this.inventoryService.normalize(flower).includes(q))
-      .filter((flower) => !this.selectedSeeds.includes(flower))
-      .slice(0, 12);
+  memberName(member: MemberSummary): string {
+    return member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName;
+  }
+
+  flowerName(id: string): string {
+    return this.flowers.find((flower) => flower.flowerId === id)?.name ?? `ดอกไม้ที่ไม่อยู่ในรายการ (${id})`;
+  }
+
+  get canEdit(): boolean {
+    return !!this.profile && this.loaded && this.seedVersion !== null && !!this.currentMemberId
+      && (this.profile.role === 'ADMIN' || this.profile.memberId === this.currentMemberId);
+  }
+  get busy(): boolean { return this.loading || this.saving || this.creatingFlower; }
+  get dirty(): boolean {
+    return [...this.selectedSeeds].sort().join('\n') !== [...this.originalSeeds].sort().join('\n');
+  }
+
+  get suggestions(): FlowerSummary[] {
+    const q = this.normalize(this.searchTerm);
+    return q ? this.flowers.filter((flower) => this.normalize(flower.name).includes(q)
+      && !this.selectedSeeds.includes(flower.flowerId)).slice(0, 12) : [];
   }
 
   get canCreateFlower(): boolean {
-    const q = this.inventoryService.normalize(this.searchTerm);
-    if (!q) return false;
-    return !this.inventoryService.getFlowers().some((flower) => this.inventoryService.normalize(flower).includes(q));
+    const q = this.normalize(this.searchTerm);
+    return !!q && !this.flowers.some((flower) => this.normalize(flower.name) === q);
   }
 
-  onMemberChange(): void { this.loadMember(); }
+  loadPage(): void {
+    if (!this.profile || this.busy) return;
+    this.loading = true; this.loaded = false; this.errorMessage = '';
+    this.requests.add(forkJoin({ members: this.memberApi.list(), flowers: this.flowerApi.list() }).subscribe({
+      next: ({ members, flowers }) => {
+        this.members = members.filter((member) => member.active
+          && (this.profile?.role === 'ADMIN' || member.memberId === this.profile?.memberId));
+        this.flowers = flowers.filter((flower) => flower.active);
+        this.currentMemberId = this.members.find((m) => m.memberId === this.currentMemberId)?.memberId
+          ?? this.members[0]?.memberId ?? '';
+        this.loading = false; this.loaded = true;
+        if (this.currentMemberId) this.loadMember();
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => { this.loading = false; this.errorMessage = toApiError(error).message; this.changeDetector.markForCheck(); }
+    }));
+  }
 
-  addSeed(flower: string): void {
-    if (!this.selectedSeeds.includes(flower)) this.selectedSeeds = [...this.selectedSeeds, flower];
+  onMemberChange(memberId: string): void {
+    if (this.busy || !this.members.some((member) => member.memberId === memberId)) return;
+    if (this.dirty && !window.confirm('มีรายการที่ยังไม่ได้บันทึก ต้องการเปลี่ยนสมาชิกและทิ้งรายการที่แก้ไว้หรือไม่?')) return;
+    this.currentMemberId = memberId;
+    this.selectedSeeds = []; this.originalSeeds = []; this.conflict = false;
+    this.loadMember();
+  }
+
+  reloadMember(): void {
+    if (this.busy) return;
+    if (this.dirty && !window.confirm('โหลดข้อมูลล่าสุดและทิ้งรายการที่ยังไม่ได้บันทึกหรือไม่?')) return;
+    this.loadMember();
+  }
+
+  addSeed(flower: FlowerSummary): void {
+    if (!this.canEdit || this.busy || this.selectedSeeds.length >= 400) return;
+    if (!this.selectedSeeds.includes(flower.flowerId)) this.selectedSeeds = [...this.selectedSeeds, flower.flowerId];
     this.searchTerm = '';
     this.savedMessage = '';
     this.flowerMessage = '';
   }
 
   createFlower(): void {
-    const clean = this.searchTerm.trim().replace(/\s+/g, ' ');
-    if (!clean || clean.length > 120) return;
-    if (!window.confirm(`เพิ่ม “${clean}” เป็นดอกไม้ใหม่ใช่ไหม?\nตรวจสอบการสะกดก่อนเพิ่มนะคะ`)) return;
-    const result = this.inventoryService.createFlower(clean);
-    this.addSeed(result.name);
-    this.flowerMessage = result.created ? `เพิ่ม “${result.name}” ลงรายการดอกไม้แล้ว ✓` : 'มีดอกไม้นี้อยู่แล้ว จึงเลือกชื่อเดิมให้ค่ะ';
+    if (!this.canEdit || this.busy || !this.canCreateFlower || this.selectedSeeds.length >= 400) return;
+    const name = this.searchTerm.normalize('NFC').trim().replace(/\s+/gu, ' ');
+    if (!name || name.length > 100) { this.flowerMessage = 'ชื่อดอกไม้ต้องยาว 1–100 ตัวอักษร'; return; }
+    if (!window.confirm(`เพิ่ม “${name}” เป็นดอกไม้ใหม่ใช่ไหม?\nตรวจสอบการสะกดก่อนเพิ่มนะคะ`)) return;
+    this.creatingFlower = true; this.flowerMessage = '';
+    this.requests.add(this.flowerApi.create({ name }).subscribe({
+      next: (flower) => {
+        this.flowers = [...this.flowers, flower]; this.creatingFlower = false;
+        this.addSeed(flower); this.flowerMessage = `เพิ่ม “${flower.name}” ลงรายการดอกไม้แล้ว ✓`;
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        const failure = toApiError(error); this.creatingFlower = false;
+        this.flowerMessage = failure.code === 'CONFLICT'
+          ? 'มีชื่อดอกไม้นี้แล้ว กรุณาโหลดรายชื่อดอกไม้ล่าสุดแล้วค้นหาอีกครั้ง' : failure.message;
+        this.changeDetector.markForCheck();
+      }
+    }));
+  }
+
+  refreshFlowers(): void {
+    if (!this.canEdit || this.busy) return;
+    this.creatingFlower = true;
+    this.requests.add(this.flowerApi.list().subscribe({
+      next: (flowers) => { this.flowers = flowers.filter((f) => f.active); this.creatingFlower = false; this.flowerMessage = ''; this.changeDetector.markForCheck(); },
+      error: (error: unknown) => { this.creatingFlower = false; this.flowerMessage = toApiError(error).message; this.changeDetector.markForCheck(); }
+    }));
   }
 
   removeSeed(index: number): void {
+    if (!this.canEdit || this.busy) return;
     this.selectedSeeds = this.selectedSeeds.filter((_, itemIndex) => itemIndex !== index);
     this.savedMessage = '';
   }
 
-  clearSeeds(): void { this.selectedSeeds = []; this.savedMessage = ''; }
+  clearSeeds(): void {
+    if (!this.canEdit || this.busy) return;
+    this.selectedSeeds = []; this.savedMessage = '';
+  }
 
   save(): void {
-    if (!this.currentMemberId) return;
-    this.inventoryService.saveMemberSeeds(this.currentMemberId, this.selectedSeeds);
-    this.savedMessage = 'บันทึกข้อมูลทดลองในเบราว์เซอร์นี้แล้ว ✓';
+    if (!this.canEdit || this.busy || this.conflict || !this.dirty) return;
+    this.saving = true; this.errorMessage = ''; this.savedMessage = '';
+    this.requests.add(this.memberApi.saveSeeds(this.currentMemberId, {
+      expectedVersion: this.seedVersion!, flowerIds: [...this.selectedSeeds]
+    }).subscribe({
+      next: (inventory) => {
+        this.applyInventory(inventory); this.saving = false; this.savedMessage = 'บันทึกข้อมูลแล้ว ✓';
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        this.saving = false; const failure = toApiError(error);
+        this.conflict = failure.code === 'CONFLICT' || failure.status === 409;
+        this.errorMessage = this.conflict
+          ? 'ข้อมูลถูกแก้จากที่อื่น รายการที่คุณเลือกยังอยู่ กรุณาโหลดข้อมูลล่าสุดแล้วเลือกใหม่ก่อนบันทึก' : failure.message;
+        this.changeDetector.markForCheck();
+      }
+    }));
   }
 
   private loadMember(): void {
-    this.selectedSeeds = this.inventoryService.getMember(this.currentMemberId)?.seeds ?? [];
-    this.searchTerm = '';
-    this.savedMessage = '';
-    this.flowerMessage = '';
+    if (!this.currentMemberId || !this.profile) return;
+    this.seedRequest.unsubscribe(); this.loading = true; this.seedVersion = null;
+    this.errorMessage = ''; this.savedMessage = ''; this.flowerMessage = ''; this.searchTerm = '';
+    this.seedRequest = this.memberApi.getSeeds(this.currentMemberId).subscribe({
+      next: (inventory) => { this.applyInventory(inventory); this.loading = false; this.conflict = false; this.changeDetector.markForCheck(); },
+      error: (error: unknown) => { this.loading = false; this.errorMessage = toApiError(error).message; this.changeDetector.markForCheck(); }
+    });
   }
+
+  private applyInventory(inventory: SeedInventory): void {
+    this.seedVersion = inventory.seedVersion;
+    this.selectedSeeds = [...inventory.flowerIds]; this.originalSeeds = [...inventory.flowerIds];
+  }
+  private normalize(value: string): string { return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
 }

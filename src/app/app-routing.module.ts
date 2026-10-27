@@ -1,8 +1,8 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import { memberGuard } from './core/auth/auth.guards';
+import { adminGuard, memberGuard } from './core/auth/auth.guards';
 
-const routes: Routes = [
+export const APP_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'inventory/member' },
   { path: 'auth/login', loadComponent: () => import('./core/auth/login-page.component').then((m) => m.LoginPageComponent) },
   { path: 'auth/access-denied', loadComponent: () => import('./core/auth/login-page.component').then((m) => m.LoginPageComponent) },
@@ -12,11 +12,12 @@ const routes: Routes = [
     canActivateChild: [memberGuard],
     loadChildren: () => import('./modules/seed-inventory/seed-inventory.module').then((m) => m.SeedInventoryModule),
   },
+  { path: 'admin', canActivate: [adminGuard], loadComponent: () => import('./modules/admin/admin-page.component').then((m) => m.AdminPageComponent) },
   { path: '**', redirectTo: 'inventory/member' },
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes)],
+  imports: [RouterModule.forRoot(APP_ROUTES)],
   exports: [RouterModule],
 })
 export class AppRoutingModule {}

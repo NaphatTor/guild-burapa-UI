@@ -1,0 +1,102 @@
+import { DestroyRef, Injectable, NgZone, inject } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { User } from 'firebase/auth';
+import { BehaviorSubject, Observable, Subject, catchError, defer, filter, firstValueFrom, map, of, startWith, switchMap, take, timeout } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { FirebaseAuthClient } from './firebase-auth.client';
+import { AuthState, readAuthProfile } from './auth.models';
+import { ApiError } from '../api/api-error';
+
+const initialState: AuthState = { status: 'initializing', uid: null, profile: null, message: '' };
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly client = inject(FirebaseAuthClient);
+  private readonly http = inject(HttpClient);
+  private readonly zone = inject(NgZone);
+  private readonly stateSubject = new BehaviorSubject<AuthState>(initialState);
+  private readonly refreshSubject = new Subject<void>();
+  readonly state$ = this.stateSubject.asObservable();
+
+  constructor() {
+    const subscription = this.client.user$.pipe(
+      // A logout, account change or token change cancels the previous profile request.
+      switchMap((user) => this.refreshSubject.pipe(
+        startWith(undefined),
+        switchMap(() => user ? this.loadProfile(user) : of<AuthState>({
+          status: 'signedOut', uid: null, profile: null, message: ''
+        }))
+      )),
+      catchError(() => of<AuthState>({
+        status: 'error', uid: null, profile: null, message: 'ตรวจสอบสถานะการเข้าสู่ระบบไม่ได้ กรุณาโหลดหน้าใหม่'
+      }))
+    ).subscribe((state) => this.zone.run(() => this.stateSubject.next(state)));
+    inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
+  }
+
+  login(username: string, password: string): Promise<void> {
+    const name = username.trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,50}$/.test(name)) {
+      return Promise.reject(new Error('ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, จุด, ขีดกลาง หรือขีดล่าง'));
+    }
+    if (password.length < 6 || password.length > 20) {
+      return Promise.reject(new Error('รหัสผ่านต้องยาว 6–20 ตัวอักษร'));
+    }
+    // Credentials go only to Firebase Auth; never to the Spring API or application storage.
+    return this.client.signIn(`${name}@${environment.internalEmailDomain}`, password);
+  }
+
+  logout(): Promise<void> {
+    return this.client.signOut();
+  }
+
+  retryProfile(): void {
+    this.refreshSubject.next();
+  }
+
+  async getIdToken(): Promise<string> {
+    const state = await firstValueFrom(this.state$.pipe(
+      filter((current) => current.status !== 'initializing' && current.status !== 'loadingProfile'), take(1)
+    ));
+    if (state.status !== 'authenticated') throw new Error('AUTHENTICATION_REQUIRED');
+    const user = await firstValueFrom(this.client.user$.pipe(take(1)));
+    if (!user || user.uid !== state.uid) throw new Error('AUTHENTICATION_REQUIRED');
+    const token = await user.getIdToken();
+    // A refresh can trigger onIdTokenChanged and another profile check while awaiting the token.
+    const current = await firstValueFrom(this.state$.pipe(
+      filter((value) => value.status !== 'initializing' && value.status !== 'loadingProfile'), take(1)
+    ));
+    if (current.status !== 'authenticated' || current.uid !== user.uid) throw new Error('AUTHENTICATION_REQUIRED');
+    return token;
+  }
+
+  private loadProfile(user: User): Observable<AuthState> {
+    return defer(() => {
+      if (environment.apiBaseUrl.includes('REPLACE_WITH_')) {
+        throw new Error('BACKEND_NOT_CONFIGURED');
+      }
+      return user.getIdToken();
+    }).pipe(
+      switchMap((token) => this.http.get<unknown>(`${environment.apiBaseUrl}/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })),
+      timeout(10000),
+      map((value): AuthState => {
+        const profile = readAuthProfile(value, user.uid);
+        return profile.active
+          ? { status: 'authenticated', uid: user.uid, profile, message: '' }
+          : { status: 'accessDenied', uid: user.uid, profile: null, message: 'บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแล' };
+      }),
+      catchError((error: unknown) => {
+        const denied = (error instanceof HttpErrorResponse || error instanceof ApiError) && (error.status === 401 || error.status === 403);
+        return of<AuthState>({
+          status: denied ? 'accessDenied' : 'error', uid: user.uid, profile: null,
+          message: denied
+            ? 'ไม่สามารถยืนยันสิทธิ์บัญชีนี้ได้ กรุณาติดต่อผู้ดูแลหรือเข้าสู่ระบบอีกครั้ง'
+            : 'เข้าสู่ Firebase แล้ว แต่ยังตรวจสอบสิทธิ์กับระบบกลางไม่ได้ กรุณาลองใหม่ภายหลัง'
+        });
+      }),
+      startWith<AuthState>({ status: 'loadingProfile', uid: user.uid, profile: null, message: '' })
+    );
+  }
+}

@@ -17,6 +17,9 @@
       <div class="menu-title">เมนู</div>
       <a routerLink="/inventory/member" routerLinkActive="active">🌱 เมล็ดพันธุ์ที่มี</a>
       <a routerLink="/inventory/overview" routerLinkActive="active">🔎 ภาพรวมกิล</a>
+      <ng-container *ngIf="auth.state$ | async as state">
+        <a *ngIf="state.status === 'authenticated' && state.profile?.active && state.profile?.role === 'ADMIN'" routerLink="/admin" routerLinkActive="active">⚙️ จัดการบัญชีและสมาชิก</a>
+      </ng-container>
     </aside>
     <main class="content"><router-outlet></router-outlet></main>
   </div>

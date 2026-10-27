@@ -1,0 +1,176 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { Observable, Subscription } from 'rxjs';
+import { SharedModule } from '../../shared/shared.module';
+import { AdminApiService } from '../../core/api/admin-api.service';
+import { MemberApiService } from '../../core/api/member-api.service';
+import { toApiError } from '../../core/api/api-error';
+import type { AccountSummary, MemberSummary } from '../../core/api/api.models';
+import { AuthService } from '../../core/auth/auth.service';
+import { ActiveChoice, AdminFormError, accountUid, memberId, createAccountPayload, patchAccountPayload,
+  resetPasswordPayload, createMemberPayload, patchMemberPayload } from './admin-forms';
+
+type Action = 'createAccount' | 'patchAccount' | 'resetPassword' | 'createMember' | 'patchMember';
+interface ActionState { loading: boolean; error: string; success: string; }
+const blankStates = (): Record<Action, ActionState> => Object.fromEntries(
+  ['createAccount', 'patchAccount', 'resetPassword', 'createMember', 'patchMember']
+    .map((key) => [key, { loading: false, error: '', success: '' }])
+) as Record<Action, ActionState>;
+const accountForm = () => ({ username: '', password: '', role: 'MEMBER', memberId: '' });
+const accountPatch = () => ({ uid: '', role: '', mapping: 'keep', memberId: '', active: '' as ActiveChoice });
+const resetForm = () => ({ uid: '', password: '', confirmation: '' });
+const memberForm = () => ({ gameName: '', nickname: '', active: true });
+const memberPatch = () => ({ memberId: '', gameName: '', changeNickname: false, nickname: '', active: '' as ActiveChoice });
+
+@Component({
+  standalone: true,
+  selector: 'app-admin-page',
+  imports: [SharedModule],
+  templateUrl: './admin-page.component.html',
+  styleUrls: ['./admin-page.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class AdminPageComponent implements OnInit, OnDestroy {
+  createAccountForm = accountForm();
+  patchAccountForm = accountPatch();
+  resetPasswordForm = resetForm();
+  createMemberForm = memberForm();
+  patchMemberForm = memberPatch();
+  states = blankStates();
+  members: MemberSummary[] = [];
+  accounts: AccountSummary[] = [];
+  membersLoading = false;
+  membersError = '';
+  authorized = false;
+  denied = false;
+  private uid: string | null = null;
+  private authSubscription = new Subscription();
+  private requests = new Subscription();
+  private memberRequest = new Subscription();
+
+  constructor(private readonly adminApi: AdminApiService, private readonly memberApi: MemberApiService,
+    private readonly auth: AuthService, private readonly changeDetector: ChangeDetectorRef) {}
+
+  ngOnInit(): void {
+    this.authSubscription = this.auth.state$.subscribe((state) => {
+      if (state.status === 'loadingProfile' && state.uid === this.uid) return;
+      const uid = state.status === 'authenticated' && state.profile?.active && state.profile.role === 'ADMIN' ? state.uid : null;
+      if (uid === this.uid) return;
+      this.requests.unsubscribe(); this.memberRequest.unsubscribe(); this.requests = new Subscription();
+      this.uid = uid; this.authorized = !!uid; this.denied = false;
+      this.members = []; this.accounts = []; this.states = blankStates();
+      this.membersLoading = false; this.membersError = '';
+      this.createAccountForm = accountForm(); this.patchAccountForm = accountPatch();
+      this.resetPasswordForm = resetForm(); this.createMemberForm = memberForm(); this.patchMemberForm = memberPatch();
+      if (uid) this.loadMembers();
+      this.changeDetector.markForCheck();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.authSubscription.unsubscribe(); this.requests.unsubscribe(); this.memberRequest.unsubscribe();
+    this.clearPasswords();
+  }
+  get busy(): boolean { return Object.values(this.states).some((state) => state.loading); }
+  get canManage(): boolean { return this.authorized && !this.denied; }
+
+  loadMembers(): void {
+    if (!this.canManage || this.busy) return;
+    this.memberRequest.unsubscribe(); this.membersLoading = true; this.membersError = '';
+    this.memberRequest = this.memberApi.list().subscribe({
+      next: (members) => { this.members = members; this.membersLoading = false; this.changeDetector.markForCheck(); },
+      error: (error: unknown) => {
+        this.membersLoading = false; const failure = toApiError(error);
+        this.membersError = failure.message;
+        if (failure.status === 403 || failure.code === 'ACCESS_DENIED') this.deny();
+        this.changeDetector.markForCheck();
+      }
+    });
+  }
+
+  createAccount(): void {
+    this.perform('createAccount', () => this.adminApi.createAccount(createAccountPayload(this.createAccountForm)), (account) => {
+      this.rememberAccount(account);
+      this.createAccountForm = accountForm();
+      this.states.createAccount.success = `สร้างบัญชี ${account.username} สำเร็จ — UID: ${account.uid}`;
+    });
+  }
+  patchAccount(): void {
+    const uid = this.patchAccountForm.uid.trim();
+    this.perform('patchAccount', () => this.adminApi.patchAccount(accountUid(uid), patchAccountPayload(this.patchAccountForm)), (account) => {
+      this.rememberAccount(account); this.patchAccountForm = { ...accountPatch(), uid: account.uid };
+      this.states.patchAccount.success = `แก้ไขบัญชี ${account.username} สำเร็จ`;
+      if (account.uid === this.uid) {
+        if (!account.active || account.role !== 'ADMIN') this.deny();
+        this.auth.retryProfile();
+      }
+    });
+  }
+  resetPassword(): void {
+    this.perform('resetPassword', () => this.adminApi.resetPassword(accountUid(this.resetPasswordForm.uid),
+      resetPasswordPayload(this.resetPasswordForm)), () => {
+      this.states.resetPassword.success = 'ตั้งรหัสผ่านใหม่สำเร็จ กรุณาแจ้งผู้ใช้ผ่านช่องทางที่ปลอดภัย';
+    });
+  }
+  createMember(): void {
+    this.perform('createMember', () => this.adminApi.createMember(createMemberPayload(this.createMemberForm)), (member) => {
+      this.rememberMember(member); this.createMemberForm = memberForm();
+      this.states.createMember.success = `สร้างสมาชิก ${member.gameName} สำเร็จ — memberId: ${member.memberId}`;
+    });
+  }
+  patchMember(): void {
+    this.perform('patchMember', () => this.adminApi.patchMember(memberId(this.patchMemberForm.memberId),
+      patchMemberPayload(this.patchMemberForm)), (member) => {
+      this.rememberMember(member); this.patchMemberForm = { ...memberPatch(), memberId: member.memberId };
+      this.states.patchMember.success = `แก้ไขสมาชิก ${member.gameName} สำเร็จ`;
+    });
+  }
+  useAccount(account: AccountSummary): void {
+    if (!this.canManage || this.busy) return;
+    this.patchAccountForm = { ...accountPatch(), uid: account.uid };
+    this.resetPasswordForm = { ...resetForm(), uid: account.uid };
+  }
+  useMember(id: string): void {
+    if (!this.canManage || this.busy) return;
+    this.patchMemberForm = { ...memberPatch(), memberId: id };
+  }
+
+  private perform<T>(action: Action, request: () => Observable<T>, onSuccess: (result: T) => void): void {
+    if (!this.canManage || this.busy) return;
+    const state: ActionState = { loading: false, error: '', success: '' };
+    this.states[action] = state;
+    try {
+      const response = request();
+      state.loading = true;
+      this.requests.add(response.subscribe({
+        next: (result) => { state.loading = false; onSuccess(result); this.changeDetector.markForCheck(); },
+        error: (error: unknown) => {
+          state.loading = false; const failure = toApiError(error); state.error = failure.message;
+          if (failure.status === 403 || failure.code === 'ACCESS_DENIED') this.deny();
+          this.changeDetector.markForCheck();
+        }
+      }));
+    } catch (error: unknown) {
+      state.loading = false;
+      state.error = error instanceof AdminFormError ? error.message : toApiError(error).message;
+    } finally {
+      // Passwords live only long enough to submit, never in summary/history/storage.
+      if (action === 'createAccount') this.createAccountForm.password = '';
+      if (action === 'resetPassword') { this.resetPasswordForm.password = ''; this.resetPasswordForm.confirmation = ''; }
+    }
+  }
+  private rememberAccount(account: AccountSummary): void {
+    this.accounts = [...this.accounts.filter((item) => item.uid !== account.uid), account];
+  }
+  private rememberMember(member: MemberSummary): void {
+    // A read started before this write must not replace its successful response.
+    this.memberRequest.unsubscribe(); this.membersLoading = false;
+    this.members = [...this.members.filter((item) => item.memberId !== member.memberId), member];
+  }
+  private deny(): void {
+    this.denied = true; this.memberRequest.unsubscribe(); this.membersLoading = false;
+    this.members = []; this.accounts = []; this.clearPasswords();
+  }
+  private clearPasswords(): void {
+    this.createAccountForm.password = ''; this.resetPasswordForm.password = ''; this.resetPasswordForm.confirmation = '';
+  }
+}
