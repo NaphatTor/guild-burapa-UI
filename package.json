@@ -11,7 +11,9 @@
     "test:member-seeds": "node scripts/test-member-seeds.mjs",
     "test:overview": "node scripts/test-overview.mjs",
     "test:admin": "node scripts/test-admin.mjs",
-    "test:dom": "node scripts/test-dom.mjs"
+    "test:dom": "node scripts/test-dom.mjs",
+    "test:migration": "node scripts/test-migration.mjs",
+    "migration:export": "node scripts/migration/export.mjs"
   },
   "dependencies": {
     "@angular/animations": "22.2.3",

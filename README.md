@@ -21,14 +21,18 @@ npm start
 
 Angular serves http://127.0.0.1:4201 and calls http://localhost:8082/api/v1. Start the backend and Auth/Firestore emulators from the API repository as described in its README. This UI repo has no Auth/Firestore emulator configuration; do not start a second Emulator Suite here. Hosting Emulator is not used in this workflow.
 
-Member Seeds, Guild Overview and Admin use Spring APIs with Firebase Bearer tokens. The legacy localStorage service/data are preserved for a later migration and are not used as the current screens' database. ADMIN-only account/member management is at `/admin`.
+Member Seeds, Guild Overview and Admin use Spring APIs with Firebase Bearer tokens. The legacy localStorage service/data are preserved for reviewed export/import and are not used as the current screens' database. ADMIN-only account/member management is at `/admin`.
 
-`npm test` runs 51 tests, including 7 Angular TestBed DOM regressions for asynchronous rendering, debounce search, exact normalized flower creation and Admin responses. The DOM suite uses network-free test doubles; the separate emulator smoke is `node tests/auth-emulator.mjs` after the API-owned Auth Emulator is running.
+`npm test` runs 56 tests, including 7 Angular TestBed DOM regressions for asynchronous rendering, debounce search, exact normalized flower creation and Admin responses. The DOM suite uses network-free test doubles; the separate emulator smoke is `node tests/auth-emulator.mjs` after the API-owned Auth Emulator is running.
 
 ## Firebase ownership and deployment status
 
 Firebase Hosting configuration belongs here. Firestore rules, indexes, and the only Auth/Firestore Emulator Suite configuration belong in the API repository. Both `.firebaserc` files select only `burapa-ed6dd`.
 
-Production builds disable emulators. The production API URL deliberately remains `https://REPLACE_WITH_BACKEND_HOST/api/v1`: deployment is blocked until it is explicitly configured and accepted. No deployment is authorized by these setup commands. Migration, two-device/redeploy persistence, backup/restore, and rollback remain pending in the main plan.
+Production builds disable emulators. The production API URL deliberately remains `https://REPLACE_WITH_BACKEND_HOST/api/v1`: deployment is blocked until it is explicitly configured and accepted. No deployment is authorized by these setup commands. Starter-only Emulator migration and rerun are verified; actual-browser migration, two-device/redeploy persistence, backup/restore, and rollback remain pending in the main plan.
 
 Do not commit credentials, real tokens/passwords, emulator exports, dependencies, build outputs, or cache. `docs/database-api-plan.md` is an obsolete plan and is excluded.
+
+## Legacy migration
+
+See [migration/README.md](migration/README.md) for the browser export helper, offline validation, Emulator-only apply/rerun, member mapping and first-ADMIN procedure. No real browser export has been supplied or read. Keep exports/mappings/reports in ignored migration-private/. Run npm run test:migration for the five export tests. Starter-only verification found 13 members, 65 flowers and 79 seed links; the second Emulator import created/updated zero records.

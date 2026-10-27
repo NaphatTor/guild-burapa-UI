@@ -35,3 +35,7 @@ Thumbs.db
 *.temp
 # Superseded plan must stay outside this repo
 /docs/database-api-plan.md
+
+# Private exports, mappings and migration reports must never enter Git
+migration-private/
+legacy-export*.json

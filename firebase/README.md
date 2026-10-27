@@ -73,7 +73,7 @@ Phase 3 integration checks previously passed: 13 API/emulator groups, 8 groups t
 browser login/session restore/logout/guard, and isolated Firestore-outage 503 handling. Those tests preceded screen integration.
 Member Seeds and Guild Overview now use the API; `/admin` provides the five supported Admin operations.
 Legacy localStorage data and its old service remain intact as migration sources; the current screens do not use that service.
-No export/import or migration has been performed.
+Starter-only migration has now passed offline validation, local Emulator apply and a zero-change rerun; no real browser localStorage export has been provided/read. See [the migration guide](../migration/README.md).
 
 All emulator services bind to loopback. Use the same project namespace for Angular, Emulator Suite, and the local backend. Local exports belong in the API repository's ignored `firebase/emulator-data/`; none are imported automatically. Emulator data is temporary unless explicitly exported; restart persistence has not been accepted.
 
@@ -109,13 +109,13 @@ npm run build
 node tests/auth-emulator.mjs # requires the local Auth Emulator at 9098
 ```
 
-`npm test` runs all six suites and stops on failure: Auth 9, API 8, Member Seeds 8, Overview 7, Admin 12, DOM 7 (51 total). `test:dom` compiles the actual components/templates with Angular's AOT compiler, then runs Angular TestBed with jsdom and zoneless automatic rendering. It asserts DOM loading/error/success, save controls, delayed search results, exact-match creation, and Admin async responses. It does not call `detectChanges()` after API/debounce completion. Network and legacy storage access are blocked in these tests. jsdom is a dev dependency, not part of the production bundle.
+`npm test` runs all seven suites and stops on failure: Auth 9, API 8, Member Seeds 8, Overview 7, Admin 12, DOM 7, migration export 5 (56 total). `test:dom` compiles the actual components/templates with Angular's AOT compiler, then runs Angular TestBed with jsdom and zoneless automatic rendering. It asserts DOM loading/error/success, save controls, delayed search results, exact-match creation, and Admin async responses. It does not call `detectChanges()` after API/debounce completion. Network and legacy storage access are blocked in these tests. jsdom is a dev dependency, not part of the production bundle.
 
 The local Auth smoke creates only an ephemeral emulator account and exercises native Firebase login/token/logout. The prior API/HttpClient emulator integration and real-browser checks are separate from the mocked DOM suite; production access is not covered. The old unconfigured `ng test` script has been replaced by the aggregate Node/TestBed runner.
 
 ### Backend verification
 
-Use Java 24 (not 25) and Maven 3.9+. The latest `mvn clean verify` passed with Java 24.0.1 and Maven 3.9.12: 49 tests passed, 1 opt-in live credential smoke test skipped. Set `RUN_FIREBASE_LIVE_SMOKE=false` and do not load a credential for ordinary tests.
+Use Java 24 (not 25) and Maven 3.9+. The latest `mvn clean verify` passed with Java 24.0.1 and Maven 3.9.12: 58 tests passed, 1 opt-in live credential smoke test skipped (including 8 migration validation tests and the opt-in Firestore Emulator migration test). Set `RUN_FIREBASE_LIVE_SMOKE=false` and do not load a credential for ordinary tests.
 Stop only this project's running backend before `clean verify` on Windows: the running JAR can otherwise be locked. Identify its 8082 listener and verify the Java command references `target/guild-seed-finder-api-0.1.0-SNAPSHOT.jar` in the API root with the local profile. Do not stop all Java processes or services on 8080/4200.
 
 The configured global Maven mirror is unreachable on this machine. A temporary per-command settings file with a `central-direct` mirror (`mirrorOf=*`, URL `https://repo.maven.apache.org/maven2/`) was passed using both `-gs` and `-s`, then removed in `finally`. Global settings and credential files were unchanged. After verification, start the local backend again with the command above.
@@ -123,6 +123,6 @@ The configured global Maven mirror is unreachable on this machine. A temporary p
 ## Deployment blockers and pending acceptance
 
 - Production `apiBaseUrl` intentionally remains `https://REPLACE_WITH_BACKEND_HOST/api/v1`; this is a deployment blocker. Production emulators are disabled; live mode rejects emulator environment variables.
-- Two-device acceptance, persistence across redeploy/restart, migration dry-run/apply/rerun checks, backup/restore, and rollback remain pending.
+- Two-device acceptance, persistence across redeploy/restart, actual-browser export migration, backup/restore, and rollback remain pending.
 - Backend and Hosting deployment have not been performed. Deployment requires separate approval; this README does not authorize it.
 - Earlier emulator API/concurrency checks were run using temporary local harnesses. A repeatable full emulator integration suite in the repository remains follow-up work. DOM tests use test doubles and do not replace those checks.
