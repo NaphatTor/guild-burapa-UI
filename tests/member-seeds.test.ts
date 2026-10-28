@@ -9,6 +9,7 @@ import { FlowerApiService } from '../src/app/core/api/flower-api.service';
 import { ApiError } from '../src/app/core/api/api-error';
 import { AuthService } from '../src/app/core/auth/auth.service';
 import type { AuthState } from '../src/app/core/auth/auth.models';
+import { compareSeedReadback } from '../src/app/modules/seed-inventory/pages/member-seeds/seed-save-outcome';
 import type { FlowerSummary, SaveSeedsRequest, SeedInventory } from '../src/app/core/api/api.models';
 
 // The page must neither read nor overwrite the legacy migration source.
@@ -91,12 +92,12 @@ test('load failure is an error, not empty state; retry reads again and preserves
   } finally { f.page.ngOnDestroy(); }
 });
 
-test('failed save retains draft and allows deliberate retry without reporting success', () => {
+test('lost save response retains draft without reporting success or enabling duplicate submission', () => {
   const f = setup(); f.setSave(() => throwError(() => new ApiError('NETWORK_ERROR')));
   try {
     f.page.clearSeeds(); f.page.save();
     assert.deepEqual(f.page.selectedSeeds, []); assert.equal(f.page.dirty, true);
-    assert.equal(f.page.savedMessage, ''); assert.ok(f.page.errorMessage); assert.equal(f.page.saving, false);
+    assert.equal(f.page.savedMessage, ''); assert.equal(f.page.saveOutcome, 'unconfirmed'); assert.equal(f.page.canEdit, false); assert.equal(f.page.saving, false);
   } finally { f.page.ngOnDestroy(); }
 });
 
@@ -186,5 +187,92 @@ test('a real write denial cannot be bypassed by profile refresh or another save'
     f.states.next({ status: 'loadingProfile', uid: 'u1', profile: null, message: '' });
     f.states.next({ status: 'error', uid: 'u1', profile: null, message: '', profileUnavailable: true });
     f.states.next(verified); f.page.save(); assert.equal(f.saves.length, 1);
+  } finally { f.page.ngOnDestroy(); }
+});
+
+
+test('uncertain save locks writes and preserves draft while an unchanged read cannot exclude late success', () => {
+  const f = setup('ADMIN'); const readback = new Subject<SeedInventory>();
+  f.setSave(() => throwError(() => new ApiError('TIMEOUT'))); f.setLoad(() => readback);
+  try {
+    f.page.addSeed(other); f.page.save();
+    assert.equal(f.page.saveOutcome, 'checking'); assert.equal(f.page.canEdit, false);
+    f.page.save(); f.page.clearSeeds(); f.page.onMemberChange('m2'); f.page.reloadMember();
+    assert.equal(f.saves.length, 1); assert.equal(f.page.currentMemberId, 'm1');
+    assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
+    readback.next(inventory()); readback.complete();
+    assert.equal(f.page.saveOutcome, 'unconfirmed'); assert.equal(f.page.canEdit, false);
+    assert.equal(f.page.savedMessage, ''); assert.equal(f.page.seedVersion, 7);
+    // The original transaction commits after the first read. Verification never resubmits PUT.
+    f.setLoad(() => of(inventory('m1', 8, ['f2', 'f1']))); f.page.checkSaveResult();
+    assert.equal(f.page.saveOutcome, 'matched'); assert.equal(f.page.dirty, true);
+    assert.equal(f.saves.length, 1); assert.equal(f.page.savedMessage, '');
+    f.page.useVerifiedInventory(); assert.equal(f.page.seedVersion, 8); assert.equal(f.page.dirty, false);
+    assert.equal(f.page.canEdit, true);
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('uncertain write followed by newer different data is conflict and never overwrites or merges', () => {
+  const f = setup(); f.setSave(() => throwError(() => new ApiError('DATA_UNAVAILABLE', 503)));
+  f.setLoad(() => of(inventory('m1', 9, [])));
+  try {
+    f.page.addSeed(other); f.page.save(); assert.equal(f.page.saveOutcome, 'conflict');
+    assert.equal(f.page.conflict, true); assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
+    f.page.save(); assert.equal(f.saves.length, 1); assert.equal(f.page.seedVersion, 7);
+    confirmResult = false; f.page.reloadMember(); assert.equal(f.page.saveOutcome, 'conflict');
+    confirmResult = true; f.page.reloadMember(); assert.equal(f.page.seedVersion, 9);
+    assert.deepEqual(f.page.selectedSeeds, []); assert.equal(f.page.saveOutcome, 'none');
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('dependency failure during verification preserves draft, respects authorization and cancels old account callbacks', () => {
+  const f = setup(); const verified = f.states.value;
+  f.setSave(() => throwError(() => new ApiError('NETWORK_ERROR')));
+  f.setLoad(() => throwError(() => new ApiError('DATA_UNAVAILABLE', 503)));
+  try {
+    f.page.addSeed(other); f.page.searchTerm = 'keep search'; f.page.save();
+    assert.equal(f.page.saveOutcome, 'unconfirmed'); assert.equal(f.page.canEdit, false);
+    assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']); assert.equal(f.page.searchTerm, 'keep search');
+    const reads = f.reads.length;
+    f.states.next({ status: 'error', uid: 'u1', profile: null, message: '', profileUnavailable: true });
+    f.page.checkSaveResult(); assert.equal(f.reads.length, reads);
+    f.states.next(verified); assert.equal(f.page.canEdit, false);
+    const pending = new Subject<SeedInventory>(); f.setLoad(() => pending); f.page.checkSaveResult();
+    f.states.next({ status: 'loadingProfile', uid: 'different-user', profile: null, message: '' });
+    pending.next(inventory('m1', 8, ['f1', 'f2']));
+    assert.deepEqual(f.page.selectedSeeds, []); assert.equal(f.page.saveOutcome, 'none'); assert.equal(f.page.savedMessage, '');
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('definitive rejection does not enter uncertain verification; verification denial never enables save', () => {
+  const f = setup(); f.setSave(() => throwError(() => new ApiError('INVALID_REQUEST', 400)));
+  try {
+    f.page.addSeed(other); f.page.save(); assert.equal(f.page.saveOutcome, 'none');
+    assert.deepEqual(f.reads, ['m1']); assert.equal(f.page.dirty, true);
+    f.setSave(() => throwError(() => new ApiError('TIMEOUT')));
+    f.setLoad(() => throwError(() => new ApiError('ACCESS_DENIED', 403))); f.page.save();
+    assert.equal(f.page.canEdit, false); assert.equal(f.page.savedMessage, '');
+    f.page.checkSaveResult(); assert.equal(f.reads.length, 2);
+  } finally { f.page.ngOnDestroy(); }
+});
+
+
+test('readback never guesses success from unchanged, stale, wrong-member or malformed snapshots', () => {
+  const attempt = { memberId: 'm1', expectedVersion: 7, flowerIds: ['f1', 'f2'] };
+  for (const latest of [inventory('m1', 7, ['f1', 'f2']), inventory('m1', 6), inventory('m2', 8, ['f1', 'f2']),
+    inventory('m1', 8, ['f1', 'f1']), { memberId: 'm1', seedVersion: 8, flowerIds: null } as unknown as SeedInventory]) {
+    assert.equal(compareSeedReadback(attempt, latest), 'unconfirmed');
+  }
+});
+
+test('logout cancels uncertain verification and a late read cannot restore the draft', () => {
+  const f = setup(); const pending = new Subject<SeedInventory>();
+  f.setSave(() => throwError(() => new ApiError('TIMEOUT'))); f.setLoad(() => pending);
+  try {
+    f.page.addSeed(other); f.page.save(); assert.equal(f.page.saveOutcome, 'checking');
+    f.states.next({ status: 'signedOut', uid: null, profile: null, message: '' });
+    pending.next(inventory('m1', 8, ['f1', 'f2']));
+    assert.equal(f.page.saveOutcome, 'none'); assert.deepEqual(f.page.selectedSeeds, []);
+    assert.equal(f.page.canEdit, false); assert.equal(f.page.savedMessage, '');
   } finally { f.page.ngOnDestroy(); }
 });

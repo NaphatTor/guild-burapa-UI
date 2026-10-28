@@ -322,3 +322,26 @@ test('Admin DOM preserves non-secret draft and locks form throughout profile out
   await later(() => session.state$.next({ status: 'accessDenied', uid: 'admin', profile: null, message: '' }));
   await fixture.whenStable(); assert.equal(root.querySelector('#create-game'), null); assert.match(root.textContent!, /403/);
 });
+
+
+test('Member DOM shows uncertain save, retains selected chips, checks late success and requires explicit acceptance', async () => {
+  const { fixture, root, seeds, save } = await memberFixture();
+  seeds.next({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }); await fixture.whenStable();
+  input(root, 'input', 'Lily'); await fixture.whenStable();
+  root.querySelector<HTMLButtonElement>('.suggestions button')!.click(); await fixture.whenStable();
+  root.querySelector<HTMLButtonElement>('.save')!.click(); await fixture.whenStable();
+  await later(() => save.error(new ApiError('TIMEOUT'))); await fixture.whenStable();
+  assert.equal(root.querySelector<HTMLButtonElement>('.save')!.disabled, true);
+  assert.match(root.querySelector('.chips')!.textContent!, /กุหลาบแดง/);
+  assert.match(root.querySelector('.chips')!.textContent!, /Lily/);
+  seeds.next({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }); await fixture.whenStable();
+  assert.match(root.querySelector('.save-verification')!.textContent!, /ยังยืนยันไม่ได้/);
+  root.querySelector<HTMLButtonElement>('.check-save')!.click(); await fixture.whenStable();
+  seeds.next({ memberId: 'm1', seedVersion: 2, flowerIds: ['red', 'lily'] }); await fixture.whenStable();
+  assert.match(root.querySelector('.save-verification')!.textContent!, /ข้อมูลล่าสุดตรง/);
+  assert.equal(root.querySelector('.success'), null);
+  root.querySelector<HTMLButtonElement>('.accept-verified')!.click(); await fixture.whenStable();
+  assert.equal(root.querySelector('.save-verification'), null);
+  assert.equal(root.querySelector<HTMLInputElement>('input')!.disabled, false);
+  assert.equal(root.querySelector<HTMLButtonElement>('.save')!.disabled, true);
+});

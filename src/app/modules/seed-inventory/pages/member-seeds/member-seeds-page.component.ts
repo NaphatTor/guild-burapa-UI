@@ -1,11 +1,12 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { Subscription, forkJoin } from 'rxjs';
+import { Subscription, forkJoin, take } from 'rxjs';
 import { MemberApiService } from '../../../../core/api/member-api.service';
 import { FlowerApiService } from '../../../../core/api/flower-api.service';
 import { toApiError } from '../../../../core/api/api-error';
 import { FlowerSummary, MemberSummary, SeedInventory } from '../../../../core/api/api.models';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { AuthProfile } from '../../../../core/auth/auth.models';
+import { SeedSaveAttempt, SaveOutcome, compareSeedReadback, saveOutcomeMessages, uncertainSeedWrite } from './seed-save-outcome';
 
 @Component({
   standalone: false,
@@ -32,6 +33,14 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   authorizationPending = false;
   retryAuthorization(): void { this.auth.retryProfile(); }
   seedVersion: number | null = null;
+  saveOutcome: SaveOutcome = 'none';
+  private pendingSave: SeedSaveAttempt | null = null;
+  private verifiedInventory: SeedInventory | null = null;
+  get saveVerificationPending(): boolean { return this.pendingSave !== null; }
+  get saveVerificationMessage(): string { return saveOutcomeMessages[this.saveOutcome]; }
+  get canCheckSave(): boolean {
+    return this.saveVerificationPending && !!this.profile && !this.authorizationPending && !this.accessRejected && !this.busy;
+  }
   private accessRejected = false;
   private originalSeeds: string[] = [];
   private profile: AuthProfile | null = null;
@@ -64,6 +73,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
       this.members = []; this.flowers = []; this.currentMemberId = '';
       this.selectedSeeds = []; this.originalSeeds = []; this.seedVersion = null; this.searchTerm = '';
       this.loaded = false; this.loading = false; this.saving = false; this.creatingFlower = false;
+      this.clearSaveVerification();
       this.conflict = false; this.savedMessage = ''; this.flowerMessage = ''; this.errorMessage = '';
       if (next) this.loadPage();
       this.changeDetector.markForCheck();
@@ -83,10 +93,10 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   }
 
   get canEdit(): boolean {
-    return !this.authorizationPending && !this.accessRejected && !!this.profile && this.loaded && this.seedVersion !== null && !!this.currentMemberId
+    return !this.saveVerificationPending && !this.authorizationPending && !this.accessRejected && !!this.profile && this.loaded && this.seedVersion !== null && !!this.currentMemberId
       && (this.profile.role === 'ADMIN' || this.profile.memberId === this.currentMemberId);
   }
-  get busy(): boolean { return this.loading || this.saving || this.creatingFlower; }
+  get busy(): boolean { return this.loading || this.saving || this.creatingFlower || this.saveOutcome === 'checking'; }
   get dirty(): boolean {
     return [...this.selectedSeeds].sort().join('\n') !== [...this.originalSeeds].sort().join('\n');
   }
@@ -103,7 +113,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   }
 
   loadPage(): void {
-    if (this.authorizationPending || !this.profile || this.busy) return;
+    if (this.saveVerificationPending || this.authorizationPending || !this.profile || this.busy) return;
     this.loading = true; this.loaded = false; this.errorMessage = '';
     this.requests.add(forkJoin({ members: this.memberApi.list(), flowers: this.flowerApi.list() }).subscribe({
       next: ({ members, flowers }) => {
@@ -121,7 +131,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   }
 
   onMemberChange(memberId: string): void {
-    if (this.authorizationPending || this.busy || !this.members.some((member) => member.memberId === memberId)) return;
+    if (this.saveVerificationPending || this.authorizationPending || this.busy || !this.members.some((member) => member.memberId === memberId)) return;
     if (this.dirty && !window.confirm('มีรายการที่ยังไม่ได้บันทึก ต้องการเปลี่ยนสมาชิกและทิ้งรายการที่แก้ไว้หรือไม่?')) return;
     this.currentMemberId = memberId;
     this.selectedSeeds = []; this.originalSeeds = []; this.conflict = false;
@@ -129,8 +139,9 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   }
 
   reloadMember(): void {
-    if (this.authorizationPending || this.busy) return;
+    if (this.authorizationPending || this.busy || (this.saveVerificationPending && this.saveOutcome !== 'conflict')) return;
     if (this.dirty && !window.confirm('โหลดข้อมูลล่าสุดและทิ้งรายการที่ยังไม่ได้บันทึกหรือไม่?')) return;
+    this.clearSaveVerification();
     this.loadMember();
   }
 
@@ -186,16 +197,23 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
 
   save(): void {
     if (!this.canEdit || this.busy || this.conflict || !this.dirty) return;
+    const attempt: SeedSaveAttempt = { memberId: this.currentMemberId, expectedVersion: this.seedVersion!, flowerIds: [...this.selectedSeeds] };
     this.saving = true; this.errorMessage = ''; this.savedMessage = '';
-    this.requests.add(this.memberApi.saveSeeds(this.currentMemberId, {
-      expectedVersion: this.seedVersion!, flowerIds: [...this.selectedSeeds]
+    this.requests.add(this.memberApi.saveSeeds(attempt.memberId, {
+      expectedVersion: attempt.expectedVersion, flowerIds: [...attempt.flowerIds]
     }).subscribe({
       next: (inventory) => {
         this.applyInventory(inventory); this.saving = false; this.savedMessage = 'บันทึกข้อมูลแล้ว ✓';
         this.changeDetector.markForCheck();
       },
       error: (error: unknown) => {
-        this.saving = false; const failure = toApiError(error);
+        this.saving = false;
+        if (uncertainSeedWrite(error)) {
+          this.pendingSave = attempt; this.saveOutcome = 'unconfirmed';
+          this.checkSaveResult(); this.changeDetector.markForCheck();
+          return;
+        }
+        const failure = toApiError(error);
         if (failure.status === 401 || failure.status === 403) this.accessRejected = true;
         this.conflict = failure.code === 'CONFLICT' || failure.status === 409;
         this.errorMessage = this.conflict
@@ -203,6 +221,39 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
         this.changeDetector.markForCheck();
       }
     }));
+  }
+
+  checkSaveResult(): void {
+    if (!this.canCheckSave) return;
+    const attempt = this.pendingSave!;
+    this.saveOutcome = 'checking'; this.verifiedInventory = null;
+    this.requests.add(this.memberApi.getSeeds(attempt.memberId).pipe(take(1)).subscribe({
+      next: (latest) => {
+        this.saveOutcome = compareSeedReadback(attempt, latest);
+        this.conflict = this.saveOutcome === 'conflict';
+        if (this.saveOutcome === 'matched') this.verifiedInventory = { ...latest, flowerIds: [...latest.flowerIds] };
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        this.saveOutcome = 'unconfirmed';
+        const failure = toApiError(error);
+        if (failure.status === 401 || failure.status === 403) {
+          this.accessRejected = true; this.errorMessage = failure.message;
+        }
+        this.changeDetector.markForCheck();
+      }
+    }));
+  }
+
+  useVerifiedInventory(): void {
+    if (!this.canCheckSave || this.saveOutcome !== 'matched' || !this.verifiedInventory) return;
+    this.applyInventory(this.verifiedInventory);
+    this.clearSaveVerification(); this.conflict = false; this.errorMessage = '';
+    this.savedMessage = 'ตรวจข้อมูลล่าสุดแล้ว รายการตรงกับที่ส่ง ✓';
+  }
+
+  private clearSaveVerification(): void {
+    this.pendingSave = null; this.verifiedInventory = null; this.saveOutcome = 'none';
   }
 
   private loadMember(): void {

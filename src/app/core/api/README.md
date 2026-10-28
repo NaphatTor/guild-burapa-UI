@@ -30,7 +30,7 @@ and path boundary, including `/auth/me`. ApiTokenService reads FirebaseAuthClien
 profile does not wait on AuthService's own profile-loading state. Signed-out users and account changes during token
 retrieval fail before transport. External requests do not receive a token from this interceptor.
 
-API requests have a 10-second timeout and return ApiError with a safe code, status and Thai message.
+Reads have a 30-second per-attempt deadline and at most two bounded retries for transient failures; writes have a 10-second deadline and no automatic retry. Requests return ApiError with a safe code, status and Thai message.
 Raw payloads, passwords, tokens, SDK details and backend error bodies are not retained or logged by this layer.
 There is no automatic retry of writes. A timeout does not establish whether a server-side write committed.
 
@@ -41,17 +41,8 @@ the legacy localStorage inventory service remains untouched and unused by those 
 
 ## Verification and remaining acceptance
 
-- Node 24.22.1; Angular/CLI 22.2.3.
-- `npm run build`: passed (production bundle).
-- `npm run test:auth`: 9 passed.
-- `npm test`: all 51 tests passed (44 class/service tests and 7 Angular TestBed DOM regressions).
-- `npm run test:api`: 8 passed, using in-process HTTP/Firebase test doubles.
-- `npm run test:dom`: actual component templates render automatically after async success/error and debounce;
-  it covers Member Seeds, Overview, and Admin without forcing another render after responses.
+The latest local release-preparation checkpoint is [save-recovery.md](../../../../firebase/save-recovery.md). Angular tests cover actual HttpClient/interceptor behavior and AOT/TestBed DOM rendering; the API repository owns the repeatable [real DAO/SDK Emulator suite](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/emulator-transactions.md). These are separate layers, not a claim of a real-browser lost-response end-to-end test.
 
-Prior Phase 3 checks passed against local Auth/Firestore emulators: 13 API groups and 8 real Angular HttpClient groups,
-including authorization, nullable PATCH, reset 204, and concurrent seed save conflict. Member Seeds was also checked through
-actual services/interceptor against the emulator. Current browser rechecks cover the three integrated pages. No production
-Firebase requests or deployment are part of these validations. DTO declarations are compile-time types, not runtime schemas.
-Production apiBaseUrl intentionally remains the placeholder and is a deployment blocker. Migration, two-device and redeploy
-acceptance, backup/restore, rollback, and a committed repeatable full emulator harness remain pending.
+Production apiBaseUrl is https://guild-burapa-api.onrender.com/api/v1 with Emulator disabled. No production requests or deployment are part of this release preparation. DTO declarations remain compile-time types. Two-device/post-redeploy persistence, production restore, actual release rollback and RAM/load acceptance remain pending; see the deployment guides for historical evidence separately.
+
+Seed PUT timeout/network/server failures are ambiguous: Member Seeds preserves the draft and reads back version/data without replaying the write. Same-version or unavailable reads stay unconfirmed and locked. Matching newer data requires explicit acceptance; conflicting newer data requires a confirmed reload. No operation receipt exists, so readback does not prove which request wrote matching data.
