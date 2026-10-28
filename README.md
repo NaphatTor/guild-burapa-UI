@@ -1,5 +1,7 @@
 # Guild Burapa UI
 
+Latest release preparation (2026-10-28, not deployed): [tested revisions, 86 UI tests / real Emulator results, deploy order and rollback](firebase/release-checkpoint.md).
+
 Angular frontend for Guild Burapa. This repository contains the application, frontend tests, public Firebase Web configuration and Firebase Hosting configuration.
 
 - UI: https://github.com/NaphatTor/guild-burapa-UI

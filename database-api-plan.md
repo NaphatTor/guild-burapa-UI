@@ -870,3 +870,16 @@ test fail หลังตรวจหนึ่งรอบ         → สลั
 - Firebase Hosting: https://firebase.google.com/docs/hosting
 - Angular version compatibility: https://angular.dev/reference/versions
 - Angular releases: https://angular.dev/reference/releases
+
+
+### Transaction and uncertain-save checkpoint — 2026-10-28 (not deployed)
+
+- [x] Checked-in real DAO/Firebase SDK Emulator regressions: simultaneous seeds 200+409 without overwrite; normalized flower 201+409 and one document; pending provisioning resumes the same UID at four stages. No mocked transactions.
+- [x] Real DAO late-commit test demonstrates that an unchanged read does not prove final failure and an old-version replay cannot overwrite newer data.
+- [x] Member Seeds keeps an ambiguous write draft, locks edits/re-submission/member switching, and uses authenticated GET to compare the latest version/set. Higher matching data requires explicit acceptance; higher different data is conflict; unchanged/unavailable data stays unconfirmed. No automatic write retry or timeout extension.
+- [x] Regression-first FE tests and AOT/TestBed DOM checks cover late result, conflicts, dependency failure, draft retention and account/permission cleanup; guards remain fail-closed. Classification is extracted locally without DAO/system refactoring or dependency upgrades.
+- [x] Angular tests 86/86 and production build passed. Java 25.0.5 clean verify with transaction/import/restore Emulator opt-ins: 104 discovered, 103 passed, one live credential smoke skipped, no failures/errors. All necessary local Emulator tests actually ran.
+- [x] Production static config and staged diff/secret patterns reviewed; no credentials/private exports/build/cache/Emulator data included. Original guild/checkpoint preserved. No production reads/writes, deployment or new scheduled task.
+- [ ] Deploy these new UI/API revisions after the owner's separate instruction, then perform the separately scoped post-deploy checks. Current-revision container/production smoke, sustained RAM/load, two-device/post-redeploy persistence, full-production restore and actual release rollback remain pending.
+
+See [release checkpoint and exact procedure](firebase/release-checkpoint.md) and [uncertain-save limitations](firebase/save-recovery.md). No operation receipt exists: matching state cannot identify the writer and unchanged state cannot establish final non-commit. Draft/recovery context is in memory, not durable through browser refresh/navigation/logout. Historical deployment/MEMBER evidence above is not evidence that this new revision is live.

@@ -1,0 +1,66 @@
+# Release checkpoint: 2026-10-28 (prepared; NOT deployed)
+
+## Decision
+
+Ready for the owner to authorize an **experimental release** of the current UI/API revisions. The required local transaction/recovery checks passed. This is not a claim that the new revision is running, that production smoke has passed, or that Render Free RAM/load/cold-start acceptance and disaster recovery are complete. No deployment, production data operation, billing change or scheduled task occurred in this preparation.
+
+Tested code revisions: UI `e081795b2825780445e71ebe45da64c0d7245e7c` and API `bdf75600d8b2967145864b3718491ecdd06064c9`. Later documentation-only checkpoints do not change the tested runtime. Both include the earlier UI fd66f85 and API c71937d fixes. Main/remotes were verified and working trees were clean before starting; the original guild checkout/checkpoint was preserved.
+
+## Evidence
+
+- Node 24.22.1, Angular/CLI 22.2.3: `npm test` **86/86**; `npm run build` passed. Includes Auth 14, API 13, Member Seeds 17, Overview 7, Admin 13, AOT/TestBed DOM 17, migration 5.
+- Java 25.0.5 LTS, Maven 3.9.12: `clean verify` with the real Auth/Firestore Emulator Suite and all three local opt-ins: **104 discovered / 103 passed / 1 live credential smoke skipped / 0 failed**. All seven transaction cases executed; migration and synthetic backup/restore executed too. Temporary per-command Central settings were outside Git and removed.
+- Real DAO/SDK tests prove simultaneous seed 200+409 without overwrite, normalized flower 201+409 with one document, provisioning resume with the same UID at four interruption points, and a late commit after an unchanged read. No mocked transactions. [Runner and prerequisites](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/emulator-transactions.md).
+- New FE regressions failed before implementation. Tests cover uncertain write/read dependency failures, no duplicate submission, late result, conflicts, draft/search/version retention, malformed/stale readback, authorization, logout/account switch and rendered controls/messages.
+- Production static review: Angular's production replacement uses the existing HTTPS `/api/v1` URL with Emulator disabled; Hosting publishes only `dist/guild-seed-finder/browser` for burapa-ed6dd. API live uses Java 25, 0.0.0.0/PORT and required exact CORS; rejects Emulator variables; client Firestore rules deny access. Runtime secret configuration stays external.
+- Reviewed diff and staged secret patterns; no export, private data, credential, Emulator data, dependency/cache/build output is committed. No DAO refactor, dependency upgrade or API contract change. Small recovery classification is extracted into seed-save-outcome.ts; no new architecture or unused abstraction was added.
+
+## Behavior and limits
+
+[Save recovery details](save-recovery.md): an ambiguous PUT is followed by authenticated GET, never another automatic PUT. A newer matching set is described as current matching data and requires explicit acceptance; a newer different set is conflict with confirmed reload; unchanged/unavailable data remains unconfirmed with draft retained and writes locked. An unchanged read cannot prove final failure, and no operation receipt identifies the original writer. Draft/recovery context is in-memory on the page, not durable across browser refresh/navigation/logout. Guards/permissions remain fail-closed.
+
+Local test layers are distinct: Angular HttpClient/unit/DOM tests plus MockMvc/real-DAO Emulator integration. They are not a full real-browser lost-network end-to-end run. Current-revision Docker build/container health, RAM/load, production smoke, two-device/post-redeploy persistence, full-production restoration and actual release rollback remain pending. Historical deployed-container/MEMBER evidence belongs to older revisions in deployment.md and must not be relabeled as evidence for this one.
+
+## Deploy order — execute ONLY after separate owner authorization
+
+1. Recheck both main branches/remotes/clean status and exact intended commits. Preserve any new work. Recheck **Firebase Spark and the existing Render Free service**, no card/billing/Blaze/paid add-ons; stop if payment/card is required. Auto-deploy was documented Off; inspect it again before publishing. Record the actual current Hosting release ID/version, Render deploy ID/source, non-secret runtime settings and rollback artifact availability. These live details were not re-read during this no-production preparation.
+2. Backend first: existing Render service `srv-dbgju0m7bikc73ad25cg`, linked to NaphatTor/guild-burapa-API main, Dockerfile at root. Dashboard → Manual Deploy → **Deploy a specific commit** → select the reviewed API checkpoint SHA. Do not create a new service. Keep Java 25, `SPRING_PROFILES_ACTIVE=live`, `FIREBASE_PROJECT_ID=burapa-ed6dd`, external secret-file ADC path `/etc/secrets/firebase-service-account.json`, exact CORS `https://burapa-ed6dd.web.app,https://burapa-ed6dd.firebaseapp.com`, bind 0.0.0.0 and provider PORT. Both Emulator variables must be absent. Never open/read full secret-file controls or log credentials. Inspect actual build/start results and image/runtime patch before declaring success. [Official specific-commit deploy instructions](https://render.com/docs/deploys).
+3. After the Backend is ready, check the bounded probes below before changing Hosting. Build/test failures stop publication. There is no schema/import/bootstrap/rules change in this release.
+4. In an authenticated owner terminal, from UI root, use Node 24.22.1 and the reviewed UI checkpoint (e081795 runtime plus later docs):
+
+```powershell
+Set-Location 'C:\Users\User01\Downloads\guild-burapa-UI'
+git status --short --branch
+git remote -v
+git log -1 --oneline
+npm.cmd test
+npm.cmd run build
+# STOP if either fails. The following line publishes and requires the owner's deploy authorization.
+npx --yes firebase-tools deploy --only hosting --project burapa-ed6dd
+```
+
+Use only the owner's authenticated CLI session; if expired, owner logs in locally without sending codes/tokens to chat. No rules/indexes, importer or ADMIN bootstrap command belongs in this release. Hosting CLI scope follows the [official Firebase CLI guide](https://firebase.google.com/docs/cli).
+
+## After deploy
+
+Run only after deployment is separately authorized. Bounded, non-mutating probes (a cold Free instance may need a later manual readiness retry; stop and inspect actual logs rather than looping):
+
+```powershell
+curl.exe --fail --silent --show-error --max-time 120 https://guild-burapa-api.onrender.com/api/v1/health
+curl.exe --fail --silent --show-error --max-time 30 https://guild-burapa-api.onrender.com/api/v1/health/ready
+curl.exe --silent --show-error --max-time 30 -o NUL -w "%{http_code}" https://guild-burapa-api.onrender.com/api/v1/auth/me
+```
+
+Expect health/readiness 200 and missing-token profile 401. Review exact allowed CORS and denied unrelated origin, new Java/image/source and Hosting asset/release identity. Browser checks: login/logout, session reload, MEMBER/ADMIN guards, Overview/search and profile retry preserving draft while locking saves. Use safe browser network failure simulation and/or Emulator for timeout recovery. **Do not simulate a production write against a real member without separately approved exact targets and an immutable private backup/restore plan**. Any authorized write acceptance must restore the original set through version-checked API, read back and reload, with no leftovers. No automatic write retries may appear. See [backup/restore/rollback](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/backup-restore-rollback.md).
+
+## Rollback
+
+Capture the actual pre-release Hosting and Render release IDs first. The historical known Hosting source is 1078e81613d6771c6a70f140bf63287ce70c8f5b; the historical Backend deploy is dep-dbgju1e7bikc73ad2850/source 64b10e4. These are references, not an assertion that they remain the current/retained releases.
+
+- Hosting: Firebase Console → burapa-ed6dd → Hosting → the recorded prior release → Rollback. It restores site files/config, not Backend/Auth/Firestore. [Official Hosting rollback](https://firebase.google.com/docs/cli#roll_back_a_deployment).
+- API: existing Render service → Deploys → the recorded successful prior deploy → Rollback, after reviewing retained artifact and runtime settings. Do not revive revoked credentials. Environment settings may revert while environment-group values have separate behavior; inspect the confirmation without exposing secrets. Keep Free and auto-deploy Off. If no retained artifact exists, rebuild an explicitly reviewed older commit on the same service after approval; no force push. [Official Render rollback](https://render.com/docs/rollbacks).
+- No data/rules rollback is needed for this code-only release. Never run starter import or restore collections as a code rollback. Recheck health/readiness, CORS, authentication and relevant readbacks after rollback. Actual production rollback/recovery has **not** been rehearsed in this task.
+
+## Owner action
+
+Review this checkpoint and give the separate deploy instruction. Owner login/MFA is needed only if Render/Firebase sessions have expired; no password/token should be sent in chat. The existing runtime credential is reused securely at deployment, not copied into these repos or this report. No username/member decision, data migration or first-ADMIN bootstrap is needed for this release preparation.

@@ -1,5 +1,7 @@
 # Experimental Hosting deployment
 
+For the next, not-yet-deployed release, use [release-checkpoint.md](release-checkpoint.md). It separates current local evidence, required owner deploy authorization and pending post-deploy/rollback checks from historical live evidence below.
+
 Authorized by the owner on 2026-10-28: Firebase Hosting **Spark only** and Spring Boot on **Render Free only**. No card, Cloud Billing, Blaze, Cloud Run or paid add-ons. Future deployments still require their own authorization; ordinary commit/push approval is not deploy approval.
 
 - Firebase project/site: `burapa-ed6dd`.
