@@ -2,8 +2,8 @@ import type { FirebaseOptions } from 'firebase/app';
 
 export const environment = {
   production: true,
-  // Fill from the deployed backend URL before enabling API integration.
-  apiBaseUrl: 'https://REPLACE_WITH_BACKEND_HOST/api/v1',
+  // Render Free HTTPS API; local/emulator configuration stays in environment.ts.
+  apiBaseUrl: 'https://guild-burapa-api.onrender.com/api/v1',
   internalEmailDomain: 'burapa-ed6dd.firebaseapp.com',
   // Existing Firebase Web App: Guild Burapa. Web config is public configuration.
   firebase: {

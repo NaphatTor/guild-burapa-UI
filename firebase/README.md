@@ -9,7 +9,7 @@ The root `database-api-plan.md` is the implementation plan. This is the UI repos
 - Production deployment requires explicit user approval. Never deploy rules or hosting automatically.
 - Both environment files use the real public config of the existing Web App **Guild Burapa**, app ID `1:866184208000:web:b2baf811bd09a1834a1065`, fetched with Firebase CLI.
 - `src/environments/environment.ts` connects Auth to `127.0.0.1:9098` and uses the local API URL (`http://localhost:8082/api/v1`). Angular serves on `127.0.0.1:4201`.
-- `src/environments/environment.prod.ts` uses live Firebase Authentication. Its backend host is still a placeholder; replace `REPLACE_WITH_BACKEND_HOST` before API integration goes live. Merely building does not deploy or create users.
+- `src/environments/environment.prod.ts` uses live Firebase Authentication. Its backend host is `https://guild-burapa-api.onrender.com/api/v1` after the separately authorized experimental deployment. Merely building does not deploy or create users.
 - The Angular production build replaces the development environment file. Production disables emulators.
 - Firebase initialization and AuthService start at Angular bootstrap. Auth Emulator is connected synchronously before auth operations when `environment.emulators.enabled` is true.
 - Angular does not initialize or access Firestore directly. The Spring API owns database access.
@@ -122,9 +122,9 @@ The configured global Maven mirror is unreachable on this machine. A temporary p
 
 ## Deployment blockers and pending acceptance
 
-- Production `apiBaseUrl` intentionally remains `https://REPLACE_WITH_BACKEND_HOST/api/v1`; this is a deployment blocker. Production emulators are disabled; live mode rejects emulator environment variables.
+- Production `apiBaseUrl` is `https://guild-burapa-api.onrender.com/api/v1`; the actual Backend is deployed on Render Free. Production emulators are disabled; live mode rejects emulator environment variables.
 - Two-device acceptance, persistence across redeploy/restart, backup/restore, and rollback remain pending.
-- Backend and Hosting deployment have not been performed. Deployment requires separate approval; this README does not authorize it.
+- Backend deployment, live credential verification and approved production starter migration passed on 2026-10-28. See [deployment.md](deployment.md) for Hosting/browser acceptance status. Future deployment still requires separate approval.
 - Earlier emulator API/concurrency checks were run using temporary local harnesses. A repeatable full emulator integration suite in the repository remains follow-up work. DOM tests use test doubles and do not replace those checks.
 
 Cold-start UI: login and the shell during initial guarded navigation show connection status. A transient backend failure preserves Firebase identity and provides manual retry after the finite retry budget. Firebase credential failures remain distinct from network/timeout failures. Tests cover no automatic mutation retries, cancellation after logout, delayed profile responses and DOM retry/error rendering. No deployment or paid service is enabled.

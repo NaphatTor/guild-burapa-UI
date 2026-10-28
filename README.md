@@ -29,7 +29,7 @@ Member Seeds, Guild Overview and Admin use Spring APIs with Firebase Bearer toke
 
 Firebase Hosting configuration belongs here. Firestore rules, indexes, and the only Auth/Firestore Emulator Suite configuration belong in the API repository. Both `.firebaserc` files select only `burapa-ed6dd`.
 
-Production builds disable emulators. The production API URL deliberately remains `https://REPLACE_WITH_BACKEND_HOST/api/v1`: deployment is blocked until it is explicitly configured and accepted. No deployment is authorized by these setup commands. Starter-only Emulator migration and rerun are verified; the owner confirmed starter-only data and no browser export is needed. Two-device/redeploy persistence, backup/restore, and rollback remain pending in the main plan.
+Production builds disable emulators. The production API URL is `https://guild-burapa-api.onrender.com/api/v1` (Render Free). See [deployment evidence and pending acceptance](firebase/deployment.md). No deployment is authorized by these setup commands. Starter-only Emulator migration and rerun are verified; the owner confirmed starter-only data and no browser export is needed. Two-device/redeploy persistence, backup/restore, and rollback remain pending in the main plan.
 
 Do not commit credentials, real tokens/passwords, emulator exports, dependencies, build outputs, or cache. `docs/database-api-plan.md` is an obsolete plan and is excluded.
 
@@ -39,4 +39,8 @@ See [migration/README.md](migration/README.md) for the browser export helper, of
 
 ## Backend cold start
 
-Login and initial guarded navigation show connection progress. Network/timeout failures preserve the signed-in UID and offer manual retry; they do not become incorrect-password messages. Only backend GET/HEAD retry automatically for network/timeout/502/503/504 failures: at most two retries, 30 seconds per attempt and delays of 1 then 2 seconds. All writes, including account creation, reset password and seed saves, retain a 10-second timeout and are never automatically retried. Backend now targets Java 25 LTS; container evaluation remains pending in the API repo. Firebase Hosting remains Spark and production API URL remains a placeholder.
+Login and initial guarded navigation show connection progress. Network/timeout failures preserve the signed-in UID and offer manual retry; they do not become incorrect-password messages. Only backend GET/HEAD retry automatically for network/timeout/502/503/504 failures: at most two retries, 30 seconds per attempt and delays of 1 then 2 seconds. All writes, including account creation, reset password and seed saves, retain a 10-second timeout and are never automatically retried. Backend now targets Java 25 LTS; container evaluation remains pending in the API repo. Firebase Hosting remains Spark; the production API URL now points to the deployed Render Free Backend.
+
+## Experimental release verified (2026-10-28)
+
+Open https://burapa-ed6dd.web.app. Backend: https://guild-burapa-api.onrender.com. Firebase remains Spark and Render remains Free; this work added no card or billing upgrade. Production starter import and a zero-change rerun passed (13 members, including 3 active / 10 inactive; 65 flowers; 79 seed links). The first ADMIN is provisioned. Browser login/session/logout, Member Seeds save/read-back, Overview/search, Admin read access and signed-out guard passed. The paused test's temporary seed change was restored. See [evidence, cold-start navigation limitation and pending acceptance](firebase/deployment.md).

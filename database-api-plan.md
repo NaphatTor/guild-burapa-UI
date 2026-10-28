@@ -624,28 +624,16 @@ mvn clean verify
 
 ## 14. Deploy
 
-ข้อจำกัดล่าสุด: ไม่เสียเงิน ไม่ผูกบัตร ไม่เปิด Blaze ไม่ใช้ Cloud Run; Frontend ใช้ Firebase Hosting Spark ภายในโควตาฟรี และ Backend คง Spring Boot + Firebase Auth/Firestore
+ผู้ใช้อนุมัติ deploy รุ่นทดลองวันที่ 2026-10-28: Firebase Hosting Spark และ Spring Boot บน Render Free เท่านั้น ห้ามผูกบัตร เปิด Cloud Billing/Blaze ใช้ Cloud Run หรือบริการเสียเงิน การอนุมัติ commit/push ไม่รวม deploy ครั้งถัดไปโดยอัตโนมัติ
 
-**ยังไม่อนุมัติสร้าง cloud resource หรือ deploy**; Render Free เป็นเพียงตัวเลือกประเมิน ไม่ใช่ host ที่เลือกแล้ว
+- Backend live: `https://guild-burapa-api.onrender.com`; Java 25 LTS, Docker, Singapore, Free 0.1 CPU / 512 MB, profile `live`, `0.0.0.0` และ Render `PORT` โดยไม่มี emulator environment
+- Angular production ใช้ `https://guild-burapa-api.onrender.com/api/v1` และปิด Emulator; CORS เฉพาะ `https://burapa-ed6dd.web.app` กับ `https://burapa-ed6dd.firebaseapp.com`
+- Firebase project `burapa-ed6dd` ยังคง Spark; Firestore Standard `(default)` ใน `asia-southeast1`, production-mode rules ปฏิเสธ client direct access, ไม่เปิด paid backups; Email/Password เปิดแล้ว
+- Starter production dry-run/backup/apply/rerun ผ่าน 13 สมาชิก / 65 flowers / 79 links; rerun created/updated ศูนย์ โดยใช้ mapping เดิม ไม่คัดลอกทั้ง Emulator และไม่อ่าน/เปลี่ยน localStorage
+- ADMIN username เลือกโดยเจ้าของและกรอกรหัสผ่านใน Firebase Console โดยตรง; ตรวจ Auth UID แล้วสร้าง profile/reservation แบบ atomic create-only ไม่เปิด bootstrap endpoint สาธารณะ
+- local Docker ยังใช้ไม่ได้ จึงตรวจ image build/start จาก Render ตามที่อนุมัติ การเริ่ม process ครั้งแรกประมาณ 91 วินาที; warm readiness ผ่าน ไม่ใช่หลักฐาน idle wake, RAM benchmark หรือ sustained load
 
-เตรียมแล้ว:
-
-- API Dockerfile Java 25 LTS แบบ multi-stage, non-root runtime และ `.dockerignore` แบบ allowlist ไม่รวม secrets/export/cache
-- live profile ใช้ `0.0.0.0`, platform `PORT` และกำหนด `CORS_ALLOWED_ORIGINS` ชัดเจน
-- Angular แสดง connection state/manual retry; GET/HEAD transient failures ลองซ้ำแบบจำกัด โดยไม่ retry writes
-- build/tests และ native Java 25 JAR health/Emulator smoke ผ่าน; Docker image/container RAM/cold-start ยัง pending เพราะ Engine ไม่พร้อม
-
-ก่อนเปิดใช้งานภายใต้คำสั่งแยก ต้องทำตามลำดับ:
-
-1. ตรวจ Docker image build, Java patch/digest, health, RAM และ cold start ภายใต้ 512 MB / 0.1 CPU
-2. ยืนยันข้อจำกัด free hosting, การไม่ผูกบัตร, quota และ wake-up behavior; หยุดหากขั้นตอนใดต้องเสียเงิน
-3. ตั้ง runtime-only Firebase credential/identity ที่ปลอดภัยนอก Git/image และยืนยัน project `burapa-ed6dd`
-4. ตรวจ production backup/data ก่อนอนุมัติ bootstrap ADMIN/import starter แยก; importer ปัจจุบันรองรับ Emulator เท่านั้น
-5. ตั้ง Backend HTTPS URL จริงใน `environment.prod.ts`, exact Hosting origins ใน CORS และตรวจ Auth domains
-6. build/test Backend และ Angular อีกครั้งก่อน deploy ที่ได้รับอนุมัติ โดยแยก Hosting จาก UI กับ rules/indexes จาก API repo
-7. smoke test MEMBER/ADMIN, seed read/write/conflict, overview และ persistence สองเครื่อง; เก็บ rollback evidence
-
-Backend URL ยังเป็น placeholder และยังไม่มี runtime credential/resource/production import จากงานเตรียมนี้ ดูหลักฐานและ pending checks ใน [API container evaluation](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/container-evaluation.md)
+ดูหลักฐานและข้อจำกัดล่าสุดใน [คู่มือ UI deploy](firebase/deployment.md) และ [API deployment](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/deployment.md) รายการ browser/Hosting/MEMBER/persistence/restore/rollback ที่ยังไม่ทดสอบต้องคง pending ห้ามถือว่า build ผ่านแล้ว acceptance ผ่านทั้งหมด
 
 15. Backup และ rollback
 
@@ -819,6 +807,23 @@ test fail หลังตรวจหนึ่งรอบ         → สลั
 - [ ] ประเมิน Render wake-up จริงหลังได้รับคำสั่งสร้าง Free resource แยก; ยังไม่เลือก/deploy host
 
 คง Firebase Hosting Spark, ไม่ผูกบัตร, ไม่เปิด Blaze, ไม่ใช้ Cloud Run และยังไม่ทำ ADMIN/bootstrap/import production
+
+### Experimental deployment ณ 2026-10-28
+
+ผลก่อนหน้าในเอกสารนี้เป็นหลักฐานตามวันที่เดิม; สถานะปัจจุบันใช้รายการนี้ร่วมกับคู่มือ deploy
+
+- [x] UI production config ใช้ Backend HTTPS URL จริง; Angular build และ 67 tests ผ่าน
+- [x] Render Free image build และ live start ผ่าน; runtime Java 25.0.4.1, Spring Boot 4.1.2, port 10000, ใช้ external runtime secret เท่านั้น
+- [x] health 200, warm Firestore readiness 200, missing Bearer 401 และ CORS allow/deny ผ่านจริง (readiness ครั้งแรก 503 ขณะเริ่มเชื่อมต่อ)
+- [x] API Java 25.0.5 clean verify: 68 ผ่าน / Emulator integration opt-in skipped 1 รวม live Firebase credential smoke และ production migration safeguards 7 tests
+- [x] Firebase Spark, Standard Firestore `(default)` / Singapore, deny-all client rules และ Email/Password พร้อม โดยไม่เปิด billing/card/Blaze
+- [x] Production starter dry-run, backup นอก Git, apply และ rerun ผ่าน 13/65/79; rerun created/updated ศูนย์; importer Emulator เดิมไม่ถูกแก้
+- [x] ตรวจ Auth account แล้วสร้าง ADMIN profile และ username reservation แบบ create-only โดยไม่อ่านรหัสผ่าน
+- [x] Hosting publish (ผู้ใช้รัน CLI) และ browser ADMIN login/session/logout, seed save/read-back, Overview/search และ Admin page read ผ่านบน URL จริง; seed ที่เปลี่ยนชั่วคราวใน smoke test คืนครบแล้วโดยรักษาข้อมูลอื่น
+- [ ] Live MEMBER permission checks เมื่อมีบัญชี MEMBER ที่เจ้าของกำหนด
+- [x] ตรวจ cold-start connection/error/manual retry จริง: เก็บ Firebase session และไม่แจ้งรหัสผ่านผิด; หลัง retry สำเร็จจาก access-denied ยังต้องกดลิงก์กลับคลังเมล็ด (ข้อจำกัดการนำทางที่ยังไม่ได้ปรับ)
+- [ ] จับเวลา provider idle wake ซ้ำ, sustained RAM/load, two-device conflict และ persistence หลัง restart/redeploy
+- [ ] Backup restore และ rollback rehearsal
 
 ## 18. สิ่งที่ Codex ไม่ต้องถาม
 
