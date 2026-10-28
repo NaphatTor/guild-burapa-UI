@@ -11,7 +11,7 @@
 - Run UI commands at UI root and Maven/backend/emulator commands at API root. There is no filesystem dependency between the repositories.
 - The original `guild` directory and its staged checkpoint are preserved; build outputs, caches, dependencies, credentials and emulator state were not copied.
 - Local ports remain Angular 4201, API 8082, Firestore 8083, Auth 9098, Emulator UI 4001. Do not start a second Emulator Suite or touch 8080/4200.
-- Runtime/deployment acceptance is unchanged: production URL placeholder, migration, two-device/redeploy persistence, backup/restore and rollback remain pending.
+- Current experimental UI/API URLs and starter migration are live; MEMBER acceptance and scoped synthetic cleanup are verified below. Two-device/redeploy persistence, full-production restore and actual release rollback remain pending.
 ## 1. สถาปัตยกรรมที่ล็อกไว้
 
 ```mermaid
@@ -747,14 +747,14 @@ test fail หลังตรวจหนึ่งรอบ         → สลั
 - [x] ผู้ใช้ยืนยันใช้ข้อมูลตั้งต้นเท่านั้น ไม่มีข้อมูลกรอกจริงใน localStorage จึงไม่ต้องรับ browser export; หากมีข้อมูลจริงภายหลังต้องตรวจ source/identity ก่อนรวม
 - [x] ไม่พบ service-account JSON, private key หรือรหัสผ่านใช้งานจริงในไฟล์ที่ Git มองเห็น; ค่ารหัสผ่านใน tests เป็น fixture จำลองเท่านั้น
 - [x] firestore.rules ไม่เปิด public
-- [x] local Emulator checks และ frontend tests ผ่าน; production/live credential acceptance ยังไม่ทำ
-- [ ] Spring backend deploy สำเร็จ
-- [ ] Firebase Hosting deploy สำเร็จ
-- [ ] backup/export ก่อน production data migration
+- [x] local Emulator/frontend checks ผ่าน และ production manual ADMIN/MEMBER acceptance ผ่านตามหลักฐานล่าสุด; Maven live credential smoke ยังคง skipped
+- [x] Spring backend deploy สำเร็จบน Render Free; ดู deployment evidence ด้านล่าง
+- [x] Firebase Hosting deploy สำเร็จบน Spark ที่ burapa-ed6dd.web.app
+- [x] backup/export ก่อน production starter migration และก่อน temporary MEMBER write acceptance; สำรองนอก Git
 - [ ] rollback hosting/rules ทดลองแล้ว
-- [ ] README มี setup, emulator, test, import, deploy และ rollback
+- [x] README และคู่มือมี setup, emulator, test, import, deploy และ rollback procedure; ยังไม่อ้างว่าทดลอง rollback production แล้ว
 - [x] README มี setup/local Emulator/build/test และระบุ deployment/migration/rollback ที่ยัง pending ตามจริง
-- [ ] ตั้ง production backend URL จริงและตรวจ deployment configuration (ปัจจุบันคง placeholder ตามคำสั่ง)
+- [x] production backend URL จริง https://guild-burapa-api.onrender.com/api/v1 พร้อม exact Hosting CORS และปิด Emulator ตามการอนุมัติ deploy
 
 ### สถานะงาน Backend ณ 2026-10-27
 
@@ -820,10 +820,10 @@ test fail หลังตรวจหนึ่งรอบ         → สลั
 - [x] Production starter dry-run, backup นอก Git, apply และ rerun ผ่าน 13/65/79; rerun created/updated ศูนย์; importer Emulator เดิมไม่ถูกแก้
 - [x] ตรวจ Auth account แล้วสร้าง ADMIN profile และ username reservation แบบ create-only โดยไม่อ่านรหัสผ่าน
 - [x] Hosting publish (ผู้ใช้รัน CLI) และ browser ADMIN login/session/logout, seed save/read-back, Overview/search และ Admin page read ผ่านบน URL จริง; seed ที่เปลี่ยนชั่วคราวใน smoke test คืนครบแล้วโดยรักษาข้อมูลอื่น
-- [ ] Live MEMBER permission checks เมื่อมีบัญชี MEMBER ที่เจ้าของกำหนด
-- [x] ตรวจ cold-start connection/error/manual retry จริง: เก็บ Firebase session และไม่แจ้งรหัสผ่านผิด; หลัง retry สำเร็จจาก access-denied ยังต้องกดลิงก์กลับคลังเมล็ด (ข้อจำกัดการนำทางที่ยังไม่ได้ปรับ)
+- [x] Live MEMBER permission checks ผ่านด้วยบัญชี/สมาชิกสมมติที่เจ้าของอนุมัติ และลบข้อมูลทดสอบครบหลังตรวจ
+- [x] ตรวจ cold-start connection/error/manual retry จริง: เก็บ Firebase session และไม่แจ้งรหัสผ่านผิด; ข้อจำกัด manual return ของรุ่นเก่าถูกแก้และทดสอบ MEMBER access-denied → inventory อัตโนมัติใน follow-up ด้านล่าง
 - [ ] จับเวลา provider idle wake ซ้ำ, sustained RAM/load, two-device conflict และ persistence หลัง restart/redeploy
-- [ ] Backup restore และ rollback rehearsal
+- [ ] Full-production restore และ release rollback rehearsal; synthetic Emulator restore ผ่านตามหลักฐานด้านล่าง
 
 ### Retry navigation follow-up ณ 2026-10-28 (เผยแพร่ Hosting แล้ว)
 
@@ -832,17 +832,18 @@ test fail หลังตรวจหนึ่งรอบ         → สลั
 - [x] ล้าง pending navigation หลัง retry ล้มเหลว/ถูกปฏิเสธ/logout เพื่อไม่ให้ token refresh ภายหลังพาเปลี่ยนหน้าโดยไม่ตั้งใจ
 - [x] เพิ่ม AOT DOM regressions 4 รายการที่ใช้ Router และ role guards จริง; implementation เดิมล้มเหลว 2 tests, หลังแก้ DOM 14/14 ผ่าน; aggregate 71 tests และ production build ผ่าน
 - [x] ผู้ใช้อนุมัติและรัน Hosting-only deploy ของ source commit `1078e81`; ตรวจ HTTPS 200, `main-CPY4AXGN.js` และ login chunk ตรงกับ build ที่ผ่าน 71 tests; browser signed-out /admin ส่งไป login ถูกต้อง
-- [ ] ตรวจ browser cold-start/manual retry หลัง login ของรุ่นนี้ซ้ำ; ยังรอ owner login และไม่ถือว่า DOM tests แทนหลักฐาน browser ได้
-- [ ] MEMBER live test ยังต้องมีบัญชี/username และ memberId ที่เจ้าของยืนยัน; ไม่สร้างบัญชีหรือเดา mapping อัตโนมัติ
+- [x] Browser MEMBER cold-start/manual retry จริงจาก access-denied กลับ inventory อัตโนมัติหลัง explicit retry โดยไม่กรอกรหัสผ่านซ้ำ; เก็บหลักฐานต่างหากจาก DOM tests
+- [x] เจ้าของอนุมัติบัญชีและสมาชิกสมมติแยกสำหรับ live MEMBER test; ไม่ผูกกับสมาชิกจริง และ exact-ID cleanup/readback ผ่าน
 
 ### MEMBER acceptance / recovery follow-up (2026-10-28)
 
 - [x] Read-only production profile inspection: one ADMIN, no MEMBER; no inferred account/member mapping or production mutation.
-- [ ] Owner-selected username/member mapping and secure owner password entry.
-- [ ] Live MEMBER login/reload/logout, self seed save/restore/readback, cross-member API 403, Admin route/API denial, Overview/search and cold-start retry.
+- [x] Owner explicitly approved isolated synthetic member and temporary MEMBER identity with a securely generated random password; no real-member mapping, secret output or Git credential.
+- [x] Live MEMBER login/reload/logout, direct API and browser self seed save/restore/readback, cross-member API 403, all five Admin API 403 and Admin route denial, Overview/search, natural cold-start and explicit retry from access-denied to inventory.
+- [x] Exact-ID SDK cleanup removed the temporary Auth/profile/reservation/member/seed data; original Auth UID set and all 160 pre-existing Firestore documents including update times unchanged; local password file removed.
 - [x] Recovery guide aligned with the two repos: [API backup/restore/rollback](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/backup-restore-rollback.md); private snapshots outside Git and compensating API saves instead of additive importer replay.
 - [x] Java 25.0.5 clean verify with synthetic Emulator restore/import: 70 tests, 69 passed, one live smoke skipped; tagged-value recovery, identical rerun and stale-write rejection passed. No production restore or release rollback performed.
-- [x] ADMIN login-route browser cold-start recovery: safe error/retry, automatic return to inventory and original seeds loaded; does not replace MEMBER or access-denied-route browser evidence.
+- [x] ADMIN login-route and subsequent MEMBER access-denied-route browser cold-start recovery verified separately; neither required password reentry after the safe error.
 
 ## 18. สิ่งที่ Codex ไม่ต้องถาม
 
