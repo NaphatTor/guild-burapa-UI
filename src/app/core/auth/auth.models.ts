@@ -16,6 +16,8 @@ export interface AuthState {
   uid: string | null;
   profile: AuthProfile | null;
   message: string;
+  // Only network/dependency failures may retain an existing same-account draft.
+  profileUnavailable?: boolean;
 }
 
 export function readAuthProfile(value: unknown, uid: string): AuthProfile {

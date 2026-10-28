@@ -49,14 +49,15 @@ function input(root: HTMLElement, selector: string, value: string): void {
 
 async function memberFixture() {
   const seeds = new Subject<SeedInventory>(), save = new Subject<SeedInventory>();
+  const session = auth();
   await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
-    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: session },
     { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => seeds, saveSeeds: () => save } },
     { provide: FlowerApiService, useValue: { list: () => of(flowers) } }
   ] }).compileComponents();
   const fixture = TestBed.createComponent(MemberSeedsPageComponent);
   fixture.autoDetectChanges(); await fixture.whenStable();
-  return { fixture, root: fixture.nativeElement as HTMLElement, seeds, save };
+  return { fixture, root: fixture.nativeElement as HTMLElement, seeds, save, session };
 }
 
 test('Member Seeds DOM exits loading after an async API response without another UI event', async () => {
@@ -269,4 +270,55 @@ test('Retry DOM rejects an external return URL and enters guarded inventory with
   await later(() => t.state.next(retryAuthorizedState)); await t.harness.fixture.whenStable();
   assert.equal(t.router.url, '/inventory/member');
   assert.match(t.harness.routeNativeElement!.textContent!, /Fixture inventory destination/);
+});
+
+
+test('Member DOM keeps draft visible but disables save during profile outage and clears it on logout', async () => {
+  const { fixture, root, seeds, session } = await memberFixture();
+  seeds.next({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }); seeds.complete();
+  await fixture.whenStable();
+  root.querySelector<HTMLButtonElement>('.section-bar button')!.click(); await fixture.whenStable();
+  input(root, 'input', 'draft search'); await fixture.whenStable();
+  const verified = session.state$.value;
+  for (const state of [
+    { status: 'loadingProfile', uid: 'admin', profile: null, message: '' },
+    { status: 'error', uid: 'admin', profile: null, message: 'unavailable', profileUnavailable: true }
+  ] as AuthState[]) {
+    await later(() => session.state$.next(state)); await fixture.whenStable();
+    assert.equal(root.querySelector<HTMLButtonElement>('.save')!.disabled, true);
+    assert.equal(root.querySelector<HTMLInputElement>('input')!.value, 'draft search');
+    assert.match(root.textContent!, /ยืนยันสิทธิ์/);
+  }
+  await later(() => session.state$.next(verified)); await fixture.whenStable();
+  assert.equal(root.querySelector<HTMLButtonElement>('.save')!.disabled, false);
+  await later(() => session.state$.next({ status: 'signedOut', uid: null, profile: null, message: '' }));
+  await fixture.whenStable(); assert.equal(root.querySelector('.save'), null);
+  assert.doesNotMatch(root.textContent!, /draft search/);
+});
+
+
+test('Admin DOM preserves non-secret draft and locks form throughout profile outage', async () => {
+  const session = auth(); let writes = 0;
+  await TestBed.configureTestingModule({ imports: [AdminPageComponent], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: session },
+    { provide: MemberApiService, useValue: { list: () => of([member]) } },
+    { provide: AdminApiService, useValue: { createMember: () => { writes++; return of(member); } } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(AdminPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement; const verified = session.state$.value;
+  input(root, '#create-game', 'Admin draft'); await fixture.whenStable();
+  for (const state of [
+    { status: 'loadingProfile', uid: 'admin', profile: null, message: '' },
+    { status: 'error', uid: 'admin', profile: null, message: '', profileUnavailable: true }
+  ] as AuthState[]) {
+    await later(() => session.state$.next(state)); await fixture.whenStable();
+    assert.equal(root.querySelector<HTMLInputElement>('#create-game')!.value, 'Admin draft');
+    assert.equal(root.querySelector<HTMLFieldSetElement>('fieldset')!.disabled, true);
+    root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable(); assert.equal(writes, 0); assert.doesNotMatch(root.textContent!, /403/);
+  }
+  await later(() => session.state$.next(verified)); await fixture.whenStable();
+  assert.equal(root.querySelector<HTMLFieldSetElement>('fieldset')!.disabled, false);
+  await later(() => session.state$.next({ status: 'accessDenied', uid: 'admin', profile: null, message: '' }));
+  await fixture.whenStable(); assert.equal(root.querySelector('#create-game'), null); assert.match(root.textContent!, /403/);
 });

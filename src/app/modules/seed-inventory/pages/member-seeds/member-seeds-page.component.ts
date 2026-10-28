@@ -29,7 +29,10 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   creatingFlower = false;
   conflict = false;
   loaded = false;
+  authorizationPending = false;
+  retryAuthorization(): void { this.auth.retryProfile(); }
   seedVersion: number | null = null;
+  private accessRejected = false;
   private originalSeeds: string[] = [];
   private profile: AuthProfile | null = null;
   private authSubscription = new Subscription();
@@ -42,14 +45,24 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.authSubscription = this.auth.state$.subscribe((state) => {
-      // Token refresh for the same user must not discard the current draft.
-      if (state.status === 'loadingProfile' && state.uid === this.profile?.uid) return;
+      // Retain the draft owner, but never retain write permission during verification.
+      if (state.uid === this.profile?.uid && (state.status === 'loadingProfile'
+          || (state.status === 'error' && state.profileUnavailable))) {
+        this.authorizationPending = true;
+        this.changeDetector.markForCheck();
+        return;
+      }
+      this.authorizationPending = false;
       const next = state.status === 'authenticated' && state.profile?.active ? state.profile : null;
-      if (JSON.stringify(next) === JSON.stringify(this.profile)) return;
+      if (JSON.stringify(next) === JSON.stringify(this.profile)) {
+        if (next && !this.busy && (!this.loaded || this.seedVersion === null)) this.loadPage();
+        this.changeDetector.markForCheck();
+        return;
+      }
       this.requests.unsubscribe(); this.seedRequest.unsubscribe();
-      this.requests = new Subscription(); this.profile = next;
+      this.requests = new Subscription(); this.profile = next; this.accessRejected = false;
       this.members = []; this.flowers = []; this.currentMemberId = '';
-      this.selectedSeeds = []; this.originalSeeds = []; this.seedVersion = null;
+      this.selectedSeeds = []; this.originalSeeds = []; this.seedVersion = null; this.searchTerm = '';
       this.loaded = false; this.loading = false; this.saving = false; this.creatingFlower = false;
       this.conflict = false; this.savedMessage = ''; this.flowerMessage = ''; this.errorMessage = '';
       if (next) this.loadPage();
@@ -70,7 +83,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   }
 
   get canEdit(): boolean {
-    return !!this.profile && this.loaded && this.seedVersion !== null && !!this.currentMemberId
+    return !this.authorizationPending && !this.accessRejected && !!this.profile && this.loaded && this.seedVersion !== null && !!this.currentMemberId
       && (this.profile.role === 'ADMIN' || this.profile.memberId === this.currentMemberId);
   }
   get busy(): boolean { return this.loading || this.saving || this.creatingFlower; }
@@ -90,7 +103,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   }
 
   loadPage(): void {
-    if (!this.profile || this.busy) return;
+    if (this.authorizationPending || !this.profile || this.busy) return;
     this.loading = true; this.loaded = false; this.errorMessage = '';
     this.requests.add(forkJoin({ members: this.memberApi.list(), flowers: this.flowerApi.list() }).subscribe({
       next: ({ members, flowers }) => {
@@ -108,7 +121,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   }
 
   onMemberChange(memberId: string): void {
-    if (this.busy || !this.members.some((member) => member.memberId === memberId)) return;
+    if (this.authorizationPending || this.busy || !this.members.some((member) => member.memberId === memberId)) return;
     if (this.dirty && !window.confirm('มีรายการที่ยังไม่ได้บันทึก ต้องการเปลี่ยนสมาชิกและทิ้งรายการที่แก้ไว้หรือไม่?')) return;
     this.currentMemberId = memberId;
     this.selectedSeeds = []; this.originalSeeds = []; this.conflict = false;
@@ -116,7 +129,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   }
 
   reloadMember(): void {
-    if (this.busy) return;
+    if (this.authorizationPending || this.busy) return;
     if (this.dirty && !window.confirm('โหลดข้อมูลล่าสุดและทิ้งรายการที่ยังไม่ได้บันทึกหรือไม่?')) return;
     this.loadMember();
   }
@@ -143,6 +156,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
       },
       error: (error: unknown) => {
         const failure = toApiError(error); this.creatingFlower = false;
+        if (failure.status === 401 || failure.status === 403) this.accessRejected = true;
         this.flowerMessage = failure.code === 'CONFLICT'
           ? 'มีชื่อดอกไม้นี้แล้ว กรุณาโหลดรายชื่อดอกไม้ล่าสุดแล้วค้นหาอีกครั้ง' : failure.message;
         this.changeDetector.markForCheck();
@@ -182,6 +196,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
       },
       error: (error: unknown) => {
         this.saving = false; const failure = toApiError(error);
+        if (failure.status === 401 || failure.status === 403) this.accessRejected = true;
         this.conflict = failure.code === 'CONFLICT' || failure.status === 409;
         this.errorMessage = this.conflict
           ? 'ข้อมูลถูกแก้จากที่อื่น รายการที่คุณเลือกยังอยู่ กรุณาโหลดข้อมูลล่าสุดแล้วเลือกใหม่ก่อนบันทึก' : failure.message;
@@ -191,7 +206,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   }
 
   private loadMember(): void {
-    if (!this.currentMemberId || !this.profile) return;
+    if (this.authorizationPending || !this.currentMemberId || !this.profile) return;
     this.seedRequest.unsubscribe(); this.loading = true; this.seedVersion = null;
     this.errorMessage = ''; this.savedMessage = ''; this.flowerMessage = ''; this.searchTerm = '';
     this.seedRequest = this.memberApi.getSeeds(this.currentMemberId).subscribe({

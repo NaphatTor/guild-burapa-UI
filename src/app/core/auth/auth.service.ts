@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, NgZone, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { User } from 'firebase/auth';
-import { BehaviorSubject, Observable, Subject, catchError, defer, filter, firstValueFrom, map, of, startWith, switchMap, take, timeout } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, catchError, defer, filter, firstValueFrom, map, of, startWith, switchMap, take, timeout, TimeoutError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { FirebaseAuthClient } from './firebase-auth.client';
 import { AuthState, readAuthProfile } from './auth.models';
@@ -90,7 +90,14 @@ export class AuthService {
       }),
       catchError((error: unknown) => {
         const denied = (error instanceof HttpErrorResponse || error instanceof ApiError) && (error.status === 401 || error.status === 403);
+        const firebaseCode = error && typeof error === 'object' && 'code' in error ? error.code : null;
+        const unavailable = error instanceof TimeoutError
+          || (error instanceof HttpErrorResponse && error.status === 0)
+          || ((error instanceof HttpErrorResponse || error instanceof ApiError) && [502, 503, 504].includes(error.status))
+          || (error instanceof ApiError && ['NETWORK_ERROR', 'TIMEOUT', 'DATA_UNAVAILABLE'].includes(error.code))
+          || firebaseCode === 'auth/network-request-failed' || firebaseCode === 'auth/timeout';
         return of<AuthState>({
+          profileUnavailable: !denied && unavailable,
           status: denied ? 'accessDenied' : 'error', uid: user.uid, profile: null,
           message: denied
             ? 'ไม่สามารถยืนยันสิทธิ์บัญชีนี้ได้ กรุณาติดต่อผู้ดูแลหรือเข้าสู่ระบบอีกครั้ง'

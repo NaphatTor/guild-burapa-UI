@@ -42,6 +42,8 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   membersError = '';
   authorized = false;
   denied = false;
+  authorizationPending = false;
+  retryAuthorization(): void { this.auth.retryProfile(); }
   private uid: string | null = null;
   private authSubscription = new Subscription();
   private requests = new Subscription();
@@ -52,9 +54,15 @@ export class AdminPageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.authSubscription = this.auth.state$.subscribe((state) => {
-      if (state.status === 'loadingProfile' && state.uid === this.uid) return;
+      if (this.uid && state.uid === this.uid && (state.status === 'loadingProfile'
+          || (state.status === 'error' && state.profileUnavailable))) {
+        this.authorizationPending = true; this.clearPasswords();
+        this.changeDetector.markForCheck();
+        return;
+      }
+      this.authorizationPending = false;
       const uid = state.status === 'authenticated' && state.profile?.active && state.profile.role === 'ADMIN' ? state.uid : null;
-      if (uid === this.uid) return;
+      if (uid === this.uid) { this.changeDetector.markForCheck(); return; }
       this.requests.unsubscribe(); this.memberRequest.unsubscribe(); this.requests = new Subscription();
       this.uid = uid; this.authorized = !!uid; this.denied = false;
       this.members = []; this.accounts = []; this.states = blankStates();
@@ -71,7 +79,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
     this.clearPasswords();
   }
   get busy(): boolean { return Object.values(this.states).some((state) => state.loading); }
-  get canManage(): boolean { return this.authorized && !this.denied; }
+  get canManage(): boolean { return this.authorized && !this.denied && !this.authorizationPending; }
 
   loadMembers(): void {
     if (!this.canManage || this.busy) return;

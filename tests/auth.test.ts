@@ -221,3 +221,30 @@ test('a slow backend profile remains connecting beyond the former ten-second dea
     t.respond(profile('slow')); assert.equal(t.state.status, 'authenticated');
   } finally { t.close(); context.mock.timers.reset(); }
 });
+
+
+test('profile errors identify dependency failures separately from denial and malformed profiles', async () => {
+  for (const error of [new ApiError('NETWORK_ERROR'), new ApiError('TIMEOUT'), new ApiError('DATA_UNAVAILABLE', 503),
+    new HttpErrorResponse({ status: 502 }), new HttpErrorResponse({ status: 504 }),
+    new HttpErrorResponse({ status: 401 }), new HttpErrorResponse({ status: 403 }), new ApiError('UNKNOWN_ERROR'), new Error('invalid profile')]) {
+    const t = setup();
+    try {
+      t.users.next(user('u1')); await tick(); t.requests[0].response.error(error);
+      const denied = error instanceof HttpErrorResponse && [401, 403].includes(error.status);
+      assert.equal(t.state.status, denied ? 'accessDenied' : 'error');
+      assert.equal(t.state.profileUnavailable === true, !denied && !(error instanceof Error && error.constructor === Error) && !(error instanceof ApiError && error.code === 'UNKNOWN_ERROR'));
+    } finally { t.close(); }
+  }
+});
+
+
+test('Firebase token network failures preserve draft eligibility but rejected tokens do not', async () => {
+  for (const code of ['auth/network-request-failed', 'auth/timeout', 'auth/user-token-expired']) {
+    const t = setup();
+    try {
+      t.users.next({ uid: 'u1', getIdToken: async () => { throw { code }; } } as unknown as User);
+      await tick(); assert.equal(t.state.profileUnavailable === true, code !== 'auth/user-token-expired');
+      assert.equal(t.requests.length, 0);
+    } finally { t.close(); }
+  }
+});

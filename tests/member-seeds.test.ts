@@ -140,3 +140,51 @@ test('flower creation uses API ID, validates 100 characters and duplicate confli
     f.page.refreshFlowers(); assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
   } finally { f.page.ngOnDestroy(); }
 });
+
+
+test('same UID unavailable profile preserves draft but locks every write until verified', () => {
+  const f = setup(); const verified = f.states.value;
+  try {
+    f.page.addSeed(other); f.page.searchTerm = 'draft search';
+    for (const state of [
+      { status: 'loadingProfile', uid: 'u1', profile: null, message: '' },
+      { status: 'error', uid: 'u1', profile: null, message: 'unavailable', profileUnavailable: true }
+    ] as AuthState[]) {
+      f.states.next(state); f.page.save(); f.page.clearSeeds(); f.page.reloadMember();
+      assert.equal(f.page.canEdit, false); assert.equal(f.saves.length, 0);
+      assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
+      assert.equal(f.page.searchTerm, 'draft search'); assert.equal(f.page.seedVersion, 7);
+      assert.equal(f.page.dirty, true); assert.deepEqual(f.reads, ['m1']);
+    }
+    f.states.next(verified); assert.equal(f.page.canEdit, true);
+    assert.deepEqual(f.reads, ['m1']); f.page.save(); assert.equal(f.saves.length, 1);
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('denial, unknown failure, logout and account switch discard the previous account draft', () => {
+  for (const state of [
+    { status: 'accessDenied', uid: 'u1', profile: null, message: '' },
+    { status: 'error', uid: 'u1', profile: null, message: '' },
+    { status: 'signedOut', uid: null, profile: null, message: '' },
+    { status: 'loadingProfile', uid: 'u2', profile: null, message: '' }
+  ] as AuthState[]) {
+    const f = setup();
+    try {
+      f.page.addSeed(other); f.page.searchTerm = 'private draft'; f.states.next(state);
+      f.page.save(); assert.equal(f.saves.length, 0); assert.equal(f.page.canEdit, false);
+      assert.deepEqual(f.page.selectedSeeds, []); assert.equal(f.page.searchTerm, '');
+    } finally { f.page.ngOnDestroy(); }
+  }
+});
+
+
+test('a real write denial cannot be bypassed by profile refresh or another save', () => {
+  const f = setup(); const verified = f.states.value;
+  f.setSave(() => throwError(() => new ApiError('ACCESS_DENIED', 403)));
+  try {
+    f.page.addSeed(other); f.page.save(); assert.equal(f.page.canEdit, false);
+    f.states.next({ status: 'loadingProfile', uid: 'u1', profile: null, message: '' });
+    f.states.next({ status: 'error', uid: 'u1', profile: null, message: '', profileUnavailable: true });
+    f.states.next(verified); f.page.save(); assert.equal(f.saves.length, 1);
+  } finally { f.page.ngOnDestroy(); }
+});

@@ -198,3 +198,25 @@ test('self-demotion immediately locks the page and refreshes authoritative auth 
     f.page.patchAccount(); assert.equal(f.page.canManage, false); assert.equal(f.retried, 1);
   } finally { f.page.ngOnDestroy(); }
 });
+
+
+test('ADMIN draft survives same UID dependency failure while actions stay locked', () => {
+  const f = setup();
+  try {
+    f.page.ngOnInit(); f.page.createMemberForm.gameName = 'Draft';
+    f.page.createAccountForm.password = 'temporary-fixture';
+    for (const state of [
+      { status: 'loadingProfile', uid: 'admin1', profile: null, message: '' },
+      { status: 'error', uid: 'admin1', profile: null, message: '', profileUnavailable: true }
+    ] as AuthState[]) {
+      f.states.next(state); f.page.createMember();
+      assert.equal(f.page.canManage, false); assert.equal(f.calls.length, 0);
+      assert.equal(f.page.createMemberForm.gameName, 'Draft');
+      assert.equal(f.page.createAccountForm.password, '');
+    }
+    f.states.next(adminState()); assert.equal(f.page.canManage, true);
+    f.page.createMember(); assert.equal(f.calls.length, 1);
+    f.states.next({ status: 'accessDenied', uid: 'admin1', profile: null, message: '' });
+    assert.equal(f.page.canManage, false); assert.equal(f.page.createMemberForm.gameName, '');
+  } finally { f.page.ngOnDestroy(); }
+});
