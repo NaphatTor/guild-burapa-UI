@@ -1,6 +1,6 @@
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NgModule, provideZonelessChangeDetection } from '@angular/core';
+import { Component, NgModule, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import { BehaviorSubject, Subject, of } from 'rxjs';
@@ -15,7 +15,9 @@ import { MemberSeedsPageComponent } from '../../src/app/modules/seed-inventory/p
 import { GuildOverviewPageComponent } from '../../src/app/modules/seed-inventory/pages/guild-overview/guild-overview-page.component';
 import { AdminPageComponent } from '../../src/app/modules/admin/admin-page.component';
 import { LoginPageComponent } from '../../src/app/core/auth/login-page.component';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { adminGuard, memberGuard } from '../../src/app/core/auth/auth.guards';
 import { CoreModule } from '../../src/app/core/core.module';
 import { AppShellComponent } from '../../src/app/core/components/app-shell/app-shell.component';
 import type { AuthState } from '../../src/app/core/auth/auth.models';
@@ -199,4 +201,72 @@ test('Shell DOM shows connection progress during initial guarded navigation befo
   await later(() => state.next({ status: 'authenticated', uid: 'fixture', message: '',
     profile: { uid: 'fixture', username: 'fixture', role: 'MEMBER', memberId: 'm1', active: true } }));
   await fixture.whenStable(); assert.equal(root.querySelector('[role="status"]'), null);
+});
+
+@Component({ standalone: true, template: '<h1>Fixture inventory destination</h1>' })
+class RetryInventoryDestination {}
+
+const retryAuthorizedState: AuthState = { status: 'authenticated', uid: 'fixture', message: '',
+  profile: { uid: 'fixture', username: 'fixture', role: 'MEMBER', memberId: 'm1', active: true } };
+const retryNetworkError: AuthState = { status: 'error', uid: 'fixture', profile: null, message: 'เชื่อมต่อระบบกลางไม่ได้' };
+
+async function retryNavigationFixture(returnUrl = '/inventory/overview', initial = retryNetworkError, startAtAdmin = false) {
+  const state = new BehaviorSubject<AuthState>(initial);
+  let retries = 0;
+  await TestBed.configureTestingModule({ imports: [LoginPageComponent, RetryInventoryDestination], providers: [
+    provideZonelessChangeDetection(),
+    provideRouter([
+      { path: 'auth/login', component: LoginPageComponent },
+      { path: 'auth/access-denied', component: LoginPageComponent },
+      { path: 'inventory/member', component: RetryInventoryDestination, canActivate: [memberGuard] },
+      { path: 'inventory/overview', component: RetryInventoryDestination, canActivate: [memberGuard] },
+      { path: 'admin', component: RetryInventoryDestination, canActivate: [adminGuard] }
+    ]),
+    { provide: AuthService, useValue: { state$: state, retryProfile: () => {
+      retries++;
+      state.next({ status: 'loadingProfile', uid: 'fixture', profile: null, message: '' });
+    } } }
+  ] }).compileComponents();
+  const harness = await RouterTestingHarness.create(startAtAdmin ? '/admin'
+    : `/auth/access-denied?returnUrl=${encodeURIComponent(returnUrl)}`);
+  harness.fixture.autoDetectChanges(); await harness.fixture.whenStable();
+  const retry = async () => {
+    const button = [...harness.routeNativeElement!.querySelectorAll('button')]
+      .find((item) => /ลองเชื่อมต่อใหม่|ตรวจสอบสิทธิ์อีกครั้ง/u.test(item.textContent ?? ''));
+    assert.ok(button, 'rendered retry button must exist');
+    button.click(); await harness.fixture.whenStable();
+  };
+  return { harness, state, retry, retries: () => retries, router: TestBed.inject(Router) };
+}
+
+test('Retry DOM navigates from access-denied to the requested inventory route after async profile success', async () => {
+  const t = await retryNavigationFixture();
+  await t.retry(); assert.equal(t.retries(), 1);
+  assert.match(t.harness.routeNativeElement!.textContent!, /กำลังเชื่อมต่อระบบกลาง/);
+  await later(() => t.state.next(retryAuthorizedState)); await t.harness.fixture.whenStable();
+  assert.equal(t.router.url, '/inventory/overview');
+  assert.match(t.harness.routeNativeElement!.textContent!, /Fixture inventory destination/);
+});
+
+test('Retry DOM preserves a real ADMIN guard rejection instead of redirecting an authenticated MEMBER automatically', async () => {
+  const t = await retryNavigationFixture('/admin', retryAuthorizedState, true);
+  assert.match(t.router.url, /^\/auth\/access-denied\?returnUrl=%2Fadmin$/u);
+  assert.equal(t.retries(), 0);
+  assert.doesNotMatch(t.harness.routeNativeElement!.textContent!, /Fixture inventory destination/);
+});
+
+test('Retry DOM stays on failure and does not carry a failed retry into a later token refresh', async () => {
+  const t = await retryNavigationFixture(); await t.retry();
+  await later(() => t.state.next(retryNetworkError)); await t.harness.fixture.whenStable();
+  assert.match(t.harness.routeNativeElement!.querySelector('[role="alert"]')!.textContent!, /เชื่อมต่อระบบกลางไม่ได้/);
+  assert.match(t.router.url, /^\/auth\/access-denied/u);
+  await later(() => t.state.next(retryAuthorizedState)); await t.harness.fixture.whenStable();
+  assert.match(t.router.url, /^\/auth\/access-denied/u, 'a completed failed retry must not redirect on an unrelated later auth emission');
+});
+
+test('Retry DOM rejects an external return URL and enters guarded inventory without another link click', async () => {
+  const t = await retryNavigationFixture('https://example.invalid/collect'); await t.retry();
+  await later(() => t.state.next(retryAuthorizedState)); await t.harness.fixture.whenStable();
+  assert.equal(t.router.url, '/inventory/member');
+  assert.match(t.harness.routeNativeElement!.textContent!, /Fixture inventory destination/);
 });

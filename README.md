@@ -23,7 +23,7 @@ Angular serves http://127.0.0.1:4201 and calls http://localhost:8082/api/v1. Sta
 
 Member Seeds, Guild Overview and Admin use Spring APIs with Firebase Bearer tokens. The legacy localStorage service/data are preserved for reviewed export/import and are not used as the current screens' database. ADMIN-only account/member management is at `/admin`.
 
-`npm test` runs 67 tests, including 10 Angular TestBed DOM regressions for asynchronous rendering, debounce search, exact normalized flower creation and Admin responses. The DOM suite uses network-free test doubles; the separate emulator smoke is `node tests/auth-emulator.mjs` after the API-owned Auth Emulator is running.
+`npm test` runs 71 tests, including 14 Angular TestBed DOM regressions for asynchronous rendering, debounce search, exact normalized flower creation and Admin responses. The DOM suite uses network-free test doubles; the separate emulator smoke is `node tests/auth-emulator.mjs` after the API-owned Auth Emulator is running.
 
 ## Firebase ownership and deployment status
 
@@ -39,8 +39,12 @@ See [migration/README.md](migration/README.md) for the browser export helper, of
 
 ## Backend cold start
 
-Login and initial guarded navigation show connection progress. Network/timeout failures preserve the signed-in UID and offer manual retry; they do not become incorrect-password messages. Only backend GET/HEAD retry automatically for network/timeout/502/503/504 failures: at most two retries, 30 seconds per attempt and delays of 1 then 2 seconds. All writes, including account creation, reset password and seed saves, retain a 10-second timeout and are never automatically retried. Backend now targets Java 25 LTS; container evaluation remains pending in the API repo. Firebase Hosting remains Spark; the production API URL now points to the deployed Render Free Backend.
+Login and initial guarded navigation show connection progress. Network/timeout failures preserve the signed-in UID and offer manual retry; they do not become incorrect-password messages. Only backend GET/HEAD retry automatically for network/timeout/502/503/504 failures: at most two retries, 30 seconds per attempt and delays of 1 then 2 seconds. All writes, including account creation, reset password and seed saves, retain a 10-second timeout and are never automatically retried. Backend now targets Java 25 LTS; container build/start passed on Render Free; sustained RAM/load acceptance remains pending in the API repo. Firebase Hosting remains Spark; the production API URL now points to the deployed Render Free Backend.
 
 ## Experimental release verified (2026-10-28)
 
 Open https://burapa-ed6dd.web.app. Backend: https://guild-burapa-api.onrender.com. Firebase remains Spark and Render remains Free; this work added no card or billing upgrade. Production starter import and a zero-change rerun passed (13 members, including 3 active / 10 inactive; 65 flowers; 79 seed links). The first ADMIN is provisioned. Browser login/session/logout, Member Seeds save/read-back, Overview/search, Admin read access and signed-out guard passed. The paused test's temporary seed change was restored. See [evidence, cold-start navigation limitation and pending acceptance](firebase/deployment.md).
+
+## Retry navigation follow-up (source only)
+
+An explicit profile retry from access-denied now returns automatically to a safe inventory destination after success. An authenticated MEMBER denied the Admin route is not redirected automatically on page creation; failed attempts clear the pending return. Four RouterTestingHarness DOM regressions cover success, real guard rejection, failed retry followed by token refresh, and external return URL rejection. This fix is not deployed yet; the live site's previously documented manual-return limitation remains until a separately authorized Hosting deployment and browser recheck.

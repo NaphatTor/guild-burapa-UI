@@ -18,6 +18,7 @@ export class LoginPageComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
+  private returnAfterRetry = false;
   username = '';
   password = '';
   submitting = false;
@@ -25,12 +26,18 @@ export class LoginPageComponent {
 
   constructor() {
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
-      if (state.status === 'authenticated' && this.route.snapshot.routeConfig?.path === 'auth/login') {
+      const path = this.route.snapshot.routeConfig?.path;
+      if (state.status === 'authenticated' && (path === 'auth/login' ||
+          (path === 'auth/access-denied' && this.returnAfterRetry))) {
+        this.returnAfterRetry = false;
         const requested = this.route.snapshot.queryParamMap.get('returnUrl') ?? '';
         // Only allow internal inventory routes as a post-login destination.
         const returnUrl = /^\/inventory(?:\/|$)/.test(requested) && !requested.includes('\\')
           ? requested : '/inventory/member';
         void this.router.navigateByUrl(returnUrl);
+      }
+      if (state.status === 'error' || state.status === 'accessDenied' || state.status === 'signedOut') {
+        this.returnAfterRetry = false;
       }
     });
   }
@@ -51,7 +58,14 @@ export class LoginPageComponent {
     }
   }
 
+  retryProfile(): void {
+    // Resume navigation only for an explicit retry, never merely because a denied user is signed in.
+    this.returnAfterRetry = true;
+    this.auth.retryProfile();
+  }
+
   async logout(): Promise<void> {
+    this.returnAfterRetry = false;
     try {
       await this.auth.logout();
       await this.router.navigateByUrl('/auth/login');

@@ -48,3 +48,11 @@ The owner chose the first username `admin`, entered its password directly into F
 - Rechecked Firebase Console Spark and Render Free. The deployed API image remains source 64b10e4; later migration/docs commits are operator tooling and do not change HTTP endpoint behavior. No redeploy was necessary for those changes.
 
 The remaining pending items above (real MEMBER account checks, repeated provider wake/RAM/load measurement, two-device conflicts, restart/redeploy persistence, backup restore and rollback) are not promoted to complete by these smoke checks. Revoke the previously exposed Firebase CLI OAuth grant if that owner-side step has not yet been completed; a successful new login alone does not prove old grants were revoked. Secrets and auth cache contents are never part of either repository.
+
+## Retry navigation candidate (2026-10-28; not deployed)
+
+Source now records an explicit retry on the access-denied page and navigates to the existing safe inventory return destination when that attempt authenticates successfully. Failed/denied/signed-out results clear the pending return; logout clears it too. Merely opening access-denied as an authenticated MEMBER does not navigate away or grant Admin access. Guards, safe-read retry limits and the no-write-retry policy are unchanged.
+
+Four AOT/TestBed DOM regressions use the actual Angular Router, RouterTestingHarness and role guards. Before the fix, two success-navigation tests failed on the old implementation; after the fix all 14 DOM tests pass. The tests assert rendered destinations and real router URLs, not only component fields. The aggregate suite has 71 passing tests and production build passes.
+
+Deployment and a real-browser recheck of this candidate remain pending separate deployment authorization. The earlier production browser observations above remain historical evidence; do not claim the live site has this fix until it is published and verified. No Backend, production data, Firebase configuration, billing or service plan was changed by this follow-up.

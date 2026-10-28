@@ -23,7 +23,7 @@
   <p *ngIf="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
   <div *ngIf="state.uid && state.status !== 'loadingProfile'" class="actions">
     <a *ngIf="state.status === 'authenticated'" routerLink="/inventory/member">กลับไปยังคลังเมล็ด</a>
-    <button *ngIf="state.status === 'error' || state.status === 'accessDenied'" type="button" (click)="auth.retryProfile()">
+    <button *ngIf="state.status === 'error' || state.status === 'accessDenied'" type="button" (click)="retryProfile()">
       {{ state.status === 'error' ? 'ลองเชื่อมต่อใหม่' : 'ตรวจสอบสิทธิ์อีกครั้ง' }}
     </button>
     <button type="button" class="secondary" (click)="logout()">ออกจากระบบ</button>
