@@ -56,3 +56,12 @@ Source now records an explicit retry on the access-denied page and navigates to 
 Four AOT/TestBed DOM regressions use the actual Angular Router, RouterTestingHarness and role guards. Before the fix, two success-navigation tests failed on the old implementation; after the fix all 14 DOM tests pass. The tests assert rendered destinations and real router URLs, not only component fields. The aggregate suite has 71 passing tests and production build passes.
 
 After separate owner approval, the owner ran Hosting-only deploy and reported Deploy complete. Independent HTTPS verification returned 200 with `main-CPY4AXGN.js`; `chunk-DUafBY0M.js` matches the local tested build byte-for-byte. Source commit: `1078e81613d6771c6a70f140bf63287ce70c8f5b`. A fresh browser visit to /admin while signed out redirected to /auth/login?returnUrl=%2Fadmin. The pre-publish rerun passed all 71 tests and production build. Authenticated cold-start/manual-retry browser acceptance remains pending owner login; the earlier browser observations remain historical evidence. No Backend, production data, billing or service plan was changed by this Hosting-only follow-up.
+
+
+## Live cold-start recovery observed (2026-10-28)
+
+The owner reported that login stayed on the connecting message. In the actual browser, Firebase identity was retained; the pending profile request eventually showed the safe network/backend error and manual retry button. The operator clicked that read-only retry once. When the Backend became ready, the browser navigated automatically from `/auth/login?returnUrl=%2Finventory%2Fmember` to `/inventory/member` without another password or return-link click; the existing two-seed selection loaded. No production write was made.
+
+An initial external health request timed out after 30.2 seconds; subsequent health/readiness checks returned 200/200. Render application logs for this wake showed Java 25/live, Spring startup 79.503 seconds and process running 92.037 seconds at startup completion. This supports provider/container cold start as the observed delay; it is not a measured end-to-end wake SLA or sustained resource test. Render remained Free. No code, runtime configuration, billing or service plan was changed.
+
+This verifies recovery/navigation from the login route on the deployed build. The separate access-denied-route retry browser scenario, real MEMBER account checks and the other acceptance items listed above remain pending. The access-denied scenario already has RouterTestingHarness DOM coverage.
