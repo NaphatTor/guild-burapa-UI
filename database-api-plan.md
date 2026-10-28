@@ -825,13 +825,14 @@ test fail หลังตรวจหนึ่งรอบ         → สลั
 - [ ] จับเวลา provider idle wake ซ้ำ, sustained RAM/load, two-device conflict และ persistence หลัง restart/redeploy
 - [ ] Backup restore และ rollback rehearsal
 
-### Retry navigation follow-up ณ 2026-10-28 (source เท่านั้น)
+### Retry navigation follow-up ณ 2026-10-28 (เผยแพร่ Hosting แล้ว)
 
 - [x] กด retry จาก access-denied แล้ว profile สำเร็จ จะกลับไป inventory ที่ปลอดภัยอัตโนมัติ ไม่ต้องกดลิงก์ซ้ำ
 - [x] MEMBER ที่ไม่มีสิทธิ์ Admin ไม่ถูก redirect อัตโนมัติเพียงเพราะ signed in; guards และข้อจำกัด return URL เดิมไม่เปลี่ยน
 - [x] ล้าง pending navigation หลัง retry ล้มเหลว/ถูกปฏิเสธ/logout เพื่อไม่ให้ token refresh ภายหลังพาเปลี่ยนหน้าโดยไม่ตั้งใจ
 - [x] เพิ่ม AOT DOM regressions 4 รายการที่ใช้ Router และ role guards จริง; implementation เดิมล้มเหลว 2 tests, หลังแก้ DOM 14/14 ผ่าน; aggregate 71 tests และ production build ผ่าน
-- [ ] Deploy source fix นี้ภายใต้การอนุมัติ deploy แยก แล้วตรวจ browser cold-start/manual retry ซ้ำ; รุ่น production ที่ทดสอบก่อนหน้ายังคงข้อจำกัดเดิมจนกว่าจะ deploy
+- [x] ผู้ใช้อนุมัติและรัน Hosting-only deploy ของ source commit `1078e81`; ตรวจ HTTPS 200, `main-CPY4AXGN.js` และ login chunk ตรงกับ build ที่ผ่าน 71 tests; browser signed-out /admin ส่งไป login ถูกต้อง
+- [ ] ตรวจ browser cold-start/manual retry หลัง login ของรุ่นนี้ซ้ำ; ยังรอ owner login และไม่ถือว่า DOM tests แทนหลักฐาน browser ได้
 - [ ] MEMBER live test ยังต้องมีบัญชี/username และ memberId ที่เจ้าของยืนยัน; ไม่สร้างบัญชีหรือเดา mapping อัตโนมัติ
 
 ## 18. สิ่งที่ Codex ไม่ต้องถาม

@@ -49,10 +49,10 @@ The owner chose the first username `admin`, entered its password directly into F
 
 The remaining pending items above (real MEMBER account checks, repeated provider wake/RAM/load measurement, two-device conflicts, restart/redeploy persistence, backup restore and rollback) are not promoted to complete by these smoke checks. Revoke the previously exposed Firebase CLI OAuth grant if that owner-side step has not yet been completed; a successful new login alone does not prove old grants were revoked. Secrets and auth cache contents are never part of either repository.
 
-## Retry navigation candidate (2026-10-28; not deployed)
+## Retry navigation release (published 2026-10-28)
 
 Source now records an explicit retry on the access-denied page and navigates to the existing safe inventory return destination when that attempt authenticates successfully. Failed/denied/signed-out results clear the pending return; logout clears it too. Merely opening access-denied as an authenticated MEMBER does not navigate away or grant Admin access. Guards, safe-read retry limits and the no-write-retry policy are unchanged.
 
 Four AOT/TestBed DOM regressions use the actual Angular Router, RouterTestingHarness and role guards. Before the fix, two success-navigation tests failed on the old implementation; after the fix all 14 DOM tests pass. The tests assert rendered destinations and real router URLs, not only component fields. The aggregate suite has 71 passing tests and production build passes.
 
-Deployment and a real-browser recheck of this candidate remain pending separate deployment authorization. The earlier production browser observations above remain historical evidence; do not claim the live site has this fix until it is published and verified. No Backend, production data, Firebase configuration, billing or service plan was changed by this follow-up.
+After separate owner approval, the owner ran Hosting-only deploy and reported Deploy complete. Independent HTTPS verification returned 200 with `main-CPY4AXGN.js`; `chunk-DUafBY0M.js` matches the local tested build byte-for-byte. Source commit: `1078e81613d6771c6a70f140bf63287ce70c8f5b`. A fresh browser visit to /admin while signed out redirected to /auth/login?returnUrl=%2Fadmin. The pre-publish rerun passed all 71 tests and production build. Authenticated cold-start/manual-retry browser acceptance remains pending owner login; the earlier browser observations remain historical evidence. No Backend, production data, billing or service plan was changed by this Hosting-only follow-up.
