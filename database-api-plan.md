@@ -835,6 +835,15 @@ test fail หลังตรวจหนึ่งรอบ         → สลั
 - [ ] ตรวจ browser cold-start/manual retry หลัง login ของรุ่นนี้ซ้ำ; ยังรอ owner login และไม่ถือว่า DOM tests แทนหลักฐาน browser ได้
 - [ ] MEMBER live test ยังต้องมีบัญชี/username และ memberId ที่เจ้าของยืนยัน; ไม่สร้างบัญชีหรือเดา mapping อัตโนมัติ
 
+### MEMBER acceptance / recovery follow-up (2026-10-28)
+
+- [x] Read-only production profile inspection: one ADMIN, no MEMBER; no inferred account/member mapping or production mutation.
+- [ ] Owner-selected username/member mapping and secure owner password entry.
+- [ ] Live MEMBER login/reload/logout, self seed save/restore/readback, cross-member API 403, Admin route/API denial, Overview/search and cold-start retry.
+- [x] Recovery guide aligned with the two repos: [API backup/restore/rollback](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/backup-restore-rollback.md); private snapshots outside Git and compensating API saves instead of additive importer replay.
+- [x] Java 25.0.5 clean verify with synthetic Emulator restore/import: 70 tests, 69 passed, one live smoke skipped; tagged-value recovery, identical rerun and stale-write rejection passed. No production restore or release rollback performed.
+- [x] ADMIN login-route browser cold-start recovery: safe error/retry, automatic return to inventory and original seeds loaded; does not replace MEMBER or access-denied-route browser evidence.
+
 ## 18. สิ่งที่ Codex ไม่ต้องถาม
 
 ไม่ต้องถามว่าจะใช้ Java, Spring Boot, DAO, Firebase Auth, Firestore หรือ REST API หรือไม่ เพราะรอบนี้ล็อกเป็น Firebase + Spring Boot แล้ว

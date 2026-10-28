@@ -1,6 +1,6 @@
-# Legacy data migration — local Emulator only
+# Legacy data migration and recovery
 
-The authoritative plan is [section 11 of the main plan](../database-api-plan.md). Export preparation lives in this UI repository; validation/import lives in the [API repository](https://github.com/NaphatTor/guild-burapa-API). The importer has no production mode. No browser localStorage export has been provided or read during implementation.
+The authoritative plan is [section 11 of the main plan](../database-api-plan.md). Export preparation lives in this UI repository; validation/import lives in the [API repository](https://github.com/NaphatTor/guild-burapa-API). The original importer remains Emulator-only. A separate explicit production starter CLI was subsequently reviewed and used; see the current deployment and recovery evidence below. No browser localStorage export has been provided or read during implementation.
 
 ## Confirmed source for the current migration
 
@@ -144,4 +144,13 @@ mvn clean verify
 
 It leaves uniquely named fictional fixtures in the Emulator and does not delete existing data. With Java 25 LTS the suite contains 62 tests: 61 pass with this opt-in enabled and the live credential smoke is skipped. Without the Emulator opt-in, 60 pass and both optional tests are skipped. This importer test does not replace a full API/browser integration harness.
 
-For the confirmed starter-only source, no actual browser export or snapshot-selection decision is outstanding. If real browser data is supplied later, review its authoritative source and any identity/metadata conflicts before merging; the existing browser preparation command includes starter fallback and must not be applied automatically. Any catalog expansion beyond these 65 flowers is separate work. The first real ADMIN identity and verified account-to-member assignments still require owner decisions; imported historical creators remain null. Two-device/restart/redeploy persistence, production backup/restore, rollback and production migration remain **pending**. Production API URL is still a placeholder and a deployment blocker. No production or deployment work is authorized by this guide.
+For the confirmed starter-only source, no actual browser export or snapshot-selection decision is outstanding. If real browser data is supplied later, review its authoritative source and any identity/metadata conflicts before merging; the existing browser preparation command includes starter fallback and must not be applied automatically. Any catalog expansion beyond these 65 flowers is separate work. The preceding migration evidence is dated 2026-10-27. Subsequently, the approved production starter import and zero-change rerun completed, the first ADMIN was provisioned, and UI/API were deployed on Spark/Render Free with the real HTTPS API URL. MEMBER ownership still requires an owner-selected username and member mapping; imported historical creators remain null. Two-device/restart/redeploy persistence, full production restoration and release rollback rehearsal remain **pending**. This guide does not grant new production writes or deployment approval.
+
+
+## Live MEMBER acceptance and recovery (2026-10-28)
+
+Read-only production inspection found one ADMIN profile and no MEMBER profile. Ask the owner for username and the exact member before provisioning; never choose a member automatically. Password creation and login are performed by the owner directly in the HTTPS UI, with no password/token in chat, reports or Git. Live MEMBER checks have not started and remain pending that decision.
+
+Before any live seed save, follow the [API backup/restore/rollback guide](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/backup-restore-rollback.md): preserve complete target/other-member snapshots outside Git, pin the original seed set and version, perform bounded checks with a MEMBER token, and restore/read back the original set in a cleanup path. Normal compensating saves advance seedVersion; never rewind production version counters or replay the additive importer to undo a test. Do not claim completion until the browser reload matches the original set.
+
+Synthetic tagged-snapshot restoration is rehearsed separately in API `BackupRestoreEmulatorTest` at loopback 8083; it never consumes production backups or credentials. It is not a production restore utility. Native Emulator exports and the tagged operator snapshot have different formats. Full-production recovery and actual Hosting/Render rollback remain pending. Current deployment evidence is in [firebase/deployment.md](../firebase/deployment.md).

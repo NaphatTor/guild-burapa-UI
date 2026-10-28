@@ -48,3 +48,7 @@ Open https://burapa-ed6dd.web.app. Backend: https://guild-burapa-api.onrender.co
 ## Retry navigation follow-up (published 2026-10-28)
 
 An explicit profile retry from access-denied now returns automatically to a safe inventory destination after success. An authenticated MEMBER denied the Admin route is not redirected automatically on page creation; failed attempts clear the pending return. Four RouterTestingHarness DOM regressions cover success, real guard rejection, failed retry followed by token refresh, and external return URL rejection. The owner published source commit `1078e81` to Hosting after separate approval. HTTPS serves `main-CPY4AXGN.js`; the live login chunk `chunk-DUafBY0M.js` matches the tested build byte-for-byte. A signed-out /admin browser visit redirects to login. Authenticated cold-start/manual-retry browser acceptance remains pending; DOM regression evidence does not replace it.
+
+## Live MEMBER acceptance and recovery
+
+Read-only production inspection found no MEMBER profile. Live MEMBER acceptance is pending the owner-selected username/member mapping and secure owner password entry; no account or seed was changed in that inspection. The [migration/recovery guide](migration/README.md#live-member-acceptance-and-recovery-2026-10-28) links the API's scoped backup, cleanup, Emulator restore rehearsal and independent code rollback procedures. Full production restoration and release rollback remain pending.
