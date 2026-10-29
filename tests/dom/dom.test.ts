@@ -207,6 +207,60 @@ test('Shell DOM shows connection progress during initial guarded navigation befo
 @Component({ standalone: true, template: '<h1>Fixture inventory destination</h1>' })
 class RetryInventoryDestination {}
 
+async function shellRouteFixture(start: string, initial: AuthState) {
+  const state = new BehaviorSubject<AuthState>(initial);
+  await TestBed.configureTestingModule({ imports: [CoreModule, RetryInventoryDestination], providers: [
+    provideZonelessChangeDetection(),
+    provideRouter([
+      { path: 'auth/login', component: RetryInventoryDestination },
+      { path: 'auth/access-denied', component: RetryInventoryDestination },
+      { path: 'inventory/member', component: RetryInventoryDestination },
+      { path: 'admin', component: RetryInventoryDestination }
+    ]),
+    { provide: AuthService, useValue: { state$: state, retryProfile() {}, logout: async () => {} } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(AppShellComponent); fixture.autoDetectChanges();
+  const router = TestBed.inject(Router); await router.navigateByUrl(start); await fixture.whenStable();
+  return { fixture, state, router };
+}
+
+const shellMember: AuthState = { status: 'authenticated', uid: 'fixture', message: '',
+  profile: { uid: 'fixture', username: 'fixture', role: 'MEMBER', memberId: 'm1', active: true } };
+const shellAdmin: AuthState = { status: 'authenticated', uid: 'fixture', message: '',
+  profile: { uid: 'fixture', username: 'fixture', role: 'ADMIN', memberId: null, active: true } };
+const shellOutage = (uid: string): AuthState => ({ status: 'error', uid, profile: null, message: 'unavailable', profileUnavailable: true });
+
+test('Shell DOM keeps the same verified account on its page during a profile dependency outage (U1)', async () => {
+  for (const [start, verified] of [['/inventory/member', shellMember], ['/admin', shellAdmin]] as const) {
+    const t = await shellRouteFixture(start, verified);
+    assert.equal(t.router.url, start);
+    await later(() => t.state.next({ status: 'loadingProfile', uid: 'fixture', profile: null, message: '' }));
+    await later(() => t.state.next(shellOutage('fixture'))); await t.fixture.whenStable();
+    assert.equal(t.router.url, start, `${start} must stay mounted so the page can keep its draft`);
+    await later(() => t.state.next(verified)); await t.fixture.whenStable();
+    assert.equal(t.router.url, start);
+    TestBed.resetTestingModule();
+  }
+});
+
+test('Shell DOM still leaves protected pages for real denial, non-dependency errors, other accounts and sign-out (U1)', async () => {
+  const cases: [AuthState, string][] = [
+    [{ status: 'accessDenied', uid: 'fixture', profile: null, message: '' }, '/auth/access-denied'],
+    [{ status: 'error', uid: 'fixture', profile: null, message: 'invalid profile' }, '/auth/access-denied'],
+    [shellOutage('someone-else'), '/auth/access-denied'],
+    [{ status: 'signedOut', uid: null, profile: null, message: '' }, '/auth/login']
+  ];
+  for (const [next, destination] of cases) {
+    const t = await shellRouteFixture('/inventory/member', shellMember);
+    await later(() => t.state.next(next)); await t.fixture.whenStable();
+    assert.equal(t.router.url, destination, `${next.status}/${next.uid} must leave the protected page`);
+    TestBed.resetTestingModule();
+  }
+  const fresh = await shellRouteFixture('/inventory/member', { status: 'loadingProfile', uid: 'fixture', profile: null, message: '' });
+  await later(() => fresh.state.next(shellOutage('fixture'))); await fresh.fixture.whenStable();
+  assert.equal(fresh.router.url, '/auth/access-denied', 'an outage without a previously verified account must not keep the page');
+});
+
 const retryAuthorizedState: AuthState = { status: 'authenticated', uid: 'fixture', message: '',
   profile: { uid: 'fixture', username: 'fixture', role: 'MEMBER', memberId: 'm1', active: true } };
 const retryNetworkError: AuthState = { status: 'error', uid: 'fixture', profile: null, message: 'เชื่อมต่อระบบกลางไม่ได้' };

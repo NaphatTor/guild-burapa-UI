@@ -11,7 +11,7 @@ export interface BackendHttpPolicy {
 }
 
 export const DEFAULT_BACKEND_HTTP_POLICY: Readonly<BackendHttpPolicy> = Object.freeze({
-  readTimeoutMs: 30_000, writeTimeoutMs: 10_000, readRetries: 2, retryDelayMs: 1_000
+  readTimeoutMs: 30_000, writeTimeoutMs: 25_000, readRetries: 2, retryDelayMs: 1_000
 });
 export const BACKEND_HTTP_POLICY = new InjectionToken<Readonly<BackendHttpPolicy>>('BACKEND_HTTP_POLICY', {
   providedIn: 'root', factory: () => DEFAULT_BACKEND_HTTP_POLICY

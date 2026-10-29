@@ -1,32 +1,43 @@
-<div class="app-shell">
+<div class="app-shell" *ngIf="auth.state$ | async as state" [class.auth-mode]="router.url.startsWith('/auth/')" [class.has-nav]="!!state.uid">
+  <a class="skip-link" href="/" (click)="skipToMain($event, main)">ข้ามไปยังเนื้อหาหลัก</a>
   <header class="topbar">
     <div class="brand-wrap">
-      <div class="brand-icon">🌷</div>
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 15c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>
+      </div>
       <div><div class="brand">วังบูรพา</div><div class="subtitle">รวมเมล็ดพันธุ์ที่คนในกิลด์มี</div></div>
     </div>
-    <div class="account" *ngIf="auth.state$ | async as state">
-      <span *ngIf="state.profile">{{ state.profile.username }}</span>
+    <div class="account">
+      <ng-container *ngIf="state.profile">
+        <span class="user">{{ state.profile.username }}</span>
+        <span class="role" *ngIf="state.profile.role === 'ADMIN'">ADMIN</span>
+      </ng-container>
       <button *ngIf="state.uid" type="button" (click)="logout()">ออกจากระบบ</button>
-      <span *ngIf="!state.uid" class="badge">🚢 Boat League</span>
     </div>
   </header>
-  <p *ngIf="logoutError" role="alert">{{ logoutError }}</p>
+  <p *ngIf="logoutError" class="error shell-error" role="alert">{{ logoutError }}</p>
 
   <div class="workspace">
-    <aside class="sidebar" aria-label="เมนูหลัก">
+    <nav class="sidebar" aria-label="เมนูหลัก" *ngIf="state.uid">
       <div class="menu-title">เมนู</div>
-      <a routerLink="/inventory/member" routerLinkActive="active">🌱 เมล็ดพันธุ์ที่มี</a>
-      <a routerLink="/inventory/overview" routerLinkActive="active">🔎 ภาพรวมกิล</a>
-      <ng-container *ngIf="auth.state$ | async as state">
-        <a *ngIf="state.status === 'authenticated' && state.profile?.active && state.profile?.role === 'ADMIN'" routerLink="/admin" routerLinkActive="active">⚙️ จัดการบัญชีและสมาชิก</a>
-      </ng-container>
-    </aside>
-    <main class="content">
-      <ng-container *ngIf="auth.state$ | async as state">
-        <p *ngIf="state.status === 'loadingProfile' && !router.url.startsWith('/auth/')" role="status" aria-live="polite">
-          กำลังเชื่อมต่อระบบกลาง… เซิร์ฟเวอร์อาจกำลังเริ่มทำงาน กรุณารอสักครู่
-        </p>
-      </ng-container>
+      <a routerLink="/inventory/member" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 16c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>
+        <span>เมล็ดพันธุ์ที่มี</span>
+      </a>
+      <a routerLink="/inventory/overview" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <span>ภาพรวมกิลด์</span>
+      </a>
+      <a *ngIf="state.status === 'authenticated' && state.profile?.active && state.profile?.role === 'ADMIN'" routerLink="/admin" routerLinkActive="active">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>
+        <span>จัดการบัญชีและสมาชิก</span>
+      </a>
+    </nav>
+    <main class="content" id="main" tabindex="-1" #main>
+      <p *ngIf="state.status === 'loadingProfile' && !router.url.startsWith('/auth/')" class="connecting" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        กำลังเชื่อมต่อระบบกลาง… เซิร์ฟเวอร์อาจกำลังเริ่มทำงาน กรุณารอสักครู่
+      </p>
       <router-outlet></router-outlet>
     </main>
   </div>

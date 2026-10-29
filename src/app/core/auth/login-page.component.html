@@ -1,31 +1,43 @@
-<section class="auth-card" *ngIf="auth.state$ | async as state" aria-labelledby="auth-title">
-  <h1 id="auth-title">เข้าสู่ระบบวังบูรพา</h1>
-  <p class="intro">ใช้ชื่อผู้ใช้และรหัสผ่านที่ได้รับจากผู้ดูแล</p>
-
-  <p *ngIf="state.status === 'initializing'" role="status">กำลังตรวจสอบสถานะการเข้าสู่ระบบ…</p>
-  <p *ngIf="state.status === 'loadingProfile'" role="status" aria-live="polite">
-    กำลังเชื่อมต่อระบบกลาง… เซิร์ฟเวอร์อาจกำลังเริ่มทำงาน กรุณารอสักครู่
-  </p>
-
-  <form *ngIf="!state.uid && state.status !== 'initializing'" #loginForm="ngForm" (ngSubmit)="login()">
-    <label for="username">ชื่อผู้ใช้</label>
-    <input id="username" name="username" [(ngModel)]="username" required minlength="3" maxlength="50"
-      pattern="[A-Za-z0-9._-]+" autocomplete="username" autocapitalize="none" [disabled]="submitting">
-    <label for="password">รหัสผ่าน</label>
-    <input id="password" name="password" type="password" [(ngModel)]="password" required minlength="6"
-      maxlength="20" autocomplete="current-password" [disabled]="submitting">
-    <button type="submit" [disabled]="submitting || loginForm.invalid">
-      {{ submitting ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ' }}
-    </button>
-  </form>
-
-  <p *ngIf="state.message" class="error" role="alert">{{ state.message }}</p>
-  <p *ngIf="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
-  <div *ngIf="state.uid && state.status !== 'loadingProfile'" class="actions">
-    <a *ngIf="state.status === 'authenticated'" routerLink="/inventory/member">กลับไปยังคลังเมล็ด</a>
-    <button *ngIf="state.status === 'error' || state.status === 'accessDenied'" type="button" (click)="retryProfile()">
-      {{ state.status === 'error' ? 'ลองเชื่อมต่อใหม่' : 'ตรวจสอบสิทธิ์อีกครั้ง' }}
-    </button>
-    <button type="button" class="secondary" (click)="logout()">ออกจากระบบ</button>
+<div class="scene on-dark" *ngIf="auth.state$ | async as state">
+  <div class="petals" aria-hidden="true">
+    <span class="petal" *ngFor="let petal of petals"
+      [style.left]="petal.x" [style.width.px]="petal.size" [style.height.px]="petal.size"
+      [style.animation-duration]="petal.duration" [style.animation-delay]="petal.delay" [style.--dx]="petal.dx"></span>
   </div>
-</section>
+
+  <section class="auth-card" [class.shake]="shaking" aria-labelledby="auth-title">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 15c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>
+    </div>
+    <h1 id="auth-title">เข้าสู่ระบบวังบูรพา</h1>
+    <p class="intro">ใช้ชื่อผู้ใช้และรหัสผ่านที่ได้รับจากผู้ดูแล</p>
+
+    <p *ngIf="state.status === 'initializing'" class="notice" role="status">กำลังตรวจสอบสถานะการเข้าสู่ระบบ…</p>
+    <p *ngIf="state.status === 'loadingProfile'" class="notice" role="status" aria-live="polite">
+      กำลังเชื่อมต่อระบบกลาง… เซิร์ฟเวอร์อาจกำลังเริ่มทำงาน กรุณารอสักครู่
+    </p>
+
+    <form *ngIf="!state.uid && state.status !== 'initializing'" #loginForm="ngForm" (ngSubmit)="login()">
+      <label for="username">ชื่อผู้ใช้</label>
+      <input id="username" name="username" [(ngModel)]="username" required minlength="3" maxlength="50"
+        pattern="[A-Za-z0-9._-]+" autocomplete="username" autocapitalize="none" [disabled]="submitting">
+      <label for="password">รหัสผ่าน</label>
+      <input id="password" name="password" type="password" [(ngModel)]="password" required minlength="6"
+        maxlength="20" autocomplete="current-password" [disabled]="submitting">
+      <button type="submit" class="primary wide" [disabled]="submitting || loginForm.invalid">
+        <span class="spinner" *ngIf="submitting" aria-hidden="true"></span>
+        {{ submitting ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ' }}
+      </button>
+    </form>
+
+    <p *ngIf="state.message" class="error" role="alert">{{ state.message }}</p>
+    <p *ngIf="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
+    <div *ngIf="state.uid && state.status !== 'loadingProfile'" class="actions">
+      <a *ngIf="state.status === 'authenticated'" class="btn primary" routerLink="/inventory/member">กลับไปยังคลังเมล็ด</a>
+      <button *ngIf="state.status === 'error' || state.status === 'accessDenied'" type="button" class="primary" (click)="retryProfile()">
+        {{ state.status === 'error' ? 'ลองเชื่อมต่อใหม่' : 'ตรวจสอบสิทธิ์อีกครั้ง' }}
+      </button>
+      <button type="button" class="secondary" (click)="logout()">ออกจากระบบ</button>
+    </div>
+  </section>
+</div>

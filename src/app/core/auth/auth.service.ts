@@ -37,10 +37,10 @@ export class AuthService {
   login(username: string, password: string): Promise<void> {
     const name = username.trim().toLowerCase();
     if (!/^[a-z0-9._-]{3,50}$/.test(name)) {
-      return Promise.reject(new Error('ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, จุด, ขีดกลาง หรือขีดล่าง'));
+      return Promise.reject(Object.assign(new Error('Invalid username'), { code: 'app/invalid-username' }));
     }
     if (password.length < 6 || password.length > 20) {
-      return Promise.reject(new Error('รหัสผ่านต้องยาว 6–20 ตัวอักษร'));
+      return Promise.reject(Object.assign(new Error('Invalid password'), { code: 'app/invalid-password' }));
     }
     // Credentials go only to Firebase Auth; never to the Spring API or application storage.
     return this.client.signIn(`${name}@${environment.internalEmailDomain}`, password);

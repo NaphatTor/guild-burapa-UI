@@ -23,16 +23,27 @@ export class LoginPageComponent {
   password = '';
   submitting = false;
   errorMessage = '';
+  shaking = false;
+  // Decorative petals only; each one drifts at its own pace (hidden for reduced motion and from assistive technology).
+  readonly petals = [
+    { x: '6%', size: 14, duration: '19s', delay: '-3s', dx: '7vw' }, { x: '17%', size: 10, duration: '23s', delay: '-11s', dx: '-5vw' },
+    { x: '29%', size: 18, duration: '27s', delay: '-7s', dx: '9vw' }, { x: '41%', size: 12, duration: '21s', delay: '-16s', dx: '-8vw' },
+    { x: '54%', size: 16, duration: '25s', delay: '-2s', dx: '6vw' }, { x: '66%', size: 10, duration: '20s', delay: '-13s', dx: '-6vw' },
+    { x: '78%', size: 20, duration: '29s', delay: '-9s', dx: '8vw' }, { x: '90%', size: 12, duration: '22s', delay: '-5s', dx: '-9vw' }
+  ];
+  private shakeTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => { if (this.shakeTimer) clearTimeout(this.shakeTimer); });
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
       const path = this.route.snapshot.routeConfig?.path;
       if (state.status === 'authenticated' && (path === 'auth/login' ||
           (path === 'auth/access-denied' && this.returnAfterRetry))) {
         this.returnAfterRetry = false;
         const requested = this.route.snapshot.queryParamMap.get('returnUrl') ?? '';
-        // Only allow internal inventory routes as a post-login destination.
-        const returnUrl = /^\/inventory(?:\/|$)/.test(requested) && !requested.includes('\\')
+        // Only internal routes of this app are allowed as a post-login destination (never an external URL).
+        // /admin is included so an ADMIN sent to sign in by the admin guard returns there; its guard still decides access.
+        const returnUrl = /^\/(?:inventory|admin)(?:\/|$)/.test(requested) && !requested.includes('\\')
           ? requested : '/inventory/member';
         void this.router.navigateByUrl(returnUrl);
       }
@@ -52,10 +63,21 @@ export class LoginPageComponent {
       await this.auth.login(this.username, password);
     } catch (error) {
       this.errorMessage = authErrorMessage(error);
+      this.shake();
     } finally {
       this.submitting = false;
       this.cdr.markForCheck();
     }
+  }
+
+  private shake(): void {
+    this.shaking = false;
+    if (this.shakeTimer) clearTimeout(this.shakeTimer);
+    // Re-add the class on the next frame so the animation restarts on every failed attempt.
+    this.shakeTimer = setTimeout(() => {
+      this.shaking = true; this.cdr.markForCheck();
+      this.shakeTimer = setTimeout(() => { this.shaking = false; this.cdr.markForCheck(); }, 520);
+    }, 20);
   }
 
   retryProfile(): void {

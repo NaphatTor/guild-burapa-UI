@@ -6,6 +6,9 @@ export function authErrorMessage(error: unknown): string {
     case 'auth/wrong-password':
     case 'auth/invalid-email':
       return 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+    // Client-side validation (see AuthService.login): the specific rule is shown, not a generic failure.
+    case 'app/invalid-username': return 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, จุด, ขีดกลาง หรือขีดล่าง';
+    case 'app/invalid-password': return 'รหัสผ่านต้องยาว 6–20 ตัวอักษร';
     case 'auth/user-disabled': return 'บัญชีนี้ถูกระงับ กรุณาติดต่อผู้ดูแล';
     case 'auth/too-many-requests': return 'ลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่';
     case 'auth/network-request-failed':
