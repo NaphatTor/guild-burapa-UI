@@ -17,42 +17,42 @@
 }
 .brand { display: flex; justify-content: center; padding: 0 0 14px; border-radius: var(--radius-m); }
 .brand .guild-wordmark { width: 164px; height: 164px; }
-.nav-group { display: block; padding: 14px 14px 8px; font-size: 9px; letter-spacing: .2em; color: rgba(var(--rgb-muted), .5); }
+.nav-group { display: block; padding: 14px 14px 8px; font-size: 14px; letter-spacing: .1em; white-space: nowrap; color: rgba(var(--rgb-muted), .5); }
 .nav-link {
   display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 14px; margin: 3px 0; border: 1px solid transparent;
-  border-radius: var(--radius-s); color: var(--muted); font-size: 12px; text-decoration: none;
+  border-radius: var(--radius-s); color: var(--muted); font-size: 14px; text-decoration: none;
   transition: background-color var(--t-hover) var(--ease), color var(--t-hover) var(--ease);
 }
 .nav-link svg { flex: none; color: var(--rose); }
 .nav-link:hover { background: rgba(var(--rgb-white), .03); color: var(--text); }
 .nav-link.active { background: linear-gradient(90deg, rgba(var(--rgb-purple), .23), rgba(var(--rgb-purple), .03)); border-color: rgba(var(--rgb-rose), .22); color: var(--text); }
 .nav-link.active svg { color: var(--gold); }
-.side-foot { margin-top: auto; padding: 28px 12px 0; color: var(--muted); font-size: 10px; }
+.side-foot { margin-top: auto; padding: 28px 12px 0; color: var(--muted); font-size: 14px; }
 .side-foot .plant { font: 60px/1 var(--font-display); color: rgba(var(--rgb-rose), .38); margin: 0 0 10px; }
 
 /* ---------- Header ---------- */
 .workspace { min-width: 0; display: flex; flex-direction: column; }
 .topbar {
   min-height: 80px; padding: 0 36px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px;
+  border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14px;
 }
 .crumb { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .crumb-page { color: var(--text); }
 .menu-button { display: none; min-width: var(--tap); padding: 0; border: 0; background: none; }
 .account { display: flex; gap: 12px; align-items: center; min-width: 0; margin-left: auto; }
-.role { padding: 3px 8px; border-radius: 6px; font-size: 10px; letter-spacing: .06em; background: rgba(var(--rgb-purple), .13); border: 1px solid rgba(var(--rgb-purple), .31); color: var(--ink-2); }
+.role { padding: 3px 8px; border-radius: 6px; font-size: 14px; letter-spacing: .06em; background: rgba(var(--rgb-purple), .13); border: 1px solid rgba(var(--rgb-purple), .31); color: var(--ink-2); }
 .avatar {
   display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border: 1px solid rgba(var(--rgb-rose), .31); border-radius: 50%;
   background: linear-gradient(135deg, rgba(var(--rgb-purple), .31), var(--raised)); font: 15px var(--font-display); color: var(--gold);
 }
-.user { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text); }
-.account button { min-height: 40px; padding: 6px 14px; font-size: 12px; }
+.user { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--text); }
+.account button { min-height: 40px; padding: 6px 14px; font-size: 14px; white-space: nowrap; }
 .shell-error { margin: 12px 36px 0; }
 
-.content { padding: 32px 36px 50px; min-width: 0; width: 100%; max-width: 1500px; margin: 0 auto; flex: 1; outline: none; animation: rise var(--t-enter) var(--ease) both; }
+.content { padding: 32px 36px 50px; min-width: 0; width: 100%; max-width: 1500px; margin: 0 auto; flex: 1; outline: none; animation: rise var(--t-enter) var(--ease) backwards; }
 .connecting {
   display: flex; align-items: center; gap: 12px; margin: 0 0 18px; padding: 14px 18px; border-radius: var(--radius-s);
-  background: rgba(var(--rgb-purple), .12); border: 1px solid rgba(var(--rgb-purple), .3); color: var(--muted); font-size: 13px;
+  background: rgba(var(--rgb-purple), .12); border: 1px solid rgba(var(--rgb-purple), .3); color: var(--muted); font-size: 14px;
 }
 .mobile-nav, .menu-scrim { display: none; }
 
@@ -92,7 +92,16 @@
   }
   .mobile-nav a {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: 1; min-height: 48px;
-    font-size: 10px; color: var(--muted); text-decoration: none; border-radius: var(--radius-s);
+    font-size: 14px; color: var(--muted); text-decoration: none; border-radius: var(--radius-s);
   }
   .mobile-nav a.active { color: var(--gold); }
+}
+
+/* Phone top bar: 14px text needs tighter spacing so every control stays on one line. */
+@media (max-width: 600px) {
+  .account { gap: 8px; }
+  .account button { padding: 6px 10px; }
+}
+@media (max-width: 380px) {
+  .role { display: none; }
 }

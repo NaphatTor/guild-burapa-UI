@@ -126,6 +126,15 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     return [...this.selectedSeeds].sort().join('\n') !== [...this.originalSeeds].sort().join('\n');
   }
 
+  /** จำนวนดอกไม้ที่เพิ่มหรือเอาออกเทียบกับที่บันทึกไว้ ใช้แสดงตัวเลขบนปุ่มบันทึกลอย */
+  get pendingCount(): number {
+    const before = new Set(this.originalSeeds), after = new Set(this.selectedSeeds);
+    return [...after].filter((id) => !before.has(id)).length + [...before].filter((id) => !after.has(id)).length;
+  }
+
+  /** พาไปที่ช่องค้นหา ให้ผู้ใช้พิมพ์ชื่อดอกไม้ที่อยากเพิ่ม */
+  focusSearch(input: HTMLInputElement): void { input.focus(); input.select(); }
+
   /** บัญชีปัจจุบันเป็น ADMIN หรือไม่ ใช้ตัดสินว่าจะเลือกสมาชิกได้หรือไม่ */
   get isAdmin(): boolean { return this.profile?.role === 'ADMIN'; }
 

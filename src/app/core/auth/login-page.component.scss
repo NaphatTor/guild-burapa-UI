@@ -10,7 +10,7 @@
 .login-brand .guild-wordmark { width: 180px; height: 180px; }
 h1 { font: 400 44px/1.2 var(--font-display); margin: 16px 0; }
 h1 em { color: var(--em-accent); font-style: italic; font-weight: 400; }
-.intro { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+.intro { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
 form { display: block; }
 label { margin: 13px 0 6px; }
 .password-wrap { position: relative; }
@@ -33,9 +33,9 @@ form.shake { animation: shake 480ms var(--ease); }
 .petals { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .petal { position: absolute; top: 0; border-radius: 80% 0 80% 0; background: rgba(var(--rgb-petal), .67); animation: drift linear infinite; }
 .login-caption { position: absolute; bottom: 65px; left: 45px; right: 30px; }
-.login-caption small { font-size: 9px; letter-spacing: .3em; color: var(--art-caption-small); }
+.login-caption small { font-size: 14px; letter-spacing: .3em; color: var(--art-caption-small); }
 .login-caption h2 { font: 400 38px/1.3 var(--font-display); margin: 14px 0; color: var(--art-caption); }
-.login-caption p { font-size: 13px; color: var(--art-caption-muted); }
+.login-caption p { font-size: 14px; color: var(--art-caption-muted); }
 
 @media (max-width: 600px) {
   .login-scene { display: flex; flex-direction: column; }

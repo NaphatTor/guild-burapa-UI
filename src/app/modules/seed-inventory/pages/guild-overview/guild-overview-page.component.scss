@@ -5,7 +5,7 @@
 
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
 .stat { background: linear-gradient(135deg, rgba(var(--rgb-card), .93), rgba(var(--rgb-card), .4)); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 16px 18px; }
-.stat span { color: var(--muted); font-size: 13px; }
+.stat span { color: var(--muted); font-size: 14px; }
 .stat strong { display: block; font-size: 30px; line-height: 1.4; color: var(--text); margin-top: 4px; }
 
 .section-bar { margin-top: 22px; }
@@ -29,8 +29,8 @@
 .open .owners-wrap { grid-template-rows: 1fr; }
 .owners-clip { overflow: hidden; min-height: 0; }
 .owners { border-top: 1px solid var(--line); background: var(--accent-soft); padding: 12px 14px; display: flex; gap: 8px; flex-wrap: wrap; }
-.owner { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
-.muted { color: var(--muted); font-size: 13px; }
+.owner { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.muted { color: var(--muted); font-size: 14px; }
 
 @media (max-width: 680px) {
   .stats { grid-template-columns: 1fr 1fr; }

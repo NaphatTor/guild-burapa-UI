@@ -14,9 +14,9 @@
 .who { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .score-rows input { text-align: right; font-weight: 600; }
 .kinds { display: grid; grid-template-columns: repeat(3, auto); gap: 4px; }
-.kinds button { min-height: var(--tap); padding: 0 8px; border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 600; }
+.kinds button { min-height: var(--tap); padding: 0 8px; border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: 14px; font-weight: 600; }
 .kinds button.on { background: rgba(var(--rgb-purple), .32); border-color: var(--rose); color: var(--text); }
-.note { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--danger); }
+.note { grid-column: 1 / -1; font-size: 14px; font-weight: 600; color: var(--danger); }
 .note.muted { color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 @media (max-width: 760px) {

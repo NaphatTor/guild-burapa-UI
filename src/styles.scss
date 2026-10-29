@@ -1,9 +1,18 @@
+/* Mali by Cadson Demak (SIL Open Font License 1.1, see assets/fonts/mali/OFL.txt), self-hosted Thai + Latin subsets. */
+@font-face { font-family: 'Mali'; font-style: normal; font-weight: 400; font-display: swap; src: url('/assets/fonts/mali/mali-thai-400-normal.woff2') format('woff2'); unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Mali'; font-style: normal; font-weight: 400; font-display: swap; src: url('/assets/fonts/mali/mali-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Mali'; font-style: normal; font-weight: 500; font-display: swap; src: url('/assets/fonts/mali/mali-thai-500-normal.woff2') format('woff2'); unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Mali'; font-style: normal; font-weight: 500; font-display: swap; src: url('/assets/fonts/mali/mali-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Mali'; font-style: normal; font-weight: 600; font-display: swap; src: url('/assets/fonts/mali/mali-thai-600-normal.woff2') format('woff2'); unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Mali'; font-style: normal; font-weight: 600; font-display: swap; src: url('/assets/fonts/mali/mali-latin-600-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Mali'; font-style: normal; font-weight: 700; font-display: swap; src: url('/assets/fonts/mali/mali-thai-700-normal.woff2') format('woff2'); unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: 'Mali'; font-style: normal; font-weight: 700; font-display: swap; src: url('/assets/fonts/mali/mali-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 /* Guild Burapa design system: a night-time fantasy garden.
    Tokens follow design-preview/tokens.json. Names from the older light theme are kept as aliases so every
    component reads one source. Motion states what changed; prefers-reduced-motion switches it all off (end of file). */
 :root {
   color-scheme: dark;
-  --font-body: 'IBM Plex Sans Thai', 'Sarabun', 'Noto Sans Thai', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Mali', 'IBM Plex Sans Thai', 'Sarabun', 'Noto Sans Thai', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: Georgia, 'Times New Roman', serif;
   --font-head: var(--font-body);
 
@@ -115,25 +124,25 @@
   --raised: #f3e6f3;
   --muted-purple: #b79ccd;
   --rose: #a77fc4;
-  --text: #2b2135;
-  --muted: #6a5b74;
-  --gold: #8a6420;
+  --text: #1f1629;
+  --muted: #54456a;
+  --gold: #7a5514;
   --success: #2f6e4a;
   --attention: #a8505a;
   --error: #b03a4a;
   --surface-soft: #fdf6fa;
   --field: #ffffff;
-  --ink: #231a2e;
-  --ink-2: #3d3048;
+  --ink: #1a1224;
+  --ink-2: #2e2238;
   --line: rgba(122, 82, 140, .16);
   --line-strong: rgba(167, 127, 196, .5);
-  --accent: #7d4fa3;
+  --accent: #6c3f94;
   --accent-strong: #6a3f8e;
   --accent-soft: rgba(157, 112, 189, .14);
-  --accent-fill: linear-gradient(135deg, #9a70ba, #7b51a0);
-  --accent-fill-hover: linear-gradient(135deg, #8c62ad, #6c4592);
+  --accent-fill: linear-gradient(135deg, #845aa6, #68408e);
+  --accent-fill-hover: linear-gradient(135deg, #774e99, #5c3780);
   --on-accent: #ffffff;
-  --moon: #9a6cc0;
+  --moon: #6c3f94;
   --success-soft: rgba(47, 110, 74, .1);
   --danger-soft: rgba(176, 58, 74, .08);
   --warn-soft: rgba(138, 100, 32, .08);
@@ -143,7 +152,7 @@
   --rgb-gold: 138, 100, 32;
   --rgb-petal: 214, 170, 205;
   --rgb-rose: 167, 127, 196;
-  --rgb-muted: 106, 91, 116;
+  --rgb-muted: 84, 69, 106;
   --rgb-white: 74, 44, 96;
   --rgb-purple: 157, 112, 189;
   --rgb-shadow: 110, 70, 130;
@@ -178,7 +187,10 @@ body {
   min-height: 100vh; font-size: 14px;
   background: radial-gradient(ellipse at 70% 0%, rgba(var(--rgb-raised), .27), transparent 50%), var(--bg);
 }
-h1, h2, h3 { font-family: var(--font-head); color: var(--ink); line-height: 1.4; font-weight: 400; }
+/* Text floor: nothing renders below 14px on any screen (browser default <small> would be ~11.6px). */
+small, sub, sup, .small { font-size: 14px; }
+h1, h2, h3 { font-family: var(--font-head); color: var(--ink); line-height: 1.4; font-weight: 600; }
+h1 { font-weight: 700; }
 h1 { font-size: 28px; }
 h2 { font-size: 18px; }
 h3 { font-size: 15px; }
@@ -193,8 +205,8 @@ a { color: inherit; }
 /* ---------- Page primitives ---------- */
 .page-head { margin-bottom: 26px; }
 .page-head h1 { margin: 6px 0 0; }
-.page-head p { margin-top: 8px; color: var(--muted); font-size: 13px; }
-.eyebrow { font-size: 10px; letter-spacing: .2em; font-weight: 500; color: var(--gold); text-transform: uppercase; }
+.page-head p { margin-top: 8px; color: var(--muted); font-size: 14px; }
+.eyebrow { font-size: 14px; letter-spacing: .2em; font-weight: 500; color: var(--gold); text-transform: uppercase; }
 
 .card {
   background: linear-gradient(135deg, rgba(var(--rgb-card), .87), rgba(var(--rgb-card2), .85));
@@ -205,18 +217,18 @@ a { color: inherit; }
 
 .section-bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .section-bar h2, .section-bar h3 { margin: 0; }
-.section-bar h2 span, .section-bar h3 span { font-size: 12px; color: var(--muted); }
+.section-bar h2 span, .section-bar h3 span { font-size: 14px; color: var(--muted); }
 
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 22px 0; }
 .stat {
   border: 1px solid var(--line); background: linear-gradient(135deg, rgba(var(--rgb-card), .93), rgba(var(--rgb-card), .4));
   border-radius: var(--radius-m); padding: 20px;
 }
-.stat small { display: block; font-size: 11px; color: var(--muted); }
+.stat small { display: block; font-size: 14px; color: var(--muted); }
 .stat strong { display: block; font: 400 31px/1.5 var(--font-body); font-variant-numeric: lining-nums tabular-nums; margin-top: 5px; color: var(--text); }
 .stat strong.fail { color: var(--danger); }
 .stat strong.warn { color: var(--gold); }
-.stat .stat-meta { display: block; font-size: 10px; color: var(--muted); }
+.stat .stat-meta { display: block; font-size: 14px; color: var(--muted); }
 .stat .symbol { float: right; font: 25px var(--font-display); color: var(--rose); }
 @media (max-width: 600px) {
   .stats { gap: 9px; margin: 16px 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -227,7 +239,7 @@ a { color: inherit; }
 }
 
 .badge, .tag {
-  display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; white-space: nowrap;
+  display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 14px; white-space: nowrap;
   background: rgba(var(--rgb-purple), .13); border: 1px solid rgba(var(--rgb-purple), .31); color: var(--ink-2);
 }
 .badge.good, .tag.pass { color: var(--success); }
@@ -235,7 +247,7 @@ a { color: inherit; }
 .tag.fail, .badge.bad { color: var(--danger); }
 
 /* ---------- Form controls (44px minimum target) ---------- */
-label { display: block; font-size: 12px; font-weight: 500; margin: 0 0 6px; color: var(--muted); }
+label { display: block; font-size: 14px; font-weight: 500; margin: 0 0 6px; color: var(--muted); }
 select, input:not([type='checkbox']) {
   width: 100%; min-height: var(--tap); padding: 10px 13px; border: 1px solid rgba(var(--rgb-purple), .45);
   border-radius: var(--radius-s); background: var(--field); color: var(--text); min-width: 0;
@@ -244,13 +256,19 @@ select, input:not([type='checkbox']) {
 input::placeholder { color: rgba(var(--rgb-muted), .55); }
 select:hover, input:not([type='checkbox']):hover { border-color: var(--rose); }
 select option { background: var(--field); color: var(--text); }
+/* Custom chevron with breathing room from the edge (the native arrow sat almost on the border). */
+:root { --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfb78e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
+:root[data-theme="light"] { --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c3f94' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
+select { appearance: none; -webkit-appearance: none; padding-right: 48px; background-image: var(--select-arrow); background-repeat: no-repeat; background-position: right 18px center; background-size: 16px 16px; transition: background-position var(--t-hover) var(--ease); }
+select:hover:not(:disabled), select:focus-visible { background-position: right 18px top calc(50% + 2px); }
+select[multiple], select[size] { background-image: none; padding-right: 13px; }
 input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--rose); }
 input[type='date'] { color-scheme: dark; }
-.check { display: flex; align-items: center; gap: 10px; min-height: var(--tap); font-weight: 400; font-size: 13px; color: var(--text); }
+.check { display: flex; align-items: center; gap: 10px; min-height: var(--tap); font-weight: 400; font-size: 14px; color: var(--text); }
 .field-gap { margin-top: 18px; }
 .is-invalid, input[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--error) !important; background-color: rgba(var(--rgb-error), .04) !important; }
 .is-invalid:focus-visible, [aria-invalid='true']:focus-visible { outline-color: var(--error); }
-.field-error { display: block; color: var(--error); font-size: 12px; line-height: 1.6; margin: 7px 0 0; }
+.field-error { display: block; color: var(--error); font-size: 14px; line-height: 1.6; margin: 7px 0 0; }
 @media (max-width: 600px) { select, input:not([type='checkbox']) { font-size: 16px; } }
 
 /* ---------- Buttons ---------- */
@@ -273,7 +291,7 @@ button:disabled, select:disabled, input:disabled { opacity: .45; cursor: not-all
 
 /* ---------- Status blocks ---------- */
 .notice, .message, .error, .success {
-  margin: 14px 0; padding: 12px 16px; border-radius: var(--radius-s); font-size: 13px; line-height: 1.6;
+  margin: 14px 0; padding: 12px 16px; border-radius: var(--radius-s); font-size: 14px; line-height: 1.6;
   overflow-wrap: anywhere; border: 1px solid transparent;
 }
 .notice, .message { background: rgba(var(--rgb-purple), .09); color: var(--muted); border-color: rgba(var(--rgb-purple), .25); }
@@ -281,26 +299,26 @@ button:disabled, select:disabled, input:disabled { opacity: .45; cursor: not-all
 .error { background: var(--danger-soft); color: var(--danger); border-color: rgba(var(--rgb-error), .35); }
 .success { background: var(--success-soft); color: var(--success); border-color: rgba(var(--rgb-success), .3); }
 .notice button, .message button, .error button { margin-left: 8px; }
-.hint { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.hint { font-size: 14px; color: var(--muted); line-height: 1.6; }
 .empty {
   margin-top: 16px; padding: 36px 16px; text-align: center; border: 1px dashed var(--line-strong);
-  border-radius: var(--radius-m); color: var(--muted); font-size: 13px;
+  border-radius: var(--radius-m); color: var(--muted); font-size: 14px;
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- Tabs and filter chips ---------- */
 .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 24px; padding-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
-.tabs button { flex: none; white-space: nowrap; font-size: 13px; border: 0; background: none; color: var(--muted); }
+.tabs button { flex: none; white-space: nowrap; font-size: 14px; border: 0; background: none; color: var(--muted); }
 .tabs button.on, .tabs button[aria-selected='true'] { background: rgba(var(--rgb-purple), .16); color: var(--text); }
 .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 18px; }
-.filter { min-height: 40px; padding: 6px 14px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+.filter { min-height: 40px; padding: 6px 14px; border-radius: 999px; font-size: 14px; white-space: nowrap; }
 .filter.on { background: rgba(var(--rgb-purple), .25); border-color: var(--muted-purple); }
 
 /* ---------- Chips ---------- */
 .chips { display: flex; flex-wrap: wrap; gap: 9px; margin: 14px 0; }
 .chip {
   display: inline-flex; align-items: center; gap: 2px; background: rgba(var(--rgb-raised), .5); color: var(--text);
-  border: 1px solid rgba(var(--rgb-rose), .25); padding: 2px 2px 2px 12px; border-radius: 999px; font-size: 12px;
+  border: 1px solid rgba(var(--rgb-rose), .25); padding: 2px 2px 2px 12px; border-radius: 999px; font-size: 14px;
   animation: chip-in 380ms var(--ease) both;
 }
 .chip button {
@@ -310,8 +328,8 @@ button:disabled, select:disabled, input:disabled { opacity: .45; cursor: not-all
 
 /* ---------- Tables ---------- */
 .table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
-th { font-size: 11px; color: var(--muted); font-weight: 400; background: rgba(var(--rgb-field), .44); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+th { font-size: 14px; color: var(--muted); font-weight: 400; background: rgba(var(--rgb-field), .44); }
 th, td { padding: 13px 12px; border-bottom: 1px solid var(--line); }
 
 /* ---------- Loading ---------- */
@@ -337,7 +355,7 @@ th, td { padding: 13px 12px; border-bottom: 1px solid var(--line); }
 }
 
 /* ---------- Motion ---------- */
-.rise { animation: rise var(--t-enter) var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+.rise { animation: rise var(--t-enter) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes chip-in { from { opacity: 0; transform: scale(.7); } 60% { transform: scale(1.04); } to { opacity: 1; transform: scale(1); } }
 @keyframes shimmer { to { background-position: -200% 0; } }
@@ -391,6 +409,13 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 :root[data-theme="light"] body .topbar { background: rgba(255, 255, 255, .97); border-bottom: 1px solid rgba(167, 127, 196, .28); box-shadow: 0 4px 20px rgba(110, 70, 130, .06); }
 @media (min-width: 601px) { :root[data-theme="light"] body .topbar { position: relative; z-index: 2; } }
 :root[data-theme="light"] body .mobile-nav { background: rgba(255, 255, 255, .98); border-top-color: rgba(167, 127, 196, .3); }
+
+/* Light readability: heavier Mali strokes, near-solid surfaces over the art, no faded labels. */
+:root[data-theme="light"] body { font-weight: 500; }
+:root[data-theme="light"] body .card, :root[data-theme="light"] body .stat { background: rgba(255, 255, 255, .95); }
+:root[data-theme="light"] body .nav-group { color: var(--muted); }
+:root[data-theme="light"] body .flower-card:not(.on) { background: radial-gradient(ellipse at 50% 15%, rgba(157, 112, 189, .1), transparent 75%), rgba(255, 255, 255, .93); }
+:root[data-theme="light"] body input::placeholder { color: rgba(var(--rgb-muted), .85); }
 
 /* Page art in both themes: the greenhouse on both sides of the workspace, slowly breathing.
    Dark art is pre-blended to 70% strength over the night background; the light art is used as delivered. */

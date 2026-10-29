@@ -100,7 +100,7 @@ test('ADMIN opens the inventory page with no member chosen and no edit tools', a
   const select = root.querySelector<HTMLSelectElement>('#member-select')!;
   assert.ok(select, 'ADMIN picks a member');
   assert.equal(select.value, '', 'nobody is preselected');
-  assert.match(root.textContent!, /เลือกสมาชิกเพื่อดูและจัดการเมล็ดพันธุ์/);
+  assert.match(root.textContent!, /เลือกสมาชิกเพื่อดูและจัดการดอกไม้/);
   assert.equal(root.querySelector('#seed-search'), null); assert.equal(root.querySelector('.flower-card'), null); assert.equal(root.querySelector('.save'), null);
   assert.doesNotMatch(root.textContent!, /บัญชี MEMBER แก้ไขได้เฉพาะ/);
 });
@@ -595,4 +595,21 @@ test('Theme toggle switches dark and light on <html>, remembers the choice and n
   assert.equal(root.getAttribute('data-theme'), 'dark');
   assert.equal(window.localStorage.getItem(THEME_STORAGE_KEY), 'dark');
   root.removeAttribute('data-theme'); window.localStorage.removeItem(THEME_STORAGE_KEY);
+});
+
+test('Member Seeds DOM always shows where to add a flower and counts unsaved changes on the floating save button', async () => {
+  const { fixture, root, seeds } = await memberFixture();
+  await later(() => { seeds.next({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }); seeds.complete(); });
+  await fixture.whenStable();
+  const panel = root.querySelector('.add-flower')!;
+  assert.ok(panel, 'the add-flower panel is visible before any search');
+  assert.ok(!panel.classList.contains('ready')); assert.ok(panel.querySelector('.add-hint'));
+  assert.equal(root.querySelector('.sticky-save .badge'), null, 'nothing to save yet');
+  input(root, '#seed-search', 'ทิวลิปฟ้า'); await fixture.whenStable();
+  assert.ok(root.querySelector('.add-flower.ready .new-flower'), 'a new name turns the panel into the add button');
+  assert.match(root.querySelector('.add-flower')!.textContent!, /ไม่พบ “ทิวลิปฟ้า” ในรายการ/);
+  input(root, '#seed-search', ''); await fixture.whenStable();
+  root.querySelector<HTMLButtonElement>('.flower-card:not(.on)')!.click(); await fixture.whenStable();
+  assert.equal(root.querySelector('.sticky-save .badge')!.textContent!.trim(), '1');
+  assert.ok(root.querySelector('.sticky-save')!.classList.contains('dirty'));
 });
