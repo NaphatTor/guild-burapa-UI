@@ -10,7 +10,7 @@
 .save { margin-top: 18px; min-width: 190px; }
 .save .tick path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 420ms var(--ease) forwards; }
 .save.is-saved:disabled { opacity: 1; background: var(--success); border-color: var(--success); }
-.save .spinner { border-color: rgba(255, 255, 255, .4); border-top-color: #fff; }
+.save .spinner { border-color: rgba(var(--rgb-on-accent), .4); border-top-color: var(--on-accent); }
 
 .undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .section-bar + .chips { margin-top: 14px; }
@@ -31,24 +31,24 @@
 .garden-empty p { margin: 0; }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 18px; }
 .filters button { min-height: 36px; font-size: 12px; border-radius: 20px; padding: 6px 15px; }
-.filters button.active { background: rgba(110, 90, 138, .25); border-color: var(--muted-purple); color: var(--text); }
+.filters button.active { background: rgba(var(--rgb-purple), .25); border-color: var(--muted-purple); color: var(--text); }
 
 .flowers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .flower-card {
   position: relative; overflow: hidden; display: block; text-align: left; min-width: 0; padding: 18px; border-radius: var(--radius-m);
-  background: radial-gradient(ellipse at 50% 15%, rgba(110, 90, 138, .16), transparent 75%), rgba(33, 25, 45, .45); border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 15%, rgba(var(--rgb-purple), .16), transparent 75%), rgba(var(--rgb-card), .45); border: 1px solid var(--line);
 }
 .flower-card .art { height: 104px; margin: 0 auto 12px; }
 .flower-card strong { display: block; font-size: 14px; font-weight: 400; overflow-wrap: anywhere; }
 .flower-card small { font-size: 11px; color: var(--muted); }
 .flower-card .add-mark { position: absolute; right: 12px; top: 10px; color: var(--gold); font-size: 15px; }
-.flower-card.on { border-color: rgba(207, 183, 142, .55); background: radial-gradient(ellipse at 50% 15%, rgba(143, 108, 134, .28), transparent 75%), rgba(48, 32, 68, .6); }
+.flower-card.on { border-color: rgba(var(--rgb-gold), .55); background: radial-gradient(ellipse at 50% 15%, rgba(var(--rgb-rose), .28), transparent 75%), rgba(var(--rgb-raised), .6); }
 .more { display: block; margin: 16px auto 0; }
-.new-flower { display: block; width: 100%; margin-top: 16px; text-align: left; background: var(--warn-soft); color: var(--warn); border-color: rgba(207, 183, 142, .3); }
+.new-flower { display: block; width: 100%; margin-top: 16px; text-align: left; background: var(--warn-soft); color: var(--warn); border-color: rgba(var(--rgb-gold), .3); }
 .chosen-bar { margin-top: 28px; }
 .sticky-save {
   position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  margin-top: 22px; padding: 13px 18px; background: rgba(33, 25, 45, .96); border: 1px solid rgba(143, 108, 134, .4); border-radius: 12px; box-shadow: var(--shadow);
+  margin-top: 22px; padding: 13px 18px; background: rgba(var(--rgb-card), .96); border: 1px solid rgba(var(--rgb-rose), .4); border-radius: 12px; box-shadow: var(--shadow);
 }
 .sticky-save small { font-size: 12px; color: var(--muted); }
 .sticky-save small.pending { color: var(--gold); }

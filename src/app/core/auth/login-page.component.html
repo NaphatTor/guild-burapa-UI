@@ -1,5 +1,6 @@
 <main class="login-scene" *ngIf="auth.state$ | async as state">
   <section class="login-form" aria-labelledby="auth-title">
+    <app-theme-toggle class="login-theme"></app-theme-toggle>
     <div class="login-brand">
       <img class="guild-wordmark" src="assets/brand/guild-full-emblem.webp" alt="Guild Burapa" width="180" height="180">
     </div>

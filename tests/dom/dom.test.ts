@@ -25,6 +25,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { adminGuard, memberGuard } from '../../src/app/core/auth/auth.guards';
 import { CoreModule } from '../../src/app/core/core.module';
 import { AppShellComponent } from '../../src/app/core/components/app-shell/app-shell.component';
+import { ThemeToggleComponent } from '../../src/app/shared/theme-toggle/theme-toggle.component';
+import { THEME_STORAGE_KEY } from '../../src/app/core/theme/theme.service';
 import type { AuthState } from '../../src/app/core/auth/auth.models';
 import type { FlowerSummary, InventoryRow, MemberSummary, PerformanceOverview, ScoreWrite, SeedInventory } from '../../src/app/core/api/api.models';
 
@@ -574,4 +576,23 @@ test('ADMIN saves only changed score entries and clears back to not recorded', a
   await fixture.whenStable();
   assert.deepEqual(saves, [{ round: 7, entries: [{ memberId: 'm3', kind: 'ABSENT' }, { memberId: 'm1', kind: 'SCORE', score: 0 }] }]);
   assert.match(admin.querySelector('.success')!.textContent!, /บันทึกคะแนนรอบ 7 แล้ว 2 คน/);
+});
+
+test('Theme toggle switches dark and light on <html>, remembers the choice and names the next mode', async () => {
+  const root = document.documentElement;
+  root.removeAttribute('data-theme'); window.localStorage.removeItem(THEME_STORAGE_KEY);
+  await TestBed.configureTestingModule({ imports: [ThemeToggleComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
+  const fixture = TestBed.createComponent(ThemeToggleComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+  const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.theme-toggle')!;
+  assert.equal(root.getAttribute('data-theme'), 'dark');
+  assert.equal(button.getAttribute('aria-label'), 'เปลี่ยนเป็นโหมดสว่าง');
+  button.click(); await fixture.whenStable();
+  assert.equal(root.getAttribute('data-theme'), 'light');
+  assert.equal(window.localStorage.getItem(THEME_STORAGE_KEY), 'light');
+  assert.equal(button.getAttribute('aria-label'), 'เปลี่ยนเป็นโหมดมืด');
+  assert.ok(button.classList.contains('is-light'));
+  button.click(); await fixture.whenStable();
+  assert.equal(root.getAttribute('data-theme'), 'dark');
+  assert.equal(window.localStorage.getItem(THEME_STORAGE_KEY), 'dark');
+  root.removeAttribute('data-theme'); window.localStorage.removeItem(THEME_STORAGE_KEY);
 });

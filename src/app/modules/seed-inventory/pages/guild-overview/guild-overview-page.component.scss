@@ -4,7 +4,7 @@
 .skeleton.short { width: 60%; }
 
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
-.stat { background: linear-gradient(135deg, rgba(33, 25, 45, .93), rgba(33, 25, 45, .4)); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 16px 18px; }
+.stat { background: linear-gradient(135deg, rgba(var(--rgb-card), .93), rgba(var(--rgb-card), .4)); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 16px 18px; }
 .stat span { color: var(--muted); font-size: 13px; }
 .stat strong { display: block; font-size: 30px; line-height: 1.4; color: var(--text); margin-top: 4px; }
 

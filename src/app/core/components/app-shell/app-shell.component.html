@@ -1,4 +1,5 @@
 <div class="app-shell" *ngIf="auth.state$ | async as state" [class.auth-mode]="router.url.startsWith('/auth/')" [class.has-nav]="!!state.uid" [class.menu-open]="menuOpen">
+  <app-ambient></app-ambient>
   <a class="skip-link" href="/" (click)="skipToMain($event, main)">ข้ามไปยังเนื้อหาหลัก</a>
 
   <div class="layout">
@@ -36,6 +37,7 @@
         </button>
         <span class="crumb" *ngIf="state.uid">สวนของเรา　/　<span class="crumb-page">{{ pageTitle }}</span></span>
         <div class="account">
+          <app-theme-toggle></app-theme-toggle>
           <ng-container *ngIf="state.profile">
             <span class="role">{{ state.profile.role }}</span>
             <span class="avatar" aria-hidden="true">{{ state.profile.username.slice(0, 1).toUpperCase() }}</span>

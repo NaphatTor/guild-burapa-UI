@@ -36,6 +36,7 @@
   --accent-fill: linear-gradient(135deg, #82627c, #5f4a73);
   --on-accent: #fbf8fd;
   --moon: var(--gold);
+  --accent-fill-hover: linear-gradient(135deg, #8f6d89, #6b5580);
 
   --success-soft: rgba(166, 197, 179, .12);
   --danger: var(--error);
@@ -57,6 +58,42 @@
   --t-modal: 300ms;
   --t-enter: 500ms;
 
+  /* Theme channels: rgba(var(--rgb-*), a) lets one rule serve both themes. */
+  --rgb-raised: 48, 32, 68;
+  --rgb-bg: 15, 11, 23;
+  --rgb-gold: 207, 183, 142;
+  --rgb-petal: 176, 145, 165;
+  --rgb-rose: 143, 108, 134;
+  --rgb-muted: 185, 176, 201;
+  --rgb-white: 255, 255, 255;
+  --rgb-purple: 110, 90, 138;
+  --rgb-shadow: 0, 0, 0;
+  --rgb-nav: 25, 18, 33;
+  --rgb-card: 33, 25, 45;
+  --rgb-error: 232, 143, 143;
+  --rgb-field: 18, 14, 28;
+  --rgb-backdrop: 9, 6, 14;
+  --rgb-card2: 27, 20, 38;
+  --rgb-success: 166, 197, 179;
+  --rgb-on-accent: 255, 255, 255;
+  --shadow-k: 1;
+  --backdrop-k: 1;
+  --em-accent: #b99baf;
+  --side-top: #201729;
+  --side-bottom: #130e1c;
+  --bar-pass: #a98ba3;
+  --bar-fail: #d7868f;
+  --bar-noscore: #cfb78e;
+  --art-image: url('/assets/brand/moonlit-garden.webp');
+  --art-overlay: linear-gradient(0deg, rgba(15, 11, 23, .91), transparent 65%);
+  --art-position: right center;
+  --art-size: auto 210%;
+  --art-mobile-position: right top;
+  --art-mobile-size: auto 150%;
+  --art-caption: var(--text);
+  --art-caption-muted: var(--muted);
+  --art-caption-small: var(--gold);
+
   /* Legacy names still used by older component styles. */
   --brand: var(--accent);
   --brand-strong: var(--accent-strong);
@@ -69,11 +106,77 @@
   line-height: 1.65;
   -webkit-text-size-adjust: 100%;
 }
+
+/* Light theme: a sunlit pastel greenhouse. Only tokens change, so every component follows. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fbf1f6;
+  --secondary: #ffffff;
+  --raised: #f3e6f3;
+  --muted-purple: #b79ccd;
+  --rose: #a77fc4;
+  --text: #2b2135;
+  --muted: #6a5b74;
+  --gold: #8a6420;
+  --success: #2f6e4a;
+  --attention: #a8505a;
+  --error: #b03a4a;
+  --surface-soft: #fdf6fa;
+  --field: #ffffff;
+  --ink: #231a2e;
+  --ink-2: #3d3048;
+  --line: rgba(122, 82, 140, .16);
+  --line-strong: rgba(167, 127, 196, .5);
+  --accent: #7d4fa3;
+  --accent-strong: #6a3f8e;
+  --accent-soft: rgba(157, 112, 189, .14);
+  --accent-fill: linear-gradient(135deg, #9a70ba, #7b51a0);
+  --accent-fill-hover: linear-gradient(135deg, #8c62ad, #6c4592);
+  --on-accent: #ffffff;
+  --moon: #9a6cc0;
+  --success-soft: rgba(47, 110, 74, .1);
+  --danger-soft: rgba(176, 58, 74, .08);
+  --warn-soft: rgba(138, 100, 32, .08);
+  --shadow: 0 12px 30px rgba(110, 70, 130, .12);
+  --rgb-raised: 243, 230, 243;
+  --rgb-bg: 251, 241, 246;
+  --rgb-gold: 138, 100, 32;
+  --rgb-petal: 214, 170, 205;
+  --rgb-rose: 167, 127, 196;
+  --rgb-muted: 106, 91, 116;
+  --rgb-white: 74, 44, 96;
+  --rgb-purple: 157, 112, 189;
+  --rgb-shadow: 110, 70, 130;
+  --rgb-nav: 255, 255, 255;
+  --rgb-card: 255, 255, 255;
+  --rgb-error: 176, 58, 74;
+  --rgb-field: 246, 236, 245;
+  --rgb-backdrop: 60, 36, 72;
+  --rgb-card2: 253, 246, 250;
+  --rgb-success: 47, 110, 74;
+  --shadow-k: .3;
+  --backdrop-k: .55;
+  --em-accent: #9a6cc0;
+  --side-top: rgba(255, 255, 255, .9);
+  --side-bottom: #fbf1f7;
+  --bar-pass: #a77fc4;
+  --bar-fail: #d0707f;
+  --bar-noscore: #d9b66f;
+  --art-image: url('/assets/brand/sunlit-garden.webp');
+  --art-overlay: linear-gradient(0deg, rgba(62, 36, 78, .62), transparent 45%);
+  --art-position: center;
+  --art-size: cover;
+  --art-mobile-position: center top;
+  --art-mobile-size: cover;
+  --art-caption: #ffffff;
+  --art-caption-muted: rgba(255, 255, 255, .9);
+  --art-caption-small: #fde7c4;
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; background: var(--bg); }
 body {
   min-height: 100vh; font-size: 14px;
-  background: radial-gradient(ellipse at 70% 0%, rgba(48, 32, 68, .27), transparent 50%), var(--bg);
+  background: radial-gradient(ellipse at 70% 0%, rgba(var(--rgb-raised), .27), transparent 50%), var(--bg);
 }
 h1, h2, h3 { font-family: var(--font-head); color: var(--ink); line-height: 1.4; font-weight: 400; }
 h1 { font-size: 28px; }
@@ -94,7 +197,7 @@ a { color: inherit; }
 .eyebrow { font-size: 10px; letter-spacing: .2em; font-weight: 500; color: var(--gold); text-transform: uppercase; }
 
 .card {
-  background: linear-gradient(135deg, rgba(33, 25, 45, .87), rgba(27, 20, 38, .85));
+  background: linear-gradient(135deg, rgba(var(--rgb-card), .87), rgba(var(--rgb-card2), .85));
   border: 1px solid var(--line); border-radius: var(--radius-l); padding: 23px; min-width: 0;
 }
 .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
@@ -106,7 +209,7 @@ a { color: inherit; }
 
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 22px 0; }
 .stat {
-  border: 1px solid var(--line); background: linear-gradient(135deg, rgba(33, 25, 45, .93), rgba(33, 25, 45, .4));
+  border: 1px solid var(--line); background: linear-gradient(135deg, rgba(var(--rgb-card), .93), rgba(var(--rgb-card), .4));
   border-radius: var(--radius-m); padding: 20px;
 }
 .stat small { display: block; font-size: 11px; color: var(--muted); }
@@ -125,7 +228,7 @@ a { color: inherit; }
 
 .badge, .tag {
   display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; white-space: nowrap;
-  background: rgba(110, 90, 138, .13); border: 1px solid rgba(110, 90, 138, .31); color: var(--ink-2);
+  background: rgba(var(--rgb-purple), .13); border: 1px solid rgba(var(--rgb-purple), .31); color: var(--ink-2);
 }
 .badge.good, .tag.pass { color: var(--success); }
 .badge.warn, .tag.noScore { color: var(--gold); }
@@ -134,18 +237,18 @@ a { color: inherit; }
 /* ---------- Form controls (44px minimum target) ---------- */
 label { display: block; font-size: 12px; font-weight: 500; margin: 0 0 6px; color: var(--muted); }
 select, input:not([type='checkbox']) {
-  width: 100%; min-height: var(--tap); padding: 10px 13px; border: 1px solid rgba(110, 90, 138, .45);
+  width: 100%; min-height: var(--tap); padding: 10px 13px; border: 1px solid rgba(var(--rgb-purple), .45);
   border-radius: var(--radius-s); background: var(--field); color: var(--text); min-width: 0;
   transition: border-color var(--t-hover) var(--ease), box-shadow var(--t-hover) var(--ease);
 }
-input::placeholder { color: rgba(185, 176, 201, .55); }
+input::placeholder { color: rgba(var(--rgb-muted), .55); }
 select:hover, input:not([type='checkbox']):hover { border-color: var(--rose); }
 select option { background: var(--field); color: var(--text); }
 input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--rose); }
 input[type='date'] { color-scheme: dark; }
 .check { display: flex; align-items: center; gap: 10px; min-height: var(--tap); font-weight: 400; font-size: 13px; color: var(--text); }
 .field-gap { margin-top: 18px; }
-.is-invalid, input[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--error) !important; background-color: rgba(232, 143, 143, .04) !important; }
+.is-invalid, input[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--error) !important; background-color: rgba(var(--rgb-error), .04) !important; }
 .is-invalid:focus-visible, [aria-invalid='true']:focus-visible { outline-color: var(--error); }
 .field-error { display: block; color: var(--error); font-size: 12px; line-height: 1.6; margin: 7px 0 0; }
 @media (max-width: 600px) { select, input:not([type='checkbox']) { font-size: 16px; } }
@@ -154,16 +257,16 @@ input[type='date'] { color-scheme: dark; }
 button, .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: var(--tap); padding: 9px 16px; border-radius: var(--radius-s); border: 1px solid var(--line);
-  background: rgba(255, 255, 255, .02); font-weight: 500; line-height: 1.3; text-decoration: none;
+  background: rgba(var(--rgb-white), .02); font-weight: 500; line-height: 1.3; text-decoration: none;
   transition: background-color var(--t-hover) var(--ease), border-color var(--t-hover) var(--ease),
     transform var(--t-hover) var(--ease), box-shadow var(--t-hover) var(--ease);
 }
-button:hover:not(:disabled), .btn:hover { background: rgba(255, 255, 255, .06); border-color: rgba(143, 108, 134, .44); transform: translateY(-1px); }
+button:hover:not(:disabled), .btn:hover { background: rgba(var(--rgb-white), .06); border-color: rgba(var(--rgb-rose), .44); transform: translateY(-1px); }
 button:active:not(:disabled), .btn:active { transform: translateY(0) scale(.98); transition-duration: var(--t-press); }
 .primary, button.primary, .btn.primary {
-  background: var(--accent-fill); border-color: rgba(185, 176, 201, .25); color: var(--on-accent); box-shadow: 0 4px 18px rgba(143, 108, 134, .1);
+  background: var(--accent-fill); border-color: rgba(var(--rgb-muted), .25); color: var(--on-accent); box-shadow: 0 4px 18px rgba(var(--rgb-rose), .1);
 }
-.primary:hover:not(:disabled), .btn.primary:hover { background: linear-gradient(135deg, #8f6d89, #6b5580); border-color: rgba(185, 176, 201, .4); }
+.primary:hover:not(:disabled), .btn.primary:hover { background: var(--accent-fill-hover); border-color: rgba(var(--rgb-muted), .4); }
 .outline, button.secondary { background: transparent; border-color: var(--line-strong); color: var(--ink-2); }
 .outline:hover:not(:disabled), button.secondary:hover:not(:disabled) { background: var(--accent-soft); }
 button:disabled, select:disabled, input:disabled { opacity: .45; cursor: not-allowed; }
@@ -173,10 +276,10 @@ button:disabled, select:disabled, input:disabled { opacity: .45; cursor: not-all
   margin: 14px 0; padding: 12px 16px; border-radius: var(--radius-s); font-size: 13px; line-height: 1.6;
   overflow-wrap: anywhere; border: 1px solid transparent;
 }
-.notice, .message { background: rgba(110, 90, 138, .09); color: var(--muted); border-color: rgba(110, 90, 138, .25); }
-.notice.warn { background: var(--warn-soft); color: var(--gold); border-color: rgba(207, 183, 142, .25); }
-.error { background: var(--danger-soft); color: var(--danger); border-color: rgba(232, 143, 143, .35); }
-.success { background: var(--success-soft); color: var(--success); border-color: rgba(166, 197, 179, .3); }
+.notice, .message { background: rgba(var(--rgb-purple), .09); color: var(--muted); border-color: rgba(var(--rgb-purple), .25); }
+.notice.warn { background: var(--warn-soft); color: var(--gold); border-color: rgba(var(--rgb-gold), .25); }
+.error { background: var(--danger-soft); color: var(--danger); border-color: rgba(var(--rgb-error), .35); }
+.success { background: var(--success-soft); color: var(--success); border-color: rgba(var(--rgb-success), .3); }
 .notice button, .message button, .error button { margin-left: 8px; }
 .hint { font-size: 12px; color: var(--muted); line-height: 1.6; }
 .empty {
@@ -188,38 +291,38 @@ button:disabled, select:disabled, input:disabled { opacity: .45; cursor: not-all
 /* ---------- Tabs and filter chips ---------- */
 .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 24px; padding-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
 .tabs button { flex: none; white-space: nowrap; font-size: 13px; border: 0; background: none; color: var(--muted); }
-.tabs button.on, .tabs button[aria-selected='true'] { background: rgba(110, 90, 138, .16); color: var(--text); }
+.tabs button.on, .tabs button[aria-selected='true'] { background: rgba(var(--rgb-purple), .16); color: var(--text); }
 .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 18px; }
 .filter { min-height: 40px; padding: 6px 14px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
-.filter.on { background: rgba(110, 90, 138, .25); border-color: var(--muted-purple); }
+.filter.on { background: rgba(var(--rgb-purple), .25); border-color: var(--muted-purple); }
 
 /* ---------- Chips ---------- */
 .chips { display: flex; flex-wrap: wrap; gap: 9px; margin: 14px 0; }
 .chip {
-  display: inline-flex; align-items: center; gap: 2px; background: rgba(48, 32, 68, .5); color: var(--text);
-  border: 1px solid rgba(143, 108, 134, .25); padding: 2px 2px 2px 12px; border-radius: 999px; font-size: 12px;
+  display: inline-flex; align-items: center; gap: 2px; background: rgba(var(--rgb-raised), .5); color: var(--text);
+  border: 1px solid rgba(var(--rgb-rose), .25); padding: 2px 2px 2px 12px; border-radius: 999px; font-size: 12px;
   animation: chip-in 380ms var(--ease) both;
 }
 .chip button {
   min-width: 36px; min-height: 36px; padding: 0; border: 0; background: transparent; border-radius: 999px; font-size: 18px; line-height: 1;
 }
-.chip button:hover:not(:disabled) { transform: none; background: rgba(255, 255, 255, .08); }
+.chip button:hover:not(:disabled) { transform: none; background: rgba(var(--rgb-white), .08); }
 
 /* ---------- Tables ---------- */
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
-th { font-size: 11px; color: var(--muted); font-weight: 400; background: rgba(18, 14, 28, .44); }
+th { font-size: 11px; color: var(--muted); font-weight: 400; background: rgba(var(--rgb-field), .44); }
 th, td { padding: 13px 12px; border-bottom: 1px solid var(--line); }
 
 /* ---------- Loading ---------- */
 .skeleton {
   border-radius: var(--radius-s); min-height: 56px;
-  background: linear-gradient(90deg, rgba(110, 90, 138, .09), rgba(110, 90, 138, .33), rgba(110, 90, 138, .09)) 0 0 / 200% 100%;
+  background: linear-gradient(90deg, rgba(var(--rgb-purple), .09), rgba(var(--rgb-purple), .33), rgba(var(--rgb-purple), .09)) 0 0 / 200% 100%;
   animation: shimmer 2s linear infinite;
 }
 .wake-hint { visibility: hidden; opacity: 0; animation: reveal 400ms var(--ease) 4s forwards; }
 .spinner {
-  width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid rgba(185, 176, 201, .3); border-top-color: var(--gold);
+  width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid rgba(var(--rgb-muted), .3); border-top-color: var(--gold);
   animation: spin .8s linear infinite;
 }
 .loading-line { display: flex; align-items: center; gap: 10px; }
@@ -246,6 +349,88 @@ th, td { padding: 13px 12px; border-bottom: 1px solid var(--line); }
 @keyframes moon { 50% { opacity: .25; } }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 
+
+/* ---------- Theme switch motion ---------- */
+/* View Transitions: the new theme grows as a circle from the toggle. Without support, colours cross-fade instead. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.vt-theme::view-transition-new(root) { animation: theme-reveal 700ms var(--ease) both; }
+@keyframes theme-reveal { from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0)); } to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 0)); } }
+html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after {
+  transition: background-color 500ms var(--ease), color 500ms var(--ease), border-color 500ms var(--ease), fill 500ms var(--ease), stroke 500ms var(--ease) !important;
+}
+
+/* ---------- Ambient motion (both themes) ---------- */
+/* Dark: fireflies rise and flicker. Light: soft petals fall and sway. Decorative only, never catches clicks. */
+.ambient { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.mote { position: absolute; bottom: -24px; border-radius: 50%; opacity: 0; will-change: transform, opacity;
+  background: radial-gradient(circle, rgba(var(--rgb-gold), .95) 0 22%, rgba(var(--rgb-gold), .35) 45%, transparent 70%);
+  animation: firefly linear infinite; }
+:root[data-theme="light"] .mote { top: -30px; bottom: auto; border-radius: 80% 0 80% 0; filter: blur(.6px);
+  background: linear-gradient(135deg, rgba(var(--rgb-petal), .85), rgba(var(--rgb-rose), .45)); animation-name: petal-fall; }
+@keyframes firefly {
+  0% { transform: translate3d(0, 0, 0) scale(.6); opacity: 0; }
+  15% { opacity: .9; } 30% { opacity: .35; } 45% { opacity: .85; } 70% { opacity: .4; }
+  100% { transform: translate3d(var(--dx, 4vw), -105vh, 0) scale(1); opacity: 0; }
+}
+@keyframes petal-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: .75; }
+  50% { transform: translate3d(calc(var(--dx, 6vw) * -.5), 55vh, 0) rotate(calc(var(--spin, 200deg) * .5)); }
+  90% { opacity: .55; }
+  100% { transform: translate3d(var(--dx, 6vw), 108vh, 0) rotate(var(--spin, 200deg)); opacity: 0; }
+}
+
+/* Light theme details: a halo-free emblem, filled active pills and a lilac avatar, as in the approved light mock. */
+:root[data-theme="light"] .guild-wordmark { content: url('/assets/brand/guild-full-emblem-light.webp'); mix-blend-mode: normal; }
+:root[data-theme="light"] body .filters button.active, :root[data-theme="light"] body .filter.on { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; }
+:root[data-theme="light"] .avatar { background: var(--accent-fill); color: var(--on-accent); border-color: transparent; }
+:root[data-theme="light"] .flower-card.on { background: radial-gradient(ellipse at 50% 15%, rgba(255, 255, 255, .9), transparent 70%), linear-gradient(160deg, #f4e9f8, #ead9f3); border-color: rgba(167, 127, 196, .55); }
+
+/* Light navigation stays nearly solid so it reads apart from the sunlit art behind the page. */
+:root[data-theme="light"] body .side { border-right: 1px solid rgba(167, 127, 196, .3); box-shadow: 4px 0 24px rgba(110, 70, 130, .07); }
+:root[data-theme="light"] body .topbar { background: rgba(255, 255, 255, .97); border-bottom: 1px solid rgba(167, 127, 196, .28); box-shadow: 0 4px 20px rgba(110, 70, 130, .06); }
+@media (min-width: 601px) { :root[data-theme="light"] body .topbar { position: relative; z-index: 2; } }
+:root[data-theme="light"] body .mobile-nav { background: rgba(255, 255, 255, .98); border-top-color: rgba(167, 127, 196, .3); }
+
+/* Page art in both themes: the greenhouse on both sides of the workspace, slowly breathing.
+   Dark art is pre-blended to 70% strength over the night background; the light art is used as delivered. */
+:root {
+  --side-art-left: url('/assets/brand/moonlit-side-left.webp'); --side-art-right: url('/assets/brand/moonlit-side-right.webp');
+  --side-solid: #140f1d; --plant-opacity: .7; --art-glow: 1.14;
+}
+:root[data-theme="light"] {
+  --side-art-left: url('/assets/brand/sunlit-side-left.webp'); --side-art-right: url('/assets/brand/sunlit-side-right.webp');
+  --side-solid: linear-gradient(180deg, #ffffff, #f7eef7); --plant-opacity: .9; --art-glow: 1.05;
+}
+.app-shell { position: relative; z-index: 1; }
+body::before, body::after {
+  content: ''; position: fixed; top: 80px; bottom: 0; z-index: 0; pointer-events: none;
+  background: var(--side-art-left) center / cover no-repeat; transform-origin: 50% 100%;
+  animation: art-breathe 22s ease-in-out infinite alternate;
+}
+body::before { left: 216px; width: calc((100vh - 80px) * .28); }
+body::after { right: 0; width: calc((100vh - 80px) * .34); background-image: var(--side-art-right); animation-delay: -11s; }
+@keyframes art-breathe {
+  0% { transform: scale(1) translateY(0); filter: brightness(1); }
+  50% { filter: brightness(var(--art-glow)); }
+  100% { transform: scale(1.035) translateY(-6px); filter: brightness(1); }
+}
+@media (max-width: 1000px) { body::before { left: 186px; } }
+@media (max-width: 980px) { body::before, body::after { display: none; } }
+
+/* The sidebar is solid in both themes, with the same hand-drawn plant at its foot swaying gently. */
+:root body .side { z-index: 2; background: var(--side-solid); }
+:root:not([data-theme="light"]) body .side { border-right: 1px solid rgba(143, 108, 134, .28); box-shadow: 4px 0 24px rgba(0, 0, 0, .35); }
+body .side-foot { position: relative; }
+body .side-foot::before {
+  content: ''; position: absolute; left: -14px; bottom: calc(100% + 4px); width: 118px; height: 292px; pointer-events: none;
+  background: url('/assets/brand/side-plant.webp') left bottom / contain no-repeat; opacity: var(--plant-opacity);
+  transform-origin: 10% 100%; animation: plant-sway 7s ease-in-out infinite alternate;
+}
+@keyframes plant-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.8deg) translateY(-2px); } }
+@media (max-height: 760px) { body .side-foot::before { display: none; } }
+
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
@@ -253,5 +438,7 @@ th, td { padding: 13px 12px; border-bottom: 1px solid var(--line); }
   }
   /* Keep the cold-start hint on its 4 second timer, only without the fade. */
   .wake-hint { animation-duration: .01ms !important; animation-delay: 4s !important; }
-  .skeleton { animation: none !important; background: rgba(110, 90, 138, .2); }
+  .skeleton { animation: none !important; background: rgba(var(--rgb-purple), .2); }
+  .ambient { display: none; }
+  body::before, body::after, body .side-foot::before { animation: none !important; }
 }

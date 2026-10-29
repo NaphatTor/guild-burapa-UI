@@ -3,12 +3,13 @@
 
 .login-form {
   display: flex; flex-direction: column; justify-content: center; padding: 28px 12% 35px; position: relative;
-  background: radial-gradient(ellipse at 0% 20%, rgba(48, 32, 68, .38), transparent 60%), var(--bg);
+  background: radial-gradient(ellipse at 0% 20%, rgba(var(--rgb-raised), .38), transparent 60%), var(--bg);
 }
+.login-theme { position: absolute; top: 20px; right: 20px; z-index: 3; }
 .login-brand { width: 180px; margin: 0 0 16px; }
 .login-brand .guild-wordmark { width: 180px; height: 180px; }
 h1 { font: 400 44px/1.2 var(--font-display); margin: 16px 0; }
-h1 em { color: #b99baf; font-style: italic; font-weight: 400; }
+h1 em { color: var(--em-accent); font-style: italic; font-weight: 400; }
 .intro { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
 form { display: block; }
 label { margin: 13px 0 6px; }
@@ -22,30 +23,34 @@ form.shake { animation: shake 480ms var(--ease); }
 
 /* Art side: the greenhouse picture, a slow moon glow and drifting petals (all hidden for reduced motion). */
 .login-art {
-  position: relative; min-height: 100vh; overflow: hidden; border-left: 1px solid rgba(143, 108, 134, .25);
-  background: linear-gradient(0deg, rgba(15, 11, 23, .91), transparent 65%), url('/assets/brand/moonlit-garden.webp') right center / auto 210%;
+  position: relative; min-height: 100vh; overflow: hidden; border-left: 1px solid rgba(var(--rgb-rose), .25);
+  background: var(--art-overlay), var(--art-image) var(--art-position) / var(--art-size);
 }
 .login-art::before {
-  content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 70% 25%, rgba(207, 183, 142, .09), transparent 60%);
+  content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 70% 25%, rgba(var(--rgb-gold), .09), transparent 60%);
   animation: moon 9s ease-in-out infinite;
 }
 .petals { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.petal { position: absolute; top: 0; border-radius: 80% 0 80% 0; background: rgba(176, 145, 165, .67); animation: drift linear infinite; }
+.petal { position: absolute; top: 0; border-radius: 80% 0 80% 0; background: rgba(var(--rgb-petal), .67); animation: drift linear infinite; }
 .login-caption { position: absolute; bottom: 65px; left: 45px; right: 30px; }
-.login-caption small { font-size: 9px; letter-spacing: .3em; color: var(--gold); }
-.login-caption h2 { font: 400 38px/1.3 var(--font-display); margin: 14px 0; }
-.login-caption p { font-size: 13px; color: var(--muted); }
+.login-caption small { font-size: 9px; letter-spacing: .3em; color: var(--art-caption-small); }
+.login-caption h2 { font: 400 38px/1.3 var(--font-display); margin: 14px 0; color: var(--art-caption); }
+.login-caption p { font-size: 13px; color: var(--art-caption-muted); }
 
 @media (max-width: 600px) {
   .login-scene { display: flex; flex-direction: column; }
   .login-form {
     min-height: 100vh; padding: 24px 28px 40px;
-    background: linear-gradient(0deg, #0f0b17 42%, rgba(15, 11, 23, .85) 70%, rgba(15, 11, 23, .44)), url('/assets/brand/moonlit-garden.webp') right top / auto 150%;
+    background: linear-gradient(0deg, var(--bg) 42%, rgba(var(--rgb-bg), .85) 70%, rgba(var(--rgb-bg), .44)), var(--art-image) var(--art-mobile-position) / var(--art-mobile-size);
   }
   .login-brand, .login-brand .guild-wordmark { width: 154px; }
   .login-brand .guild-wordmark { height: 154px; }
   h1 { font-size: 36px; }
-  .intro { max-width: 290px; }
+  .intro { max-width: 290px; margin-left: auto; margin-right: auto; }
+  /* Phone: logo and welcome text sit on the centre line; the form keeps full width. */
+  .login-brand { margin-left: auto; margin-right: auto; }
+  .login-form > .eyebrow, .login-form > h1, .login-form > .intro { text-align: center; }
+  .login-form > .eyebrow { display: block; }
   .login-art { display: none; }
 }
 @media (min-width: 601px) and (max-width: 1000px) {
