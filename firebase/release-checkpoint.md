@@ -74,3 +74,31 @@ Review this checkpoint and give the separate deploy instruction. Owner login/MFA
 - Behavior kept: cold-start retry, draft preservation, save-timeout read-back. Changed: write timeout 10s to 25s (U4), return URL allows `/admin` (U2), specific login validation messages (U5), clearer name-exists message and undo for "clear list" (U3, U11), nav hidden until signed in (U7), labels bound to inputs (U8), honest overview eyebrow (U9).
 
 Deploy (when separately authorized): API first on Render (Manual Deploy of the reviewed commit, then check `/api/v1/health` and `/api/v1/health/ready` and an authenticated read), then `firebase deploy --only hosting` from the UI repo. Smoke: login as ADMIN, open each of the three pages, save one seed change and reload it. Rollback: Render rollback to the recorded previous deployment, and Firebase Hosting rollback to the previous release (`Hosting > Release history`). Code rollback does not undo data written meanwhile.
+
+## 2026-10-29 real-browser run against local Emulator (NOT deployed)
+
+Stack: Angular dev server (4201) to Spring API local profile (8082, Java 25.0.5, built jar from API `6f075fd`) to Firebase Auth/Firestore Emulator (9098/8083). Checked before starting: no `GOOGLE_APPLICATION_CREDENTIALS`, no emulator variables left in the shell, API refuses to start unless both emulator hosts are loopback, UI `environment.ts` has `emulators.enabled: true`. During the run the API process had no non-loopback connection and the browser made no request to a non-loopback host. All data is fictional: 1 ADMIN (`e2eadmin`), 2 MEMBER accounts, 5 members, 24 flowers, passwords exist only in the throwaway Emulator and are not in Git. The seed went through the real API (only the first ADMIN is written straight into the Emulator, because no public bootstrap endpoint exists).
+
+Browser: Playwright-controlled Chromium on the owner's Windows machine, viewports 1280x800 and 390x800, `prefers-reduced-motion` both ways. Screenshots in [evidence](evidence/) contain only fictional data and the Emulator banner, no tokens.
+
+| Area | Result | Evidence |
+| --- | --- | --- |
+| Login, reload keeps session, logout, guarded redirect, return to `/admin`, wrong password shows one generic message | pass | 01, 05 |
+| Seeds page: add, remove, save, reload shows saved set, "ล้างรายการ" then "เลิกทำ" restores with zero PUT calls | pass | 02, 03, 04 |
+| MEMBER sees only own member, no Admin link, `/admin` goes to access-denied; API PUT to another member and `POST /admin/members` both 403, other member's seeds unchanged | pass | 15, 17 |
+| ADMIN: overview stats, search, accordion by keyboard, create member through the form, demoting the last ADMIN through the form is refused and the account keeps its role | pass | 05, 06, 07 |
+| Profile check returns 503 for the same UID: draft kept, save locked, banner shown, retry succeeds, save works, reload shows it | pass | 12 |
+| Profile check returns 403: leaves the page, draft dropped, retry returns to the app | pass | 15 |
+| Slow list: skeleton and loading text at once, cold-start hint appears after 4 s; list request refused: error message with retry that recovers | pass | 13, 14 |
+| Save response lost (server saved, browser gets none): after 25 s the page locks editing and asks to verify, read-back matches, explicit "use verified data" accepted, set persisted once | pass | 16 |
+| Keyboard: skip link moves focus to main, tab order follows reading order, the first 9 focus stops each show a visible ring | pass | n/a |
+| Reduced motion: longest animation or transition 0.00001 s on the overview page (103 elements sampled) | pass | 18 |
+| 390px: no horizontal overflow on login, seeds, overview, admin, access-denied; controls at least 40 px; admin tab strip fits without scrolling | pass | 08 to 11, 17, 18 |
+
+Defects found and fixed in this run (UI only, API unchanged): the access-denied page gave no reason, so it now says the account has no permission for the requested page (DOM test added); at 390px the admin tab strip was clipped with a scrollbar, so icons are hidden below 480px and the admin tab uses the short label "จัดการ" (accessible name unchanged). UI tests 89/89 and production build pass after the fixes.
+
+Post-deploy smoke test must back up its target first and leave no changed data. Follow [backup, restore and rollback](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/backup-restore-rollback.md): read and privately save the target member's seed set outside every Git checkout, make exactly one reversible change through the MEMBER's own login, then restore the original set through the normal API with the latest `expectedVersion`, read it back and compare the exact flower IDs, and stop on any 409. `seedVersion` only moves forward, which is recorded rather than rolled back. This procedure was rehearsed on the Emulator on 2026-10-29: backup (version 4, 5 flowers), one write (200), restore (200), read-back equal to the backup, version advanced and not rolled back.
+
+Not covered, so do not read the result as production acceptance: the dev (not the production) Angular build was served; only Chromium was used (no Firefox, Safari or physical phone, 390px is an emulated viewport); Render Free cold start time and the lost-response case were simulated with request interception, not measured on the real host; no run against production Firebase or Render; Docker image health of the current revision is still unchecked.
+
+Readiness: all local gates now pass (API 123 tests with the real Emulator and one live-smoke skip, UI 89 tests and build, real-browser flows above). The code is ready for the owner to authorize the experimental deploy described above; the deploy itself and the post-deploy smoke test have not been run.
