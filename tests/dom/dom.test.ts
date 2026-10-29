@@ -601,13 +601,13 @@ test('Member Seeds DOM always shows where to add a flower and counts unsaved cha
   const { fixture, root, seeds } = await memberFixture();
   await later(() => { seeds.next({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }); seeds.complete(); });
   await fixture.whenStable();
-  const panel = root.querySelector('.add-flower')!;
+  const panel = root.querySelector('.finder')!;
   assert.ok(panel, 'the add-flower panel is visible before any search');
   assert.ok(!panel.classList.contains('ready')); assert.ok(panel.querySelector('.add-hint'));
   assert.equal(root.querySelector('.sticky-save .badge'), null, 'nothing to save yet');
   input(root, '#seed-search', 'ทิวลิปฟ้า'); await fixture.whenStable();
-  assert.ok(root.querySelector('.add-flower.ready .new-flower'), 'a new name turns the panel into the add button');
-  assert.match(root.querySelector('.add-flower')!.textContent!, /ไม่พบ “ทิวลิปฟ้า” ในรายการ/);
+  assert.ok(root.querySelector('.finder.ready .new-flower'), 'a new name turns the add button into create');
+  assert.match(root.querySelector('.finder')!.textContent!, /ไม่พบ “ทิวลิปฟ้า” ในรายการ/);
   input(root, '#seed-search', ''); await fixture.whenStable();
   root.querySelector<HTMLButtonElement>('.flower-card:not(.on)')!.click(); await fixture.whenStable();
   assert.equal(root.querySelector('.sticky-save .badge')!.textContent!.trim(), '1');

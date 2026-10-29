@@ -38,22 +38,26 @@
   <div class="empty garden-empty" *ngIf="!currentMemberId"><span aria-hidden="true">❧</span><p>เลือกสมาชิกเพื่อดูและจัดการดอกไม้</p></div>
 
   <ng-container *ngIf="currentMemberId">
-    <div class="search-field">
-      <label for="seed-search">ค้นหาหรือเพิ่มดอกไม้</label>
-      <input id="seed-search" #seedSearch type="search" [ngModel]="searchTerm" (ngModelChange)="onSearch($event)" [disabled]="!canEdit || busy" autocomplete="off" placeholder="พิมพ์ชื่อดอกไม้…">
-    </div>
-    <div class="add-flower" [class.ready]="canCreateFlower">
-      <ng-container *ngIf="canCreateFlower; else addHint">
-        <span class="add-icon" aria-hidden="true">＋</span>
-        <div class="add-copy"><strong>ไม่พบ “{{ searchTerm.trim() }}” ในรายการ</strong><span>เพิ่มเป็นดอกไม้ใหม่ แล้วระบบจะเลือกให้สวนนี้ทันที</span></div>
-        <button type="button" class="primary new-flower" [disabled]="!canEdit || busy || selectedSeeds.length >= 400" (click)="createFlower()">เพิ่มดอกไม้ใหม่</button>
-      </ng-container>
-      <ng-template #addHint>
-        <span class="add-icon" aria-hidden="true">＋</span>
-        <div class="add-copy"><strong>ไม่เจอดอกไม้ที่ต้องการ?</strong><span>พิมพ์ชื่อในช่องค้นหาด้านบน ถ้ายังไม่มีในรายการ ปุ่มเพิ่มดอกไม้จะขึ้นตรงนี้</span></div>
-        <button type="button" class="outline add-hint" [disabled]="!canEdit || busy" (click)="focusSearch(seedSearch)">พิมพ์ชื่อดอกไม้</button>
-      </ng-template>
-    </div>
+    <section class="finder" [class.ready]="canCreateFlower" aria-labelledby="finder-title">
+      <span class="finder-leaf left" aria-hidden="true"></span><span class="finder-leaf right" aria-hidden="true"></span>
+      <div class="finder-head">
+        <span class="finder-icon"><svg class="lotus" viewBox="0 0 32 32" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M16 6c3 3.4 3.6 8 0 13.5C12.4 14 13 9.4 16 6z"/><path d="M16 19.5c-1.6-4.6-5.4-7.6-10.5-7.8.3 5 4.4 8.4 10.5 7.8zM16 19.5c1.6-4.6 5.4-7.6 10.5-7.8-.3 5-4.4 8.4-10.5 7.8z"/><path d="M16 19.5c-3.4.6-7.5-.4-11-3 1.6 4.4 6 6.2 11 3zm0 0c3.4.6 7.5-.4 11-3-1.6 4.4-6 6.2-11 3zM16 19.5V27"/></svg><i class="spark a"></i><i class="spark b"></i></span>
+        <div><h3 id="finder-title">ค้นหาหรือเพิ่มดอกไม้</h3><p>ค้นหาชื่อดอกไม้เพื่อเพิ่มเข้าคลัง หรือเพิ่มชื่อใหม่หากยังไม่มีในระบบ</p></div>
+      </div>
+      <div class="finder-row">
+        <div class="finder-input">
+          <svg class="search-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+          <input id="seed-search" #seedSearch type="search" aria-label="ค้นหาชื่อดอกไม้" [ngModel]="searchTerm" (ngModelChange)="onSearch($event)" [disabled]="!canEdit || busy" autocomplete="off" placeholder="ค้นหาชื่อดอกไม้…">
+        </div>
+        <button type="button" class="primary finder-add" [class.new-flower]="canCreateFlower" [class.add-hint]="!canCreateFlower"
+          [disabled]="!canEdit || busy || (canCreateFlower && selectedSeeds.length >= 400)"
+          [attr.title]="canCreateFlower ? 'เพิ่ม “' + searchTerm.trim() + '” เป็นดอกไม้ใหม่' : 'พิมพ์ชื่อดอกไม้ที่ยังไม่มีในรายการก่อน'"
+          (click)="canCreateFlower ? createFlower() : focusSearch(seedSearch)">
+          <span class="plus" aria-hidden="true">＋</span><svg class="lotus" viewBox="0 0 32 32" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M16 6c3 3.4 3.6 8 0 13.5C12.4 14 13 9.4 16 6z"/><path d="M16 19.5c-1.6-4.6-5.4-7.6-10.5-7.8.3 5 4.4 8.4 10.5 7.8zM16 19.5c1.6-4.6 5.4-7.6 10.5-7.8-.3 5-4.4 8.4-10.5 7.8z"/><path d="M16 19.5c-3.4.6-7.5-.4-11-3 1.6 4.4 6 6.2 11 3zm0 0c3.4.6 7.5-.4 11-3-1.6 4.4-6 6.2-11 3zM16 19.5V27"/></svg><span>เพิ่มดอกไม้</span>
+        </button>
+      </div>
+      <p class="finder-status ready" role="status" *ngIf="canCreateFlower">ไม่พบ “{{ searchTerm.trim() }}” ในรายการ กด <strong>เพิ่มดอกไม้</strong> เพื่อเพิ่มชื่อใหม่ แล้วระบบจะเลือกให้สวนนี้ทันที</p>
+    </section>
     <div class="filters" role="group" aria-label="กรองรายการ">
       <button type="button" [class.active]="filter === 'all'" [attr.aria-pressed]="filter === 'all'" (click)="setFilter('all')">ทั้งหมด</button>
       <button type="button" [class.active]="filter === 'selected'" [attr.aria-pressed]="filter === 'selected'" (click)="setFilter('selected')">เลือกแล้ว</button>
