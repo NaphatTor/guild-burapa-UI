@@ -24,6 +24,10 @@ export class AppShellComponent {
   // UID whose profile was last verified as active. Only that account may stay on a page during an outage.
   private verifiedUid: string | null = null;
 
+  /**
+   * ปิดเมนูเมื่อเปลี่ยนหน้า และเฝ้าสถานะ auth: ถ้าออกจากระบบหรือสิทธิ์หายขณะอยู่หน้าที่ต้องมีสิทธิ์ จะพาไปหน้า login/access-denied
+   * ช่วงเซิร์ฟเวอร์ล่มของบัญชีเดิมจะไม่ไล่ออก เพื่อไม่ให้ร่างที่แก้ค้างอยู่หาย
+   */
   constructor() {
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => { this.menuOpen = false; });
@@ -42,6 +46,7 @@ export class AppShellComponent {
     });
   }
 
+  /** true เมื่อเป็น ADMIN ที่ active และยืนยันแล้ว ใช้ซ่อนเมนูของ ADMIN (ไม่ใช่การตรวจสิทธิ์จริง) */
   isAdmin(state: AuthState): boolean {
     return state.status === 'authenticated' && !!state.profile?.active && state.profile.role === 'ADMIN';
   }
@@ -55,18 +60,23 @@ export class AppShellComponent {
     return 'คลังดอกไม้';
   }
 
+  /** สลับเปิด/ปิดเมนูข้างบนมือถือ */
   toggleMenu(): void { this.menuOpen = !this.menuOpen; }
+  /** ปิดเมนูข้างบนมือถือ */
   closeMenu(): void { this.menuOpen = false; }
 
+  /** กด Esc แล้วปิดเมนู */
   @HostListener('document:keydown.escape')
   onEscape(): void { this.menuOpen = false; }
 
+  /** ลิงก์ข้ามไปเนื้อหาหลัก: ย้าย focus ไปที่ main สำหรับคนใช้คีย์บอร์ดหรือ screen reader */
   // The brand-new route outlet has no anchor to jump to, so move focus to <main> instead of navigating.
   skipToMain(event: Event, main: HTMLElement): void {
     event.preventDefault();
     main.focus();
   }
 
+  /** ออกจากระบบแล้วพาไปหน้า login ถ้าล้มเหลวแสดงข้อความที่ logoutError */
   async logout(): Promise<void> {
     this.logoutError = '';
     try {

@@ -19,9 +19,6 @@ label { margin: 13px 0 6px; }
 .wide { width: 100%; margin-top: 25px; }
 form.shake { animation: shake 480ms var(--ease); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-.helper { margin-top: 16px; font-size: 12px; color: var(--muted); text-align: center; }
-.link { min-height: var(--tap); padding: 0 8px; border: 0; background: none; color: var(--gold); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
-.link:hover:not(:disabled) { background: none; transform: none; }
 
 /* Art side: the greenhouse picture, a slow moon glow and drifting petals (all hidden for reduced motion). */
 .login-art {
@@ -39,14 +36,6 @@ form.shake { animation: shake 480ms var(--ease); }
 .login-caption h2 { font: 400 38px/1.3 var(--font-display); margin: 14px 0; }
 .login-caption p { font-size: 13px; color: var(--muted); }
 
-/* Contact dialog */
-.contact-card { text-align: center; padding: 18px 0 8px; }
-.contact-card p { font-size: 13px; color: var(--muted); }
-.contact-number { display: block; font: 400 32px/1.5 var(--font-body); font-variant-numeric: lining-nums tabular-nums; color: var(--text); margin: 18px 0; text-decoration: none; }
-.contact-actions { display: flex; justify-content: center; gap: 12px; margin: 20px 0; }
-.contact-card small { font-size: 11px; color: var(--muted); }
-.contact-card .success { margin: 0 0 12px; }
-
 @media (max-width: 600px) {
   .login-scene { display: flex; flex-direction: column; }
   .login-form {
@@ -58,8 +47,6 @@ form.shake { animation: shake 480ms var(--ease); }
   h1 { font-size: 36px; }
   .intro { max-width: 290px; }
   .login-art { display: none; }
-  .contact-actions { flex-direction: column; }
-  .contact-number { font-size: 30px; }
 }
 @media (min-width: 601px) and (max-width: 1000px) {
   .login-form { padding: 28px 8% 35px; }

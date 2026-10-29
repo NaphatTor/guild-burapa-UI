@@ -58,8 +58,10 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   ];
   private request = new Subscription();
 
+  /** รับ API กับ ChangeDetectorRef สำหรับสั่งวาดหน้าใหม่หลังคำขอ async */
   constructor(private readonly api: PerformanceApiService, private readonly changeDetector: ChangeDetectorRef) {}
 
+  /** เมื่อ overview เปลี่ยน: ตั้งค่าเริ่มต้นของฟอร์มสร้างรอบ (รอบถัดไป วัน +7), เกณฑ์ผ่าน, สมาชิกที่ใช้บันทึกบริจาค และรอบที่เลือก แล้วโหลดฟอร์มคะแนนใหม่เฉพาะเมื่อยังไม่มีรายการที่แก้ค้างอยู่ */
   ngOnChanges(): void {
     const overview = this.overview;
     if (!overview) return;
@@ -74,25 +76,36 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     if (!this.dirtyCount) this.loadRound();
   }
 
+  /** ยกเลิก request ที่ค้างอยู่เมื่อออกจากหน้า */
   ngOnDestroy(): void { this.request.unsubscribe(); }
 
+  /** รายชื่อสมาชิกจาก overview (ว่างถ้ายังไม่โหลด) */
   get members(): MemberPerformance[] { return this.overview?.members ?? []; }
+  /** ชื่อที่แสดง: ชื่อในเกม และชื่อเล่นในวงเล็บถ้ามี */
   memberName(member: MemberPerformance): string { return member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName; }
 
+  /** แถวที่ผู้ดูแลแก้แล้วต่างจากค่าที่เก็บไว้ (ประเภทเปลี่ยน หรือคะแนนเปลี่ยน) ส่งเฉพาะแถวเหล่านี้ตอนบันทึก */
   get dirtyRows(): ScoreFormRow[] { return this.rows.filter((row) => row.kind !== row.originalKind || (row.kind === 'SCORE' && row.score.trim() !== row.originalScore)); }
+  /** จำนวนแถวที่แก้ค้างอยู่ ใช้เปิดปุ่มบันทึกและกันการโหลดทับ */
   get dirtyCount(): number { return this.dirtyRows.length; }
+  /** จำนวนแถวที่มีการบันทึกแล้ว (ประเภทไม่ว่าง) 0 กับยังไม่บันทึกแยกกัน */
   get recordedCount(): number { return this.rows.filter((row) => row.kind !== '').length; }
+  /** แถวที่เลือกประเภทคะแนนแต่กรอกตัวเลขไม่ถูกต้อง ใช้บล็อกการบันทึก */
   get invalidRows(): ScoreFormRow[] { return this.rows.filter((row) => row.kind === 'SCORE' && !this.validScore(row.score)); }
+  /** คะแนนที่กรอกต่ำกว่าเกณฑ์ผ่านหรือไม่ (เฉพาะคะแนนที่กรอกถูกต้อง) ใช้เตือนในฟอร์ม */
   isBelow(row: ScoreFormRow): boolean {
     return row.kind === 'SCORE' && this.validScore(row.score) && Number(row.score) < (this.overview?.passThreshold ?? 0);
   }
 
+  /** ยอดบริจาคสะสมปัจจุบันของสมาชิกที่เลือก หรือ null ถ้ายังไม่เคยบันทึก */
   get currentDonation(): number | null {
     return this.members.find((member) => member.memberId === this.donationMemberId)?.donation?.total ?? null;
   }
 
+  /** สลับแท็บเครื่องมือผู้ดูแล และล้างข้อความสถานะเดิม */
   selectTab(tab: AdminTab): void { this.tab = tab; this.message = ''; this.errorMessage = ''; }
 
+  /** เปลี่ยนรอบที่แก้คะแนน แล้วโหลดฟอร์มของรอบนั้น */
   onRoundChange(roundNo: number | string): void {
     this.roundNo = Number(roundNo);
     this.loadRound();
@@ -112,8 +125,10 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     });
   }
 
+  /** กดประเภทเดิมซ้ำเพื่อยกเลิก (ว่าง) ประเภทที่ไม่ใช่ SCORE จะล้างตัวเลขคะแนนทิ้ง */
   setKind(row: ScoreFormRow, kind: ScoreKind): void { row.kind = row.kind === kind ? '' : kind; if (kind !== 'SCORE') row.score = ''; }
 
+  /** บันทึกเฉพาะแถวที่แก้ แบ่งส่งทีละไม่เกิน 200 รายการ (MAX_BATCH) ประเภทว่างส่งเป็น CLEAR สำเร็จแล้วตั้งค่า original ให้ตรงกับที่เก็บ */
   saveScores(): void {
     if (this.busy || !this.dirtyCount) return;
     if (this.invalidRows.length) { this.errorMessage = `กรอกคะแนนเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป (${this.invalidRows.length} คน)`; return; }
@@ -129,6 +144,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     });
   }
 
+  /** สร้างรอบใหม่หลังตรวจเลขรอบและรูปแบบวันที่ ถ้าเลขรอบซ้ำ API ตอบ CONFLICT แล้วแสดงข้อความให้เลือกเลขอื่น */
   createRound(): void {
     if (this.busy) return;
     if (!Number.isInteger(Number(this.newRoundNo)) || Number(this.newRoundNo) < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(this.newRoundDate)) {
@@ -141,6 +157,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     });
   }
 
+  /** เพิ่มยอดบริจาคสะสมเป็น snapshot ใหม่ (ไม่ใช่ยอดที่บวกเพิ่ม) ถ้ายอดต่ำกว่าเดิมต้องกดยืนยันอีกครั้งก่อนบันทึก */
   addDonation(): void {
     if (this.busy) return;
     if (!this.donationMemberId || !/^\d+$/.test(this.donationTotal.trim()) || !/^\d{4}-\d{2}-\d{2}$/.test(this.donationDate)) {
@@ -156,6 +173,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     });
   }
 
+  /** บันทึกเกณฑ์ผ่านเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป */
   saveThreshold(): void {
     if (this.busy) return;
     if (!/^\d+$/.test(this.threshold.trim())) { this.errorMessage = 'กรอกเกณฑ์เป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป'; return; }
@@ -163,8 +181,10 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     this.run(this.api.saveThreshold(value), () => `ตั้งเกณฑ์ผ่านเป็น ${formatNumber(value)} คะแนนแล้ว`);
   }
 
+  /** trackBy ของแถวฟอร์มคะแนน ใช้ memberId */
   trackMember(_: number, row: ScoreFormRow): string { return row.memberId; }
 
+  /** ตัวช่วยกลางสำหรับทุกคำสั่งเขียน: ยกเลิกคำขอเก่า ตั้ง busy, เมื่อสำเร็จแสดงข้อความและส่ง changed ให้หน้าแม่โหลดใหม่, เมื่อพลาดแสดงข้อความจาก API */
   private run<T>(operation: Observable<T>, done: () => string): void {
     this.request.unsubscribe();
     this.busy = true; this.message = ''; this.errorMessage = '';
@@ -183,6 +203,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     });
   }
 
+  /** สร้างแถวฟอร์มของรอบที่เลือกจากค่าที่เก็บไว้ เรียงตามชื่อ (ยังไม่บันทึก = ประเภทว่าง) */
   private formRows(members: MemberPerformance[]): ScoreFormRow[] {
     return members.map((member) => {
       const stored = member.scores.find((score) => score.roundNo === this.roundNo);
@@ -192,8 +213,10 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     }).sort((a, b) => a.name.localeCompare(b.name, 'th'));
   }
 
+  /** ตรวจว่าคะแนนเป็นเลขจำนวนเต็ม 1 ถึง 8 หลัก */
   private validScore(value: string): boolean { return /^\d{1,8}$/.test(value.trim()); }
 
+  /** บวกวันให้วันที่ ISO (YYYY-MM-DD) ถ้ารูปแบบผิดใช้วันนี้แทน */
   private addDays(iso: string, days: number): string {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
     if (!match) return todayIso();

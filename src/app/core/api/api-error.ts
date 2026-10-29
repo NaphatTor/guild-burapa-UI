@@ -23,12 +23,14 @@ const backendCodes = new Set<BackendErrorCode>([
 
 // Keep only safe metadata; do not retain response bodies, URLs, tokens or request payloads.
 export class ApiError extends Error {
+  /** สร้าง error จาก code โดยใช้ข้อความไทยที่ตั้งไว้ใน messages (เก็บเฉพาะ code กับ status ไม่เก็บ body หรือ token) */
   constructor(readonly code: ApiErrorCode, readonly status: number = 0) {
     super(messages[code]);
     this.name = 'ApiError';
   }
 }
 
+/** แปลง error ทุกชนิด (timeout, HTTP, ApiError, อื่น ๆ) เป็น ApiError เดียว ใช้ code จาก body ของ backend ก่อน แล้วค่อยเดาจาก HTTP status */
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
   if (error instanceof TimeoutError) return new ApiError('TIMEOUT');

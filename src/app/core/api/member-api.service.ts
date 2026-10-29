@@ -6,8 +6,11 @@ import type { MemberSummary, SaveSeedsRequest, SeedInventory } from './api.model
 @Injectable({ providedIn: 'root' })
 export class MemberApiService {
   private readonly api = inject(ApiClient);
+  /** ดึงรายชื่อสมาชิก (MEMBER ได้เฉพาะสมาชิกที่ผูกกับบัญชี ADMIN ได้ทั้งหมด ตามที่เซิร์ฟเวอร์กำหนด) */
   list() { return this.api.get<MemberSummary[]>('/members'); }
+  /** ดึงรายการเมล็ดพันธุ์ของสมาชิกหนึ่งคนพร้อม seedVersion ใช้ตรวจ conflict ตอนบันทึก */
   getSeeds(memberId: string) { return this.api.get<SeedInventory>(`/members/${apiSegment(memberId)}/seeds`); }
+  /** บันทึกรายการเมล็ดพันธุ์ทั้งชุดโดยส่ง expectedVersion ถ้าเวอร์ชันไม่ตรงเซิร์ฟเวอร์ตอบ CONFLICT */
   saveSeeds(memberId: string, request: SaveSeedsRequest) {
     return this.api.put<SeedInventory>(`/members/${apiSegment(memberId)}/seeds`, request);
   }

@@ -34,6 +34,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   conflict = false;
   loaded = false;
   authorizationPending = false;
+  /** ขอให้ AuthService ตรวจสิทธิ์ซ้ำเมื่อยืนยันโปรไฟล์ไม่ได้ (ปุ่ม 'ลองยืนยันสิทธิ์อีกครั้ง') แบบร่างที่แก้ไว้ยังอยู่ */
   retryAuthorization(): void { this.auth.retryProfile(); }
   seedVersion: number | null = null;
   // Selection removed by "ล้างรายการ", kept so one click can bring it back (cleared by any other edit, save or reload).
@@ -41,9 +42,13 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   saveOutcome: SaveOutcome = 'none';
   private pendingSave: SeedSaveAttempt | null = null;
   private verifiedInventory: SeedInventory | null = null;
+  /** มีคำขอบันทึกที่ยังยืนยันผลไม่ได้อยู่หรือไม่ ระหว่างนั้นห้ามแก้และห้ามส่งซ้ำ */
   get saveVerificationPending(): boolean { return this.pendingSave !== null; }
+  /** แสดงสถานะ 'บันทึกแล้ว' เฉพาะเมื่อมีข้อความสำเร็จและไม่มีรายการที่แก้ค้าง */
   get justSaved(): boolean { return !!this.savedMessage && !this.dirty && !this.saving; }
+  /** ข้อความอธิบายผลการตรวจย้อนหลังของการบันทึกที่ไม่ชัดเจน */
   get saveVerificationMessage(): string { return saveOutcomeMessages[this.saveOutcome]; }
+  /** ปุ่ม 'ตรวจผลอีกครั้ง' ใช้ได้เมื่อมีคำขอรอตรวจ มีสิทธิ์ครบ และไม่ได้ทำงานอยู่ */
   get canCheckSave(): boolean {
     return this.saveVerificationPending && !!this.profile && !this.authorizationPending && !this.accessRejected && !this.busy;
   }
@@ -54,10 +59,12 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   private requests = new Subscription();
   private seedRequest = new Subscription();
 
+  /** รับ API สมาชิก/ดอกไม้ AuthService และ ChangeDetectorRef */
   constructor(private readonly memberApi: MemberApiService,
     private readonly flowerApi: FlowerApiService, private readonly auth: AuthService,
     private readonly changeDetector: ChangeDetectorRef) {}
 
+  /** ติดตามสถานะล็อกอิน: ระหว่างตรวจโปรไฟล์ใหม่ยังเก็บแบบร่างไว้แต่ปิดสิทธิ์เขียน ถ้าเปลี่ยนบัญชีจริงจะล้างข้อมูลทั้งหมดและโหลดใหม่ ถ้าบัญชีเดิมแต่ยังไม่โหลดก็โหลดต่อ */
   ngOnInit(): void {
     this.authSubscription = this.auth.state$.subscribe((state) => {
       // Retain the draft owner, but never retain write permission during verification.
@@ -86,6 +93,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** ยกเลิก subscription และ request ทั้งหมดเมื่อออกจากหน้า */
   ngOnDestroy(): void {
     this.authSubscription.unsubscribe(); this.requests.unsubscribe(); this.seedRequest.unsubscribe();
   }
@@ -96,23 +104,29 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     return member ? this.memberName(member) : '';
   }
 
+  /** ชื่อที่แสดงของสมาชิก: ชื่อในเกม และชื่อเล่นในวงเล็บถ้ามี */
   memberName(member: MemberSummary): string {
     return member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName;
   }
 
+  /** ชื่อดอกไม้จาก id ถ้าไม่อยู่ในรายการ (เช่นถูกปิด) แสดงเป็น 'ดอกไม้ที่ไม่อยู่ในรายการ' แทนที่จะซ่อน */
   flowerName(id: string): string {
     return this.flowers.find((flower) => flower.flowerId === id)?.name ?? `ดอกไม้ที่ไม่อยู่ในรายการ (${id})`;
   }
 
+  /** แก้ไขได้หรือไม่: ต้องโหลดครบ มี version มีสมาชิกที่เลือก ไม่ติดการตรวจผลบันทึก และเป็น ADMIN หรือเจ้าของสวนที่ผูกกับบัญชีเท่านั้น (เป็นด่านสิทธิ์ฝั่งหน้า ไม่แทนการตรวจของ API) */
   get canEdit(): boolean {
     return !this.saveVerificationPending && !this.authorizationPending && !this.accessRejected && !!this.profile && this.loaded && this.seedVersion !== null && !!this.currentMemberId
       && (this.profile.role === 'ADMIN' || this.profile.memberId === this.currentMemberId);
   }
+  /** กำลังทำงานอยู่หรือไม่ (โหลด บันทึก สร้างดอกไม้ หรือตรวจผลบันทึก) ใช้ปิดปุ่มกันกดซ้อน */
   get busy(): boolean { return this.loading || this.saving || this.creatingFlower || this.saveOutcome === 'checking'; }
+  /** มีรายการที่แก้แล้วยังไม่บันทึกหรือไม่ เทียบรายการที่เลือกกับค่าที่โหลดมา โดยไม่สนลำดับ */
   get dirty(): boolean {
     return [...this.selectedSeeds].sort().join('\n') !== [...this.originalSeeds].sort().join('\n');
   }
 
+  /** บัญชีปัจจุบันเป็น ADMIN หรือไม่ ใช้ตัดสินว่าจะเลือกสมาชิกได้หรือไม่ */
   get isAdmin(): boolean { return this.profile?.role === 'ADMIN'; }
 
   /** Flowers matching the search box and the "all / selected" filter. */
@@ -121,12 +135,19 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     return this.flowers.filter((flower) => (!q || this.normalize(flower.name).includes(q))
       && (this.filter === 'all' || this.selectedSeeds.includes(flower.flowerId)));
   }
+  /** ดอกไม้ที่แสดงตอนนี้ (ตัดตามจำนวนหน้า shown) */
   get visibleFlowers(): FlowerSummary[] { return this.filteredFlowers.slice(0, this.shown); }
+  /** จำนวนดอกไม้ที่ยังซ่อนอยู่ ใช้ปุ่ม 'แสดงเพิ่ม' */
   get hiddenFlowerCount(): number { return Math.max(0, this.filteredFlowers.length - this.shown); }
+  /** ดอกไม้นี้ถูกเลือกอยู่หรือไม่ */
   isSelected(flowerId: string): boolean { return this.selectedSeeds.includes(flowerId); }
+  /** trackBy ของการ์ดดอกไม้ ใช้ flowerId */
   trackFlower(_: number, flower: FlowerSummary): string { return flower.flowerId; }
+  /** เปลี่ยนคำค้น แล้วกลับไปหน้าแรกของรายการ */
   onSearch(value: string): void { this.searchTerm = value; this.shown = MemberSeedsPageComponent.PAGE; }
+  /** เปลี่ยนตัวกรอง ทั้งหมด/เลือกแล้ว แล้วกลับไปหน้าแรกของรายการ */
   setFilter(filter: 'all' | 'selected'): void { this.filter = filter; this.shown = MemberSeedsPageComponent.PAGE; }
+  /** แสดงดอกไม้เพิ่มอีกหนึ่งหน้า */
   showMore(): void { this.shown += MemberSeedsPageComponent.PAGE; }
 
   /** Card tap: add the flower, or take it out when it is already selected. Keeps the search so several flowers can be picked in a row. */
@@ -140,11 +161,13 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.savedMessage = ''; this.flowerMessage = ''; this.clearedSeeds = null;
   }
 
+  /** ปุ่ม 'เพิ่มชื่อดอกไม้ใหม่' แสดงเมื่อมีคำค้นและยังไม่มีดอกไม้ชื่อเดียวกัน */
   get canCreateFlower(): boolean {
     const q = this.normalize(this.searchTerm);
     return !!q && !this.flowers.some((flower) => this.normalize(flower.name) === q);
   }
 
+  /** โหลดสมาชิกกับดอกไม้ที่ active พร้อมกัน MEMBER เห็นเฉพาะสมาชิกที่ผูกกับบัญชี แล้วเปิดสวนของตัวเอง ส่วน ADMIN ต้องเลือกเอง */
   loadPage(): void {
     if (this.saveVerificationPending || this.authorizationPending || !this.profile || this.busy) return;
     this.loading = true; this.loaded = false; this.errorMessage = '';
@@ -164,6 +187,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     }));
   }
 
+  /** เปลี่ยนสมาชิก (ADMIN) ถ้ามีรายการที่แก้ค้างจะถามยืนยันก่อนทิ้ง แล้วโหลดสวนของสมาชิกใหม่ */
   onMemberChange(memberId: string): void {
     if (this.saveVerificationPending || this.authorizationPending || this.busy || !this.members.some((member) => member.memberId === memberId)) return;
     if (this.dirty && !window.confirm('มีรายการที่ยังไม่ได้บันทึก ต้องการเปลี่ยนสมาชิกและทิ้งรายการที่แก้ไว้หรือไม่?')) return;
@@ -173,6 +197,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.loadMember();
   }
 
+  /** โหลดสวนล่าสุดของสมาชิกที่เลือกใหม่ ถามยืนยันถ้ามีรายการค้าง ใช้ได้ในสถานะ conflict เพื่อเลือกใหม่จากข้อมูลล่าสุด */
   reloadMember(): void {
     if (this.authorizationPending || this.busy || (this.saveVerificationPending && this.saveOutcome !== 'conflict')) return;
     if (this.dirty && !window.confirm('โหลดข้อมูลล่าสุดและทิ้งรายการที่ยังไม่ได้บันทึกหรือไม่?')) return;
@@ -180,6 +205,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.loadMember();
   }
 
+  /** เพิ่มดอกไม้ลงรายการที่เลือก (ไม่เกิน 400 ชนิด) และล้างคำค้น */
   addSeed(flower: FlowerSummary): void {
     if (!this.canEdit || this.busy || this.selectedSeeds.length >= 400) return;
     if (!this.selectedSeeds.includes(flower.flowerId)) this.selectedSeeds = [...this.selectedSeeds, flower.flowerId];
@@ -189,6 +215,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.clearedSeeds = null;
   }
 
+  /** สร้างชื่อดอกไม้ใหม่ในระบบ (ยืนยันก่อน ชื่อยาว 1-100 ตัวอักษร) สำเร็จแล้วเพิ่มลงรายการที่เลือกให้เลย */
   createFlower(): void {
     if (!this.canEdit || this.busy || !this.canCreateFlower || this.selectedSeeds.length >= 400) return;
     const name = this.searchTerm.normalize('NFC').trim().replace(/\s+/gu, ' ');
@@ -207,13 +234,14 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
         // The list only shows active flowers, so a conflict means the name exists: either just added by someone else,
         // or switched off by an administrator (only an ADMIN can switch it back on).
         this.flowerMessage = failure.code === 'CONFLICT'
-          ? 'ชื่อดอกไม้นี้มีอยู่ในระบบแล้ว โหลดรายชื่อล่าสุดแล้วค้นหาอีกครั้ง หากยังไม่พบ แปลว่าผู้ดูแลปิดชื่อนี้ไว้ กรุณาแจ้งผู้ดูแลให้เปิดกลับ'
+          ? 'ชื่อดอกไม้นี้มีอยู่ในระบบแล้ว โหลดรายชื่อล่าสุดแล้วค้นหาอีกครั้ง หากยังไม่พบ แปลว่าผู้ดูแลปิดชื่อนี้ไว้'
           : failure.message;
         this.changeDetector.markForCheck();
       }
     }));
   }
 
+  /** โหลดรายชื่อดอกไม้ล่าสุด เผื่อมีคนเพิ่มชื่อใหม่ในระหว่างนั้น */
   refreshFlowers(): void {
     if (!this.canEdit || this.busy) return;
     this.creatingFlower = true;
@@ -223,23 +251,27 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     }));
   }
 
+  /** เอาดอกไม้ตามตำแหน่งออกจากรายการที่เลือก (ยังไม่บันทึกจนกว่าจะกดบันทึก) */
   removeSeed(index: number): void {
     if (!this.canEdit || this.busy) return;
     this.selectedSeeds = this.selectedSeeds.filter((_, itemIndex) => itemIndex !== index);
     this.savedMessage = ''; this.clearedSeeds = null;
   }
 
+  /** ล้างรายการทั้งหมดแต่เก็บสำเนาไว้ให้เลิกทำได้ครั้งเดียว */
   clearSeeds(): void {
     if (!this.canEdit || this.busy || !this.selectedSeeds.length) return;
     this.clearedSeeds = [...this.selectedSeeds];
     this.selectedSeeds = []; this.savedMessage = '';
   }
 
+  /** เลิกทำการล้างรายการ คืนรายการที่เก็บไว้ */
   undoClear(): void {
     if (!this.canEdit || this.busy || !this.clearedSeeds) return;
     this.selectedSeeds = [...this.clearedSeeds]; this.clearedSeeds = null; this.savedMessage = '';
   }
 
+  /** บันทึกรายการดอกไม้พร้อม expectedVersion: ถ้าเซิร์ฟเวอร์ตอบ CONFLICT แปลว่ามีคนแก้ก่อน ให้โหลดใหม่และเลือกใหม่ ถ้าผลไม่ชัด (ตอบไม่ถึง/5xx) จะตรวจย้อนหลังและไม่ส่งซ้ำ */
   save(): void {
     if (!this.canEdit || this.busy || this.conflict || !this.dirty) return;
     const attempt: SeedSaveAttempt = { memberId: this.currentMemberId, expectedVersion: this.seedVersion!, flowerIds: [...this.selectedSeeds] };
@@ -268,6 +300,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     }));
   }
 
+  /** อ่านข้อมูลล่าสุดมาเทียบกับสิ่งที่ตั้งใจบันทึก เพื่อตัดสินว่าบันทึกสำเร็จ (matched) ชนกัน (conflict) หรือยังยืนยันไม่ได้ */
   checkSaveResult(): void {
     if (!this.canCheckSave) return;
     const attempt = this.pendingSave!;
@@ -290,6 +323,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     }));
   }
 
+  /** ผู้ใช้ยืนยันว่าใช้ข้อมูลที่ตรวจพบ (matched) เป็นข้อมูลปัจจุบัน แล้วเลิกสถานะรอตรวจ */
   useVerifiedInventory(): void {
     if (!this.canCheckSave || this.saveOutcome !== 'matched' || !this.verifiedInventory) return;
     this.applyInventory(this.verifiedInventory);
@@ -297,10 +331,12 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.savedMessage = 'ตรวจข้อมูลล่าสุดแล้ว รายการตรงกับที่ส่ง ✓';
   }
 
+  /** ล้างสถานะการตรวจผลบันทึกทั้งหมดกลับเป็นปกติ */
   private clearSaveVerification(): void {
     this.pendingSave = null; this.verifiedInventory = null; this.saveOutcome = 'none';
   }
 
+  /** โหลด version และรายการดอกไม้ของสมาชิกที่เลือก (ยกเลิกคำขอเดิมก่อน และล้างแบบร่างเดิม) */
   private loadMember(): void {
     if (this.authorizationPending || !this.currentMemberId || !this.profile) return;
     this.seedRequest.unsubscribe(); this.loading = true; this.seedVersion = null; this.clearedSeeds = null;
@@ -311,9 +347,11 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** ตั้งรายการที่เลือกและค่า original จากข้อมูลเซิร์ฟเวอร์ พร้อมจำ seedVersion สำหรับตอนบันทึกครั้งต่อไป */
   private applyInventory(inventory: SeedInventory): void {
     this.seedVersion = inventory.seedVersion;
     this.selectedSeeds = [...inventory.flowerIds]; this.originalSeeds = [...inventory.flowerIds]; this.clearedSeeds = null;
   }
+  /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก */
   private normalize(value: string): string { return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
 }

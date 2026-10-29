@@ -4,6 +4,7 @@ export function isCredentialError(error: unknown): boolean {
   return code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password';
 }
 
+/** แปลง error ตอนเข้าสู่ระบบเป็นข้อความไทยที่ผู้ใช้อ่านเข้าใจ โดยไม่เปิดเผยว่าผิดที่ชื่อผู้ใช้หรือรหัสผ่าน */
 export function authErrorMessage(error: unknown): string {
   const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
   switch (code) {
@@ -15,7 +16,7 @@ export function authErrorMessage(error: unknown): string {
     // Client-side validation (see AuthService.login): the specific rule is shown, not a generic failure.
     case 'app/invalid-username': return 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, จุด, ขีดกลาง หรือขีดล่าง';
     case 'app/invalid-password': return 'รหัสผ่านต้องยาว 6–20 ตัวอักษร';
-    case 'auth/user-disabled': return 'บัญชีนี้ถูกระงับ กรุณาติดต่อผู้ดูแล';
+    case 'auth/user-disabled': return 'บัญชีนี้ถูกระงับ';
     case 'auth/too-many-requests': return 'ลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่';
     case 'auth/network-request-failed':
     case 'auth/timeout': return 'เชื่อมต่อระบบเข้าสู่ระบบไม่ได้ กรุณาตรวจสอบเครือข่ายแล้วลองใหม่';

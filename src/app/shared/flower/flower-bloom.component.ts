@@ -21,6 +21,7 @@ const BLOOM_COLORS = ['#A78A9E', '#9382A7', '#C6B9C8', '#8A789F', '#C4B68F', '#A
 })
 export class FlowerBloomComponent {
   @Input() seed = '';
+  /** สีของดอกไม้ ได้จาก hash ของ seed จึงเป็นสีเดิมทุกครั้งสำหรับดอกไม้ชนิดเดียวกัน */
   get color(): string {
     let hash = 0;
     for (const char of this.seed) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;

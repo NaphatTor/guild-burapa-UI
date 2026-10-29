@@ -53,8 +53,6 @@
       </button>
       <button type="button" class="secondary" (click)="logout()">ออกจากระบบ</button>
     </div>
-
-    <div class="helper">ต้องการความช่วยเหลือ? <button type="button" class="link" (click)="openContact()">ติดต่อผู้ดูแล</button></div>
   </section>
 
   <section class="login-art" aria-hidden="true">
@@ -69,17 +67,4 @@
       <p>“ทุกการดูแล… คือการเติบโตที่งดงาม”</p>
     </div>
   </section>
-
-  <app-modal [open]="contactOpen" heading="ติดต่อผู้ดูแล" (closed)="closeContact()">
-    <div class="contact-card">
-      <p>มีปัญหาเข้าสู่ระบบ หรือต้องการความช่วยเหลือ<br>ติดต่อผู้ดูแลกิลด์ได้ที่</p>
-      <a class="contact-number" href="tel:0910039370">091 003 9370</a>
-      <div class="contact-actions">
-        <a class="btn primary" href="tel:0910039370">โทรหาผู้ดูแล</a>
-        <button type="button" (click)="copyPhone()">คัดลอกเบอร์โทร</button>
-      </div>
-      <p class="success" role="status" aria-live="polite" *ngIf="copyMessage">{{ copyMessage }}</p>
-      <small>ปุ่มโทรจะเปิดแอปโทรศัพท์บนอุปกรณ์ของคุณ ระบบไม่เริ่มโทรให้เอง</small>
-    </div>
-  </app-modal>
 </main>

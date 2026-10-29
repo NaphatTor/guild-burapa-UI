@@ -4,6 +4,10 @@ import { filter, map, take } from 'rxjs';
 import { AuthService } from './auth.service';
 import { UserRole } from './auth.models';
 
+/**
+ * สร้าง guard ตามสิทธิ์: รอจน auth พร้อม แล้วอนุญาตเมื่อบัญชี active และ role อยู่ในรายการ
+ * ไม่งั้นพาไปหน้าเข้าสู่ระบบ (ยังไม่ล็อกอิน) หรือหน้าไม่มีสิทธิ์ นี่เป็นแค่ด่านฝั่งหน้าเว็บ เซิร์ฟเวอร์ตรวจสิทธิ์ซ้ำเสมอ
+ */
 function requireRoles(roles: UserRole[], returnUrl: string) {
   const router = inject(Router);
   return inject(AuthService).state$.pipe(
@@ -18,7 +22,10 @@ function requireRoles(roles: UserRole[], returnUrl: string) {
   );
 }
 
+/** อนุญาต MEMBER และ ADMIN */
 // Shared inventory is available to both roles. ADMIN also has MEMBER access.
 export const memberGuard: CanActivateFn = (_route, state) => requireRoles(['MEMBER', 'ADMIN'], state.url);
+/** ชื่อเรียกอีกชื่อของ memberGuard (alias) ใช้ guard ตัวเดียวกัน */
 export const authGuard = memberGuard;
+/** อนุญาตเฉพาะ ADMIN */
 export const adminGuard: CanActivateFn = (_route, state) => requireRoles(['ADMIN'], state.url);

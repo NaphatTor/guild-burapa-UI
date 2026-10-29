@@ -22,6 +22,7 @@ export const FIREBASE_AUTH = new InjectionToken<Auth>('FIREBASE_AUTH', {
   }
 });
 
+/** คืน Firebase app และตรวจว่า projectId/appId ตรงกับ environment ป้องกันเชื่อมผิดโปรเจกต์ */
 function injectFirebaseApp(): FirebaseApp {
   const app = inject(FIREBASE_APP);
   if (app.options.projectId !== environment.firebase.projectId || app.options.appId !== environment.firebase.appId) {

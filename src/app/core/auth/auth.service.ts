@@ -18,6 +18,7 @@ export class AuthService {
   private readonly refreshSubject = new Subject<void>();
   readonly state$ = this.stateSubject.asObservable();
 
+  /** เริ่มฟังสถานะ Firebase user แล้วโหลดโปรไฟล์จากเซิร์ฟเวอร์ทุกครั้งที่ผู้ใช้หรือ token เปลี่ยน (switchMap ยกเลิกคำขอเก่า) */
   constructor() {
     const subscription = this.client.user$.pipe(
       // A logout, account change or token change cancels the previous profile request.
@@ -34,6 +35,7 @@ export class AuthService {
     inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
   }
 
+  /** ตรวจรูปแบบชื่อผู้ใช้/รหัสผ่านฝั่งหน้าเว็บ แล้วส่งให้ Firebase Auth เท่านั้น (ไม่ส่ง credential ให้ API หรือเก็บไว้) */
   login(username: string, password: string): Promise<void> {
     const name = username.trim().toLowerCase();
     if (!/^[a-z0-9._-]{3,50}$/.test(name)) {
@@ -46,14 +48,17 @@ export class AuthService {
     return this.client.signIn(`${name}@${environment.internalEmailDomain}`, password);
   }
 
+  /** ออกจากระบบ Firebase */
   logout(): Promise<void> {
     return this.client.signOut();
   }
 
+  /** สั่งโหลดโปรไฟล์จากเซิร์ฟเวอร์ใหม่ ใช้ตอนเชื่อมต่อไม่ได้หรือหลังสิทธิ์ถูกแก้ */
   retryProfile(): void {
     this.refreshSubject.next();
   }
 
+  /** คืน Firebase ID token เมื่อสถานะเป็น authenticated และบัญชียังเป็นคนเดิมหลังได้ token ไม่งั้นโยน AUTHENTICATION_REQUIRED */
   async getIdToken(): Promise<string> {
     const state = await firstValueFrom(this.state$.pipe(
       filter((current) => current.status !== 'initializing' && current.status !== 'loadingProfile'), take(1)
@@ -70,6 +75,10 @@ export class AuthService {
     return token;
   }
 
+  /**
+   * ขอ token แล้วเรียก /auth/me เพื่อสร้าง AuthState: active = authenticated, ไม่ active หรือ 401/403 = accessDenied
+   * เครือข่ายล่ม/เซิร์ฟเวอร์ตื่นช้า = error พร้อม profileUnavailable เพื่อให้หน้าเก็บร่างไว้ได้
+   */
   private loadProfile(user: User): Observable<AuthState> {
     return defer(() => {
       if (environment.apiBaseUrl.includes('REPLACE_WITH_')) {
@@ -86,7 +95,7 @@ export class AuthService {
         const profile = readAuthProfile(value, user.uid);
         return profile.active
           ? { status: 'authenticated', uid: user.uid, profile, message: '' }
-          : { status: 'accessDenied', uid: user.uid, profile: null, message: 'บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแล' };
+          : { status: 'accessDenied', uid: user.uid, profile: null, message: 'บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน' };
       }),
       catchError((error: unknown) => {
         const denied = (error instanceof HttpErrorResponse || error instanceof ApiError) && (error.status === 401 || error.status === 403);
@@ -100,7 +109,7 @@ export class AuthService {
           profileUnavailable: !denied && unavailable,
           status: denied ? 'accessDenied' : 'error', uid: user.uid, profile: null,
           message: denied
-            ? 'ไม่สามารถยืนยันสิทธิ์บัญชีนี้ได้ กรุณาติดต่อผู้ดูแลหรือเข้าสู่ระบบอีกครั้ง'
+            ? 'ไม่สามารถยืนยันสิทธิ์บัญชีนี้ได้ กรุณาเข้าสู่ระบบอีกครั้ง'
             : 'เข้าสู่ Firebase แล้ว แต่ยังเชื่อมต่อระบบกลางไม่ได้ เซิร์ฟเวอร์อาจกำลังเริ่มทำงานหรือเครือข่ายขัดข้อง กรุณาลองเชื่อมต่อใหม่'
         });
       }),

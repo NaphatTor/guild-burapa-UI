@@ -21,6 +21,7 @@ export class GuildLeaguePageComponent {
     { key: 'overview', text: 'ภาพรวมคะแนน' }, { key: 'record', text: 'บันทึกคะแนน' }
   ];
 
+  /** เปลี่ยนแท็บที่แสดง (ทั้งสองแท็บยังคง mount อยู่ เพื่อไม่ให้ฟอร์มที่กรอกค้างหาย) */
   select(tab: LeagueTab): void { this.tab = tab; }
 
   /** Arrow keys, Home and End move between the two tabs (WAI-ARIA tabs pattern). */

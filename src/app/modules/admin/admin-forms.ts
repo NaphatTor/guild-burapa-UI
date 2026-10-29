@@ -3,41 +3,50 @@ import type { UserRole } from '../../core/auth/auth.models';
 
 export type ActiveChoice = '' | 'true' | 'false';
 export class AdminFormError extends Error {}
+/** โยน AdminFormError พร้อมข้อความไทยเมื่อเงื่อนไขไม่ผ่าน ใช้ตรวจฟอร์มทุกตัว */
 function requireValue(valid: boolean, message: string): void { if (!valid) throw new AdminFormError(message); }
+/** ตรวจว่าเป็น MEMBER หรือ ADMIN */
 function role(value: string): UserRole {
   requireValue(value === 'MEMBER' || value === 'ADMIN', 'กรุณาเลือกสิทธิ์ MEMBER หรือ ADMIN');
   return value as UserRole;
 }
+/** ตรวจ memberId (ตัวอักษรที่อนุญาตและไม่ใช่ . หรือ ..) แล้วคืนค่าที่ตัดช่องว่างแล้ว */
 export function memberId(value: string): string {
   const id = value.trim();
   requireValue(/^[A-Za-z0-9._-]{1,1500}$/.test(id) && id !== '.' && id !== '..', 'memberId ไม่ถูกต้อง');
   return id;
 }
+/** ตรวจ UID บัญชี (ไม่ว่าง ไม่เกิน 128 ไม่มี / หรืออักขระควบคุม) */
 export function accountUid(value: string): string {
   const id = value.trim();
   requireValue(id.length > 0 && id.length <= 128 && !id.includes('/') && id !== '.' && id !== '..'
     && !/[\u0000-\u001f\u007f-\u009f]/u.test(id), 'กรุณาระบุ UID บัญชีให้ถูกต้อง');
   return id;
 }
+/** ตรวจความยาวรหัสผ่าน 6 ถึง 20 ตัวอักษร */
 function password(value: string): string {
   requireValue(value.length >= 6 && value.length <= 20, 'รหัสผ่านต้องยาว 6–20 ตัวอักษร');
   return value;
 }
+/** ตรวจชื่อในเกม 1 ถึง 100 ตัวอักษร */
 function name(value: string): string {
   const clean = value.trim();
   requireValue(clean.length > 0 && clean.length <= 100, 'ชื่อในเกมต้องยาว 1–100 ตัวอักษร');
   return clean;
 }
+/** ตรวจชื่อเล่น (ไม่เกิน 100) ค่าว่างกลายเป็น null */
 function nickname(value: string): string | null {
   const clean = value.trim();
   requireValue(clean.length <= 100, 'ชื่อเล่นต้องยาวไม่เกิน 100 ตัวอักษร');
   return clean || null;
 }
+/** แปลงตัวเลือก 'true'/'false' เป็น boolean */
 function active(value: ActiveChoice): boolean {
   requireValue(value === 'true' || value === 'false', 'สถานะ active ไม่ถูกต้อง');
   return value === 'true';
 }
 
+/** ตรวจฟอร์มสร้างบัญชีและสร้าง payload: ชื่อผู้ใช้ตัวพิมพ์เล็ก, MEMBER ต้องมี memberId, ADMIN ผูก memberId หรือไม่ก็ได้ */
 export function createAccountPayload(form: { username: string; password: string; role: string; memberId: string }): CreateAccountRequest {
   const username = form.username.trim().toLowerCase();
   requireValue(/^[a-z0-9._-]{3,50}$/.test(username), 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว ใช้เฉพาะ A–Z, 0–9, จุด, ขีดกลาง หรือขีดล่าง');
@@ -49,6 +58,7 @@ export function createAccountPayload(form: { username: string; password: string;
     : { ...common, role: 'ADMIN', memberId: mapping };
 }
 
+/** สร้าง payload แก้บัญชีเฉพาะฟิลด์ที่เลือก (keep/set/clear memberId) ต้องแก้อย่างน้อยหนึ่งอย่าง ส่วนความถูกต้องของผลลัพธ์เซิร์ฟเวอร์ตรวจอีกชั้น */
 export function patchAccountPayload(form: { role: string; mapping: string; memberId: string; active: ActiveChoice }): PatchAccountRequest {
   const patch: { role?: UserRole; memberId?: string | null; active?: boolean } = {};
   if (form.role) patch.role = role(form.role);
@@ -62,15 +72,18 @@ export function patchAccountPayload(form: { role: string; mapping: string; membe
   return patch as PatchAccountRequest;
 }
 
+/** ตรวจรหัสผ่านใหม่และการยืนยันว่าตรงกัน */
 export function resetPasswordPayload(form: { password: string; confirmation: string }): ResetPasswordRequest {
   const temporaryPassword = password(form.password);
   requireValue(form.password === form.confirmation, 'รหัสผ่านยืนยันไม่ตรงกัน');
   return { temporaryPassword };
 }
+/** ตรวจฟอร์มสร้างสมาชิก */
 export function createMemberPayload(form: { gameName: string; nickname: string; active: boolean }): CreateMemberRequest {
   requireValue(typeof form.active === 'boolean', 'สถานะ active ไม่ถูกต้อง');
   return { gameName: name(form.gameName), nickname: nickname(form.nickname), active: form.active };
 }
+/** สร้าง payload แก้สมาชิกเฉพาะฟิลด์ที่เลือก ต้องแก้อย่างน้อยหนึ่งอย่าง */
 export function patchMemberPayload(form: { gameName: string; changeNickname: boolean; nickname: string; active: ActiveChoice }): PatchMemberRequest {
   const patch: { gameName?: string; nickname?: string | null; active?: boolean } = {};
   if (form.gameName) patch.gameName = name(form.gameName);

@@ -26,12 +26,16 @@ export class ScoreBarsComponent {
   @Input() threshold = 0;
   @Input() mini = false;
 
+  /** ความสูงกราฟ (px) ของโหมดเล็กและโหมดเต็ม */
   private get chartHeight(): number { return this.mini ? 28 : 104; }
+  /** ค่าสูงสุดสำหรับสเกลกราฟ รวมเกณฑ์ผ่านด้วย เพื่อให้เส้นเกณฑ์อยู่ในกราฟเสมอ */
   private get max(): number {
     return Math.max(1, this.threshold, ...this.cells.map((cell) => cell.score ?? 0));
   }
+  /** ตำแหน่งเส้นเกณฑ์ผ่านจากขอบล่าง (px) */
   get thresholdBottom(): number { return Math.round((this.threshold / this.max) * this.chartHeight); }
 
+  /** แปลงแต่ละรอบเป็นแท่ง: ความสูงตามคะแนน, รอบรอบันทึกเต็มความสูง, ไม่มีคะแนนหรือไม่อยู่ในกิลด์เป็นแท่งเตี้ย */
   get bars(): Bar[] {
     return this.cells.map((cell) => {
       const numeric = cell.score !== null;
@@ -43,10 +47,12 @@ export class ScoreBarsComponent {
     });
   }
 
+  /** ข้อความสรุปทุกรอบสำหรับ screen reader (aria-label ของกราฟ) */
   get summary(): string {
     if (!this.cells.length) return 'ยังไม่มีรอบแข่ง';
     return this.cells.map((cell) => `รอบ ${cell.roundNo} ${cell.score !== null ? formatNumber(cell.score) : ''} ${STATE_LABEL[cell.state]}`.replace(/\s+/g, ' ')).join(', ');
   }
 
+  /** trackBy ตามเลขรอบ ไม่ต้องสร้าง DOM ของแท่งใหม่ทั้งหมดเมื่ออัปเดต */
   trackRound(_: number, bar: Bar): number { return bar.key; }
 }

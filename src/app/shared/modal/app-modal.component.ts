@@ -34,6 +34,7 @@ export class AppModalComponent implements OnChanges, OnDestroy {
   visible = false;
   private opener: HTMLElement | null = null;
 
+  /** ซิงก์สถานะ open กับ <dialog>: เปิดแบบ modal และจำปุ่มที่เปิดไว้ ปิดแล้วคืน focus */
   ngOnChanges(): void {
     const dialog = this.dialog.nativeElement;
     if (this.open && !dialog.hasAttribute('open')) {
@@ -45,14 +46,17 @@ export class AppModalComponent implements OnChanges, OnDestroy {
     }
   }
 
+  /** ปิด dialog ที่ยังเปิดอยู่ตอนคอมโพเนนต์ถูกทำลาย */
   ngOnDestroy(): void { if (this.dialog.nativeElement.hasAttribute('open')) this.shut(); }
 
+  /** ผู้ใช้ขอปิด (Esc, ปุ่ม × หรือคลิกฉาก): แจ้งผ่าน closed ให้ parent ตัดสินใจ ไม่ปิดเอง */
   requestClose(event?: Event): void {
     // Escape fires "cancel": let the parent decide, so the native dialog never closes behind its back.
     event?.preventDefault();
     this.closed.emit();
   }
 
+  /** คลิกนอกกล่องหน้าต่าง (บน backdrop) ถือเป็นขอปิด */
   onBackdropClick(event: MouseEvent): void {
     const dialog = this.dialog.nativeElement;
     if (event.target !== dialog) return;
@@ -60,6 +64,7 @@ export class AppModalComponent implements OnChanges, OnDestroy {
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) this.closed.emit();
   }
 
+  /** ปิด dialog จริง ซ่อนเนื้อหา และคืน focus ไปที่ปุ่มที่เปิดไว้ */
   private shut(): void {
     const dialog = this.dialog.nativeElement;
     if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open');

@@ -11,10 +11,12 @@ export class FirebaseAuthClient {
     onIdTokenChanged(this.auth, (user) => subscriber.next(user), (error) => subscriber.error(error))
   ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
 
+  /** ล็อกอินด้วยอีเมลภายในกับรหัสผ่านผ่าน Firebase Auth */
   async signIn(email: string, password: string): Promise<void> {
     await signInWithEmailAndPassword(this.auth, email, password);
   }
 
+  /** ออกจากระบบ Firebase */
   signOut(): Promise<void> {
     return signOut(this.auth);
   }

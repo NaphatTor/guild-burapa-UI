@@ -7,6 +7,10 @@ import { ApiError } from './api-error';
 export class ApiTokenService {
   private readonly client = inject(FirebaseAuthClient);
 
+  /**
+   * ขอ Firebase ID token ของผู้ใช้ปัจจุบัน และยืนยันว่ายังเป็นบัญชีเดิมหลังได้ token
+   * แปลง error ของ Firebase เป็น ApiError (timeout, เครือข่าย, ต้องเข้าสู่ระบบใหม่)
+   */
   // Independent of AuthService's server-profile state: /auth/me needs a token to bootstrap that state.
   async getToken(): Promise<string> {
     try {

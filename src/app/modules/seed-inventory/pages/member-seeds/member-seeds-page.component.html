@@ -20,7 +20,7 @@
   <button class="outline accept-verified" type="button" *ngIf="saveOutcome === 'matched'" [disabled]="!canCheckSave" (click)="useVerifiedInventory()">ใช้ข้อมูลที่ตรวจพบ</button>
   <button class="outline" type="button" *ngIf="saveOutcome === 'conflict'" [disabled]="!canCheckSave" (click)="reloadMember()">โหลดข้อมูลล่าสุดและเลือกใหม่</button>
 </div>
-<div class="empty" *ngIf="loaded && !loading && !members.length">ไม่พบสมาชิกที่เปิดใช้งานและผูกกับบัญชีนี้ กรุณาติดต่อผู้ดูแล</div>
+<div class="empty" *ngIf="loaded && !loading && !members.length">ไม่พบสมาชิกที่เปิดใช้งานและผูกกับบัญชีนี้</div>
 <section class="card garden rise" style="--i: 1" *ngIf="loaded && members.length" [attr.aria-busy]="busy">
   <div class="garden-head">
     <h2>{{ currentMemberId ? 'สวนของ ' + currentMemberName : 'เลือกสวนของสมาชิก' }}</h2>

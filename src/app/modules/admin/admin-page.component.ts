@@ -11,14 +11,20 @@ import { ActiveChoice, AdminFormError, accountUid, memberId, createAccountPayloa
 
 type Action = 'createAccount' | 'patchAccount' | 'resetPassword' | 'createMember' | 'patchMember';
 interface ActionState { loading: boolean; error: string; success: string; }
+/** สถานะ loading/error/success เริ่มต้นของทุกการกระทำในหน้า */
 const blankStates = (): Record<Action, ActionState> => Object.fromEntries(
   ['createAccount', 'patchAccount', 'resetPassword', 'createMember', 'patchMember']
     .map((key) => [key, { loading: false, error: '', success: '' }])
 ) as Record<Action, ActionState>;
+/** ฟอร์มสร้างบัญชีว่าง (ค่าเริ่มต้น MEMBER) */
 const accountForm = () => ({ username: '', password: '', role: 'MEMBER', memberId: '' });
+/** ฟอร์มแก้บัญชีว่าง (ไม่แก้ memberId) */
 const accountPatch = () => ({ uid: '', role: '', mapping: 'keep', memberId: '', active: '' as ActiveChoice });
+/** ฟอร์มตั้งรหัสผ่านใหม่ว่าง */
 const resetForm = () => ({ uid: '', password: '', confirmation: '' });
+/** ฟอร์มสร้างสมาชิกว่าง (active เป็นค่าเริ่มต้น) */
 const memberForm = () => ({ gameName: '', nickname: '', active: true });
+/** ฟอร์มแก้สมาชิกว่าง */
 const memberPatch = () => ({ memberId: '', gameName: '', changeNickname: false, nickname: '', active: '' as ActiveChoice });
 
 @Component({
@@ -43,15 +49,18 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   authorized = false;
   denied = false;
   authorizationPending = false;
+  /** ขอยืนยันสิทธิ์ใหม่หลังเชื่อมต่อไม่ได้ */
   retryAuthorization(): void { this.auth.retryProfile(); }
   private uid: string | null = null;
   private authSubscription = new Subscription();
   private requests = new Subscription();
   private memberRequest = new Subscription();
 
+  /** รับ service ที่ใช้เรียก API ผู้ดูแลและตรวจสิทธิ์ ไม่มี logic เพิ่ม */
   constructor(private readonly adminApi: AdminApiService, private readonly memberApi: MemberApiService,
     private readonly auth: AuthService, private readonly changeDetector: ChangeDetectorRef) {}
 
+  /** ฟังสถานะ auth: โหลดข้อมูลและเปิดฟอร์มเฉพาะ ADMIN ที่ active เมื่อบัญชีเปลี่ยนจะล้างฟอร์ม คำขอค้าง และรหัสผ่านทั้งหมด */
   ngOnInit(): void {
     this.authSubscription = this.auth.state$.subscribe((state) => {
       if (this.uid && state.uid === this.uid && (state.status === 'loadingProfile'
@@ -74,13 +83,17 @@ export class AdminPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** ยกเลิก subscription ทั้งหมดและล้างรหัสผ่านที่ค้างในฟอร์ม */
   ngOnDestroy(): void {
     this.authSubscription.unsubscribe(); this.requests.unsubscribe(); this.memberRequest.unsubscribe();
     this.clearPasswords();
   }
+  /** true เมื่อมีการกระทำใดกำลังทำงาน ใช้กันกดซ้ำ */
   get busy(): boolean { return Object.values(this.states).some((state) => state.loading); }
+  /** true เมื่อเป็น ADMIN ที่ยืนยันแล้ว ไม่ถูกปฏิเสธ และไม่อยู่ระหว่างยืนยันสิทธิ์ใหม่ */
   get canManage(): boolean { return this.authorized && !this.denied && !this.authorizationPending; }
 
+  /** โหลดรายชื่อสมาชิก ถ้าเซิร์ฟเวอร์ตอบ 403 จะปิดหน้าจัดการทันที */
   loadMembers(): void {
     if (!this.canManage || this.busy) return;
     this.memberRequest.unsubscribe(); this.membersLoading = true; this.membersError = '';
@@ -95,6 +108,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** สร้างบัญชีใหม่ แล้วจำผลไว้ในรายการและล้างฟอร์ม */
   createAccount(): void {
     this.perform('createAccount', () => this.adminApi.createAccount(createAccountPayload(this.createAccountForm)), (account) => {
       this.rememberAccount(account);
@@ -102,6 +116,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
       this.states.createAccount.success = `สร้างบัญชี ${account.username} สำเร็จ — UID: ${account.uid}`;
     });
   }
+  /** แก้บัญชีตาม UID ถ้าแก้บัญชีของตัวเองและสิทธิ์หลุดจะปฏิเสธทันที ไม่งั้นโหลดโปรไฟล์ใหม่ */
   patchAccount(): void {
     const uid = this.patchAccountForm.uid.trim();
     this.perform('patchAccount', () => this.adminApi.patchAccount(accountUid(uid), patchAccountPayload(this.patchAccountForm)), (account) => {
@@ -113,18 +128,21 @@ export class AdminPageComponent implements OnInit, OnDestroy {
       }
     });
   }
+  /** ตั้งรหัสผ่านชั่วคราวใหม่ให้บัญชี */
   resetPassword(): void {
     this.perform('resetPassword', () => this.adminApi.resetPassword(accountUid(this.resetPasswordForm.uid),
       resetPasswordPayload(this.resetPasswordForm)), () => {
       this.states.resetPassword.success = 'ตั้งรหัสผ่านใหม่สำเร็จ กรุณาแจ้งผู้ใช้ผ่านช่องทางที่ปลอดภัย';
     });
   }
+  /** สร้างสมาชิกใหม่ แล้วจำผลไว้ในรายการและล้างฟอร์ม */
   createMember(): void {
     this.perform('createMember', () => this.adminApi.createMember(createMemberPayload(this.createMemberForm)), (member) => {
       this.rememberMember(member); this.createMemberForm = memberForm();
       this.states.createMember.success = `สร้างสมาชิก ${member.gameName} สำเร็จ — memberId: ${member.memberId}`;
     });
   }
+  /** แก้ข้อมูลสมาชิกตาม memberId */
   patchMember(): void {
     this.perform('patchMember', () => this.adminApi.patchMember(memberId(this.patchMemberForm.memberId),
       patchMemberPayload(this.patchMemberForm)), (member) => {
@@ -132,16 +150,22 @@ export class AdminPageComponent implements OnInit, OnDestroy {
       this.states.patchMember.success = `แก้ไขสมาชิก ${member.gameName} สำเร็จ`;
     });
   }
+  /** เติม UID ของบัญชีที่เลือกลงฟอร์มแก้ไขและฟอร์มรีเซ็ตรหัสผ่าน */
   useAccount(account: AccountSummary): void {
     if (!this.canManage || this.busy) return;
     this.patchAccountForm = { ...accountPatch(), uid: account.uid };
     this.resetPasswordForm = { ...resetForm(), uid: account.uid };
   }
+  /** เติม memberId ที่เลือกลงฟอร์มแก้สมาชิก */
   useMember(id: string): void {
     if (!this.canManage || this.busy) return;
     this.patchMemberForm = { ...memberPatch(), memberId: id };
   }
 
+  /**
+   * ตัวกลางรันทุกการกระทำของ ADMIN: กันกดซ้ำ ตรวจฟอร์ม เรียก API จัดการ loading/error/success
+   * ถ้าเจอ 403 ปฏิเสธทันที และล้างรหัสผ่านออกจากฟอร์มเสมอแม้ล้มเหลว
+   */
   private perform<T>(action: Action, request: () => Observable<T>, onSuccess: (result: T) => void): void {
     if (!this.canManage || this.busy) return;
     const state: ActionState = { loading: false, error: '', success: '' };
@@ -166,18 +190,22 @@ export class AdminPageComponent implements OnInit, OnDestroy {
       if (action === 'resetPassword') { this.resetPasswordForm.password = ''; this.resetPasswordForm.confirmation = ''; }
     }
   }
+  /** เพิ่มหรือแทนที่บัญชีในรายการที่จำไว้ (ไม่มี endpoint อ่านบัญชี จึงจำจากผลตอบกลับ) */
   private rememberAccount(account: AccountSummary): void {
     this.accounts = [...this.accounts.filter((item) => item.uid !== account.uid), account];
   }
+  /** อัปเดตรายการสมาชิกจากผลเขียน และยกเลิกการโหลดที่เริ่มก่อนหน้า กันข้อมูลเก่าทับ */
   private rememberMember(member: MemberSummary): void {
     // A read started before this write must not replace its successful response.
     this.memberRequest.unsubscribe(); this.membersLoading = false;
     this.members = [...this.members.filter((item) => item.memberId !== member.memberId), member];
   }
+  /** ปิดหน้าจัดการ: ล้างข้อมูลสมาชิก บัญชี และรหัสผ่าน เมื่อสิทธิ์ถูกปฏิเสธ */
   private deny(): void {
     this.denied = true; this.memberRequest.unsubscribe(); this.membersLoading = false;
     this.members = []; this.accounts = []; this.clearPasswords();
   }
+  /** ล้างรหัสผ่านทั้งหมดที่ค้างในฟอร์ม */
   private clearPasswords(): void {
     this.createAccountForm.password = ''; this.resetPasswordForm.password = ''; this.resetPasswordForm.confirmation = '';
   }

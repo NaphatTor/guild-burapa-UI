@@ -20,6 +20,7 @@ export interface AuthState {
   profileUnavailable?: boolean;
 }
 
+/** ตรวจรูปแบบโปรไฟล์จาก /auth/me อย่างเข้มงวด (uid ตรงกัน, ชื่อผู้ใช้, role, MEMBER ต้องมี memberId) ผิดรูปแบบโยน error */
 export function readAuthProfile(value: unknown, uid: string): AuthProfile {
   if (!value || typeof value !== 'object') throw new Error('Invalid auth profile');
   const data = value as Record<string, unknown>;

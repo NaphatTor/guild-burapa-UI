@@ -12,23 +12,28 @@ export class SeedInventoryService {
   private members: GuildMember[] = this.readMembers();
   private flowers: string[] = this.readFlowers();
 
+  /** สำเนาสมาชิกทั้งหมด (คัดลอก seeds เพื่อไม่ให้ผู้เรียกแก้ state ภายในโดยตรง) */
   getMembers(): GuildMember[] {
     return this.members.map((member) => ({ ...member, seeds: [...member.seeds] }));
   }
 
+  /** สำเนาสมาชิกที่ยัง active เท่านั้น */
   getActiveMembers(): GuildMember[] {
     return this.getMembers().filter((member) => member.active);
   }
 
+  /** สำเนาสมาชิกตาม id หรือ undefined ถ้าไม่พบ */
   getMember(memberId: string): GuildMember | undefined {
     const member = this.members.find((item) => item.id === memberId);
     return member ? { ...member, seeds: [...member.seeds] } : undefined;
   }
 
+  /** รายชื่อดอกไม้ทั้งหมด (สำเนา) */
   getFlowers(): string[] {
     return [...this.flowers];
   }
 
+  /** บันทึกเมล็ดของสมาชิกลง localStorage โดยตัดชื่อซ้ำ ไม่ทำอะไรถ้าไม่พบสมาชิก */
   saveMemberSeeds(memberId: string, seeds: string[]): void {
     const member = this.members.find((item) => item.id === memberId);
     if (!member) return;
@@ -36,6 +41,7 @@ export class SeedInventoryService {
     localStorage.setItem(this.memberKey, JSON.stringify(this.members));
   }
 
+  /** เพิ่มชื่อดอกไม้ใหม่ ถ้ามีชื่อเดียวกันอยู่แล้ว (ไม่สนช่องว่างและตัวพิมพ์) คืนชื่อเดิมและ created = false เก็บเฉพาะชื่อที่ไม่อยู่ในรายการเริ่มต้นลง localStorage */
   createFlower(name: string): { name: string; created: boolean } {
     const clean = this.cleanName(name);
     const existing = this.flowers.find((flower) => this.normalize(flower) === this.normalize(clean));
@@ -47,6 +53,7 @@ export class SeedInventoryService {
     return { name: clean, created: true };
   }
 
+  /** สร้าง inventory ต่อดอกไม้ พร้อมเจ้าของที่เป็นสมาชิก active */
   buildInventory(): FlowerInventoryRow[] {
     const active = this.members.filter((member) => member.active);
     return this.flowers.map((flowerName) => ({
@@ -55,14 +62,17 @@ export class SeedInventoryService {
     }));
   }
 
+  /** ทำชื่อให้เทียบกันได้ (ตัดช่องว่าง, ตัวพิมพ์เล็กแบบไทย) */
   normalize(value: string): string {
     return this.cleanName(value).toLocaleLowerCase('th');
   }
 
+  /** ตัดช่องว่างหัวท้ายและยุบช่องว่างซ้ำ */
   private cleanName(value: string): string {
     return String(value ?? '').trim().replace(/\s+/g, ' ');
   }
 
+  /** อ่านสมาชิกจาก localStorage ที่ผ่านการตรวจรูปแบบ แล้วจับคู่กับรายชื่อปัจจุบัน (id และชื่อต้องตรง เพราะข้อมูลเก่าเคยใช้ id ซ้ำ) ใช้ seeds ที่บันทึกไว้ถ้ามี */
   private readMembers(): GuildMember[] {
     let savedMembers: GuildMember[] = [];
     try {
@@ -84,6 +94,7 @@ export class SeedInventoryService {
     });
   }
 
+  /** รวมดอกไม้เริ่มต้นกับดอกไม้เพิ่มเติมใน localStorage โดยไม่ให้ชื่อซ้ำ */
   private readFlowers(): string[] {
     let extras: string[] = [];
     try {

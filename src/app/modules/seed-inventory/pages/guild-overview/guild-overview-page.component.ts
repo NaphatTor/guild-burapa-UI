@@ -30,10 +30,12 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   private readonly subscriptions = new Subscription();
   private request = new Subscription();
 
+  /** รับ API ของ inventory/สมาชิก/ดอกไม้ AuthService และ ChangeDetectorRef */
   constructor(private readonly inventoryApi: InventoryApiService,
     private readonly memberApi: MemberApiService, private readonly flowerApi: FlowerApiService,
     private readonly auth: AuthService, private readonly changeDetector: ChangeDetectorRef) {}
 
+  /** ผูก stream ค้นหา (debounce 250ms) และติดตามสถานะล็อกอิน: เปลี่ยนบัญชีจริงเท่านั้นจึงล้างข้อมูลและโหลดใหม่ การ refresh token ของบัญชีเดิมไม่ทำให้หน้ากระพริบ */
   ngOnInit(): void {
     this.subscriptions.add(this.queryChanges.pipe(debounceTime(250), distinctUntilChanged()).subscribe((query) => {
       this.appliedQuery = this.normalize(query);
@@ -53,17 +55,21 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
     }));
   }
 
+  /** ยกเลิก request และ subscription ทั้งหมดเมื่อออกจากหน้า */
   ngOnDestroy(): void {
     this.request.unsubscribe(); this.subscriptions.unsubscribe(); this.queryChanges.complete();
   }
 
+  /** จำนวนดอกไม้ที่มีเจ้าของอย่างน้อยหนึ่งคน */
   get ownedCount(): number { return this.inventory.filter((row) => row.owners.length > 0).length; }
 
+  /** รายการดอกไม้ตามคำค้นที่ผ่าน debounce แล้ว (ยังไม่แสดงอะไรจนกว่าโหลดครบ) */
   get rows(): InventoryRow[] {
     if (!this.loaded) return [];
     return this.inventory.filter((row) => (this.flowerNames.get(row.flowerId) ?? this.normalize(row.name)).includes(this.appliedQuery));
   }
 
+  /** ชื่อเจ้าของคนที่ ownerIndex ของดอกไม้นั้น: ชื่อในเกม และชื่อเล่นในวงเล็บถ้ามี */
   ownerName(ownerIndex: number, row: InventoryRow): string {
     const owner = row.owners[ownerIndex];
     return owner.nickname ? `${owner.gameName} (${owner.nickname})` : owner.gameName;
@@ -72,9 +78,12 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   popularity(row: InventoryRow): number {
     return this.activeCount ? Math.min(100, Math.round((row.owners.length / this.activeCount) * 100)) : 0;
   }
+  /** เปิด/พับรายชื่อเจ้าของของดอกไม้ (เปิดได้ทีละดอก) */
   toggle(flowerId: string): void { this.expandedFlower = this.expandedFlower === flowerId ? '' : flowerId; }
+  /** รับคำค้นจากช่องค้นหา แล้วส่งเข้า stream เพื่อ debounce */
   onQueryChange(query: string): void { this.query = query; this.queryChanges.next(query); }
 
+  /** โหลด inventory สมาชิก และดอกไม้พร้อมกัน บันทึกผลเมื่อได้ครบทุกอย่างเท่านั้น เพื่อไม่ให้การอ่านที่พลาดดูเหมือน 'ไม่มีเจ้าของ' */
   refresh(): void {
     if (!this.uid) return;
     this.request.unsubscribe();
@@ -99,9 +108,11 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** ล้างข้อมูลที่โหลดไว้ทั้งหมดกลับสถานะเริ่มต้น */
   private resetData(): void {
     this.inventory = []; this.flowerNames.clear(); this.activeCount = 0; this.masterCount = 0;
     this.loading = false; this.loaded = false; this.errorMessage = ''; this.expandedFlower = '';
   }
+  /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก */
   private normalize(value: string): string { return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
 }

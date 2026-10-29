@@ -18,6 +18,7 @@ export const STATE_LABEL: Record<CellState, string> = {
   pass: 'ผ่าน', fail: 'ไม่ผ่าน', noScore: 'ไม่มีคะแนน', absent: 'ไม่อยู่ในกิลด์', pending: 'รอบันทึก'
 };
 
+/** สร้างช่องคะแนนของสมาชิกหนึ่งคนในหนึ่งรอบ: ไม่มีรายการ = pending, NO_SCORE/ABSENT แยกกัน, 0 เป็นตัวเลขและต่ำกว่าเกณฑ์ = fail */
 export function cellFor(round: CompetitionRound, score: RoundScore | undefined, threshold: number): ScoreCell {
   const base = { roundNo: round.roundNo, date: round.date };
   if (!score) return { ...base, state: 'pending', score: null };
@@ -33,6 +34,7 @@ export function cellsFor(rounds: CompetitionRound[], scores: RoundScore[], thres
   return [...rounds].sort((a, b) => a.roundNo - b.roundNo).map((round) => cellFor(round, byRound.get(round.roundNo), threshold));
 }
 
+/** เอา count รอบล่าสุดจากท้ายรายการ (รายการเรียงเก่าไปใหม่) */
 export function lastCells(cells: ScoreCell[], count: number): ScoreCell[] {
   return cells.slice(Math.max(0, cells.length - count));
 }
@@ -68,12 +70,14 @@ export function thaiDate(iso: string, withYear = true): string {
   return withYear ? `${day} ${month} ${String(Number(match[1]) + 543).slice(-2)}` : `${day} ${month}`;
 }
 
+/** จัดรูปตัวเลขแบบมีจุลภาค ค่า null/undefined แสดงเป็น - */
 export function formatNumber(value: number | null | undefined): string {
   return value === null || value === undefined ? '-' : value.toLocaleString('en-US');
 }
 
 /** Today in the user's local calendar as yyyy-MM-dd (not UTC, so an evening entry in Bangkok keeps its date). */
 export function todayIso(now = new Date()): string {
+  /** เติม 0 ข้างหน้าให้เป็นสองหลัก */
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }

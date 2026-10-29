@@ -52,10 +52,13 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   /** Emits every complete overview so the score-recording tab always works from the same data. */
   @Output() readonly overviewChange = new EventEmitter<PerformanceOverview>();
 
+  /** รับ API กับ ChangeDetectorRef สำหรับสั่งวาดหน้าใหม่หลังโหลดข้อมูลแบบ async */
   constructor(private readonly api: PerformanceApiService, private readonly changeDetector: ChangeDetectorRef) {}
 
+  /** โหลดภาพรวมคะแนนครั้งแรกเมื่อเปิดแท็บ */
   ngOnInit(): void { this.load(); }
 
+  /** ยกเลิก request ที่ค้างอยู่ทั้งหมด กันผลตอบกลับมาเขียนทับหลังออกจากหน้า */
   ngOnDestroy(): void { this.request.unsubscribe(); this.detailRequest.unsubscribe(); }
 
   /** Rounds shown as columns, oldest first. */
@@ -78,6 +81,7 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
     return !latest || newest.roundNo > latest.roundNo ? newest : null;
   }
 
+  /** แปลงสมาชิกทุกคนเป็นแถวตาราง (ชื่อ, คะแนนแต่ละรอบใน window, คะแนนรอบล่าสุด) ยังไม่กรองหรือเรียง */
   get allRows(): RosterRow[] {
     if (!this.overview) return [];
     const { passThreshold: threshold } = this.overview;
@@ -94,6 +98,7 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** แถวที่แสดงจริง: กรองด้วยคำค้นกับสถานะรอบล่าสุด แล้วเรียงตามที่เลือก (คะแนนว่างอยู่ท้ายสุด) */
   get rows(): RosterRow[] {
     const term = this.normalize(this.query);
     const rows = this.allRows.filter((row) => {
@@ -104,6 +109,7 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
       if (this.filter === 'pending') return state === 'pending';
       return true;
     });
+    /** เทียบชื่อสองแถวตามลำดับตัวอักษรไทย ใช้เรียงและตัดสินเมื่อค่าที่เรียงเท่ากัน */
     const byName = (a: RosterRow, b: RosterRow) => a.name.localeCompare(b.name, 'th');
     if (this.sort === 'name') return rows.sort(byName);
     if (this.sort === 'donation')
@@ -111,10 +117,13 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
     return rows.sort((a, b) => (b.latest?.score ?? -1) - (a.latest?.score ?? -1) || byName(a, b));
   }
 
+  /** นับจำนวนสมาชิกที่สถานะรอบล่าสุดตรงกับ state ที่ระบุ ใช้โชว์ตัวเลขสรุป */
   count(state: 'fail' | 'noScore' | 'pending'): number { return this.allRows.filter((row) => row.latest?.state === state).length; }
 
+  /** แถวของสมาชิกที่เปิดรายละเอียดอยู่ หรือ null ถ้ายังไม่ได้เลือก */
   get selected(): RosterRow | null { return this.allRows.find((row) => row.member.memberId === this.selectedId) ?? null; }
 
+  /** โหลด overview จาก API (ยกเลิกคำขอเก่าก่อน) ถ้าเปิดโหมดทุกรอบและมีรอบใหม่เพิ่มจะขอซ้ำอีกครั้งให้ครบ แล้วส่ง overviewChange ให้แท็บบันทึกคะแนน */
   load(): void {
     this.request.unsubscribe();
     this.loading = true; this.errorMessage = '';
@@ -136,10 +145,14 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** สลับระหว่างแสดง 6 รอบล่าสุดกับทุกรอบ แล้วโหลดข้อมูลใหม่ให้ตรงกับช่วงรอบ */
   toggleAllRounds(): void { this.showAllRounds = !this.showAllRounds; this.load(); }
+  /** เปลี่ยนตัวกรองสถานะรอบล่าสุด */
   setFilter(filter: RosterFilter): void { this.filter = filter; }
+  /** ล้างคำค้นและตัวกรองกลับเป็นค่าเริ่มต้น */
   resetFilters(): void { this.query = ''; this.filter = 'all'; }
 
+  /** เปิดรายละเอียดสมาชิก โหลดคะแนนทุกรอบกับประวัติบริจาคพร้อมกัน ทิ้งผลถ้าผู้ใช้เปลี่ยนไปเลือกคนอื่นก่อนโหลดเสร็จ */
   open(row: RosterRow): void {
     this.detailRequest.unsubscribe();
     this.selectedId = row.member.memberId;
@@ -160,16 +173,23 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** กด Esc เพื่อปิดรายละเอียดเมื่อเปิดอยู่ */
   @HostListener('document:keydown.escape')
   onEscape(): void { if (this.selectedId) this.closeDetail(); }
 
+  /** ปิดรายละเอียดและล้างข้อมูลของสมาชิกที่เลือก พร้อมยกเลิกคำขอที่ค้าง */
   closeDetail(): void { this.detailRequest.unsubscribe(); this.selectedId = ''; this.detailCells = []; this.detailDonations = null; }
 
+  /** นับจำนวนรอบที่ไม่ผ่านเกณฑ์ (state = fail) ในรายการ cell */
   failCount(cells: ScoreCell[]): number { return cells.filter((cell) => cell.state === 'fail').length; }
+  /** trackBy ของแถวสมาชิก ใช้ memberId เป็นตัวระบุ */
   trackMember(_: number, row: RosterRow): string { return row.member.memberId; }
+  /** trackBy ของรอบ ใช้เลขรอบเป็นตัวระบุ */
   trackRound(_: number, item: { roundNo: number }): number { return item.roundNo; }
 
+  /** เรียกหลังผู้ดูแลแก้คะแนนหรือยอดบริจาค: โหลดภาพรวมใหม่ และโหลดรายละเอียดของคนที่เปิดอยู่ซ้ำ */
   onAdminChanged(): void { this.load(); if (this.selected) this.open(this.selected); }
 
+  /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก ใช้กับช่องค้นหา */
   private normalize(value: string): string { return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
 }

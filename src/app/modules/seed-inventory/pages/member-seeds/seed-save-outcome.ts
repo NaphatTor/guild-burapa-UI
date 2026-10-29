@@ -15,12 +15,14 @@ export const saveOutcomeMessages: Record<SaveOutcome, string> = {
   conflict: 'พบ version ใหม่ที่มีรายการต่างจากที่ส่ง แบบร่างยังอยู่ จะไม่บันทึกทับอัตโนมัติ กรุณาโหลดข้อมูลล่าสุดก่อนเลือกใหม่'
 };
 
+/** ตัดสินว่า error ของคำขอบันทึกยืนยันไม่ได้ว่าล้มเหลวจริงหรือไม่ (ตอบไม่ถึง, timeout, 5xx) กรณีนี้ต้องตรวจผลย้อนหลังก่อน ห้ามส่งซ้ำ */
 export function uncertainSeedWrite(error: unknown): boolean {
   const failure = toApiError(error);
   // A lost response or server error is not proof that the transaction failed to commit.
   return failure.status === 0 || failure.status === 408 || failure.status >= 500;
 }
 
+/** เทียบข้อมูลล่าสุดที่อ่านกลับมากับที่ตั้งใจบันทึก: version ต้องเพิ่มขึ้นและข้อมูลถูกต้อง 'matched' ถ้ารายการเท่ากัน 'conflict' ถ้าต่างกัน 'unconfirmed' ถ้าข้อมูลผิดรูปหรือ version ไม่เพิ่ม */
 export function compareSeedReadback(attempt: SeedSaveAttempt, latest: SeedInventory): Exclude<SaveOutcome, 'none' | 'checking'> {
   if (!latest || latest.memberId !== attempt.memberId || !Number.isSafeInteger(latest.seedVersion)
       || latest.seedVersion <= attempt.expectedVersion || !Array.isArray(latest.flowerIds)

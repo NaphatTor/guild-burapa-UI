@@ -5,16 +5,13 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from './auth.service';
 import { authErrorMessage, isCredentialError } from './auth.errors';
-import { AppModalComponent } from '../../shared/modal/app-modal.component';
 
 const USERNAME_RULE = /^[A-Za-z0-9._-]{3,50}$/;
-const ADMIN_PHONE = '0910039370';
-const ADMIN_PHONE_TEXT = '091 003 9370';
 const CREDENTIAL_MESSAGE = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
 
 @Component({
   selector: 'app-login-page',
-  imports: [CommonModule, FormsModule, RouterLink, AppModalComponent],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './login-page.component.html',
   styleUrls: ['./login-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager
@@ -36,8 +33,6 @@ export class LoginPageComponent {
   credentialsRejected = false;
   /** Validation messages only appear after the first submit, then follow what the user types. */
   private attempted = false;
-  contactOpen = false;
-  copyMessage = '';
   shaking = false;
   /** The access-denied route reuses this page; say why the user landed here. */
   readonly deniedPage = this.route.snapshot.routeConfig?.path === 'auth/access-denied';
@@ -50,6 +45,7 @@ export class LoginPageComponent {
   ];
   private shakeTimer: ReturnType<typeof setTimeout> | null = null;
 
+  /** ล้าง timer ตอนปิดหน้า และเมื่อล็อกอินสำเร็จพาไปหน้าที่ขอ (เฉพาะ /inventory หรือ /admin ภายในแอป ไม่รับ URL ภายนอก) */
   constructor() {
     inject(DestroyRef).onDestroy(() => { if (this.shakeTimer) clearTimeout(this.shakeTimer); });
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
@@ -70,6 +66,7 @@ export class LoginPageComponent {
     });
   }
 
+  /** เมื่อผู้ใช้พิมพ์: ล้างสถานะ credential ผิด และตรวจช่องนั้นใหม่ถ้าเคยกดส่งแล้ว */
   onFieldInput(field: 'username' | 'password'): void {
     this.credentialsRejected = false;
     if (this.passwordError === CREDENTIAL_MESSAGE) this.passwordError = '';
@@ -90,6 +87,7 @@ export class LoginPageComponent {
     return !this.usernameError && !this.passwordError;
   }
 
+  /** ตรวจฟอร์ม แล้วล็อกอิน ถ้ารหัสผิดแสดงกรอบแดงทั้งสองช่อง ล้างรหัสผ่านออกจาก memory ของฟอร์มทันทีหลังส่ง */
   async login(): Promise<void> {
     if (this.submitting) return;
     this.attempted = true; this.errorMessage = ''; this.credentialsRejected = false;
@@ -116,20 +114,7 @@ export class LoginPageComponent {
     }
   }
 
-  openContact(): void { this.copyMessage = ''; this.contactOpen = true; }
-  closeContact(): void { this.contactOpen = false; }
-
-  /** Copies the number only. Nothing here dials, and the call button is an ordinary tel: link. */
-  async copyPhone(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(ADMIN_PHONE);
-      this.copyMessage = 'คัดลอกเบอร์โทรแล้ว';
-    } catch {
-      this.copyMessage = `คัดลอกอัตโนมัติไม่ได้ เบอร์ผู้ดูแลคือ ${ADMIN_PHONE_TEXT}`;
-    }
-    this.cdr.markForCheck();
-  }
-
+  /** เล่นแอนิเมชันสั่นของฟอร์มเมื่อกรอกผิด รีสตาร์ทได้ทุกครั้งที่ล้มเหลว */
   private shake(): void {
     this.shaking = false;
     if (this.shakeTimer) clearTimeout(this.shakeTimer);
@@ -140,12 +125,14 @@ export class LoginPageComponent {
     }, 20);
   }
 
+  /** ตรวจสิทธิ์ใหม่ตามที่ผู้ใช้กดเอง */
   retryProfile(): void {
     // Resume navigation only for an explicit retry, never merely because a denied user is signed in.
     this.returnAfterRetry = true;
     this.auth.retryProfile();
   }
 
+  /** ออกจากระบบแล้วกลับหน้าเข้าสู่ระบบ ถ้าล้มเหลวแสดงข้อความ error */
   async logout(): Promise<void> {
     this.returnAfterRetry = false;
     try {

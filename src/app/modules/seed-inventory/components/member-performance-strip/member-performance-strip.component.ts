@@ -38,31 +38,42 @@ export class MemberPerformanceStripComponent implements OnChanges, OnDestroy {
   readonly formatNumber = formatNumber;
   private request = new Subscription();
 
+  /** รับ API กับ ChangeDetectorRef สำหรับสั่งวาดหน้าใหม่หลังโหลดข้อมูลแบบ async */
   constructor(private readonly api: PerformanceApiService, private readonly changeDetector: ChangeDetectorRef) {}
 
+  /** เมื่อ memberId เปลี่ยน: รีเซ็ตการเปิด/ปิดแถบ (MEMBER เปิดไว้ตาม startOpen) แล้วโหลดผลงานของสมาชิกคนนั้นใหม่ */
   ngOnChanges(): void {
     this.expanded = this.startOpen; this.showAllRounds = false; this.showDonationHistory = false;
     this.load();
   }
 
+  /** ยกเลิก request ที่ค้างอยู่เมื่อออกจากหน้า */
   ngOnDestroy(): void { this.request.unsubscribe(); }
 
+  /** 6 รอบล่าสุดที่ใช้วาดกราฟแท่งและ chip คะแนน */
   get recentCells(): ScoreCell[] { return lastCells(this.cells, 6); }
+  /** รอบล่าสุดที่มีการบันทึกจริง (ข้ามรอบที่ยังเป็น pending) */
   get latest(): ScoreCell | null { return latestRecorded(this.cells); }
+  /** ผลต่างคะแนนล่าสุดกับรอบก่อนหน้าที่เป็นตัวเลข เป็น null ถ้าไม่มีตัวเลขให้เทียบ (ไม่นับ 0 กับไม่มีคะแนนรวมกัน) */
   get delta(): number | null {
     const latest = this.latest;
     if (!latest || latest.score === null) return null;
     const previous = previousNumber(this.cells, latest.roundNo);
     return previous === null ? null : latest.score - previous;
   }
+  /** รอบใหม่ล่าสุดที่ยังไม่ได้บันทึก ใช้แสดงข้อความ 'ยังไม่ได้บันทึก' แยกจากคะแนน 0 */
   get newestPending(): ScoreCell | null {
     const newest = this.cells[this.cells.length - 1];
     return newest && newest.state === 'pending' ? newest : null;
   }
+  /** รายการทุกรอบเรียงล่าสุดอยู่บน */
   get allCellsNewestFirst(): ScoreCell[] { return [...this.cells].reverse(); }
+  /** ประวัติยอดบริจาคสะสมที่เก่ากว่าค่าล่าสุด */
   get olderUpdates() { return (this.donations?.updates ?? []).slice(1); }
+  /** มีข้อมูลให้แสดงหรือไม่ (มีคะแนนที่บันทึกแล้ว หรือมียอดบริจาค) ถ้าไม่มีจะแสดงสถานะว่าง */
   get hasAnything(): boolean { return this.cells.some((cell) => cell.state !== 'pending') || !!this.donations?.latest; }
 
+  /** โหลดรอบ คะแนน และยอดบริจาคของสมาชิกพร้อมกัน ทิ้งผลถ้าเปลี่ยนสมาชิกไปแล้ว ไม่พบข้อมูล (NOT_FOUND) ถือเป็นสถานะว่าง ไม่ใช่ error */
   load(): void {
     this.request.unsubscribe();
     this.loading = false; this.loaded = false; this.errorMessage = ''; this.cells = []; this.donations = null;
@@ -91,5 +102,6 @@ export class MemberPerformanceStripComponent implements OnChanges, OnDestroy {
       });
   }
 
+  /** เปิดหรือพับรายละเอียดของแถบผลงาน */
   toggle(): void { this.expanded = !this.expanded; }
 }
