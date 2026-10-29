@@ -2,11 +2,11 @@
 <section class="page-head rise" style="--i: 0">
   <div>
     <div class="eyebrow">A LITTLE COLLECTION</div>
-    <h1>{{ isAdmin ? 'คลังเมล็ดพันธุ์สมาชิก' : 'คลังเมล็ดพันธุ์ของฉัน' }}</h1>
+    <h1>{{ isAdmin ? 'คลังดอกไม้สมาชิก' : 'คลังดอกไม้ของฉัน' }}</h1>
     <p>เก็บสิ่งเล็ก ๆ ที่มี แล้วแบ่งปันการเติบโตไปด้วยกัน</p>
   </div>
 </section>
-<app-member-performance-strip *ngIf="loaded && currentMemberId" [memberId]="currentMemberId" [memberName]="currentMemberName"></app-member-performance-strip>
+<app-member-performance-strip *ngIf="loaded && currentMemberId" [memberId]="currentMemberId" [memberName]="currentMemberName" [startOpen]="!isAdmin"></app-member-performance-strip>
 <div class="message loading-line" role="status" *ngIf="loading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดข้อมูล…</div>
 <div class="skeletons" aria-hidden="true" *ngIf="loading && !loaded"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton short"></div></div>
 <p class="hint wake-hint" *ngIf="loading && !loaded">เซิร์ฟเวอร์แบบฟรีอาจใช้เวลาตื่นขึ้นมาครั้งแรกราวครึ่งนาที ไม่ต้องรีเฟรชหน้า</p>
@@ -88,7 +88,7 @@
         <span class="spinner" *ngIf="saving" aria-hidden="true"></span>
         <svg *ngIf="justSaved" class="tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7"/></svg>
         <svg *ngIf="!saving && !justSaved" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>
-        {{ saving ? 'กำลังบันทึก…' : (justSaved ? 'บันทึกแล้ว' : 'บันทึกคลังเมล็ดพันธุ์') }}
+        {{ saving ? 'กำลังบันทึก…' : (justSaved ? 'บันทึกแล้ว' : 'บันทึกคลังดอกไม้') }}
       </button>
     </div>
     <div class="success" role="status" *ngIf="savedMessage">{{ savedMessage }}</div>

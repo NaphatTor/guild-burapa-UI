@@ -21,6 +21,8 @@ import {
 export class MemberPerformanceStripComponent implements OnChanges, OnDestroy {
   @Input() memberId = '';
   @Input() memberName = '';
+  /** A member looking at their own garden sees the latest score and the last 6 rounds without tapping. */
+  @Input() startOpen = false;
 
   loading = false;
   loaded = false;
@@ -39,7 +41,7 @@ export class MemberPerformanceStripComponent implements OnChanges, OnDestroy {
   constructor(private readonly api: PerformanceApiService, private readonly changeDetector: ChangeDetectorRef) {}
 
   ngOnChanges(): void {
-    this.expanded = false; this.showAllRounds = false; this.showDonationHistory = false;
+    this.expanded = this.startOpen; this.showAllRounds = false; this.showDonationHistory = false;
     this.load();
   }
 

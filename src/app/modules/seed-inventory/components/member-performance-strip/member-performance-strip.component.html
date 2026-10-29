@@ -44,6 +44,12 @@
       <figure>
         <figcaption>6 รอบล่าสุด <span>เส้นประแดง = เกณฑ์ {{ formatNumber(threshold) }}</span></figcaption>
         <app-score-bars [cells]="recentCells" [threshold]="threshold"></app-score-bars>
+        <ul class="recent-chips" aria-label="คะแนน 6 รอบล่าสุด">
+          <li *ngFor="let cell of recentCells" [ngClass]="cell.state">
+            <small>รอบ {{ cell.roundNo }}</small>
+            <span>{{ cell.score !== null ? formatNumber(cell.score) : label[cell.state] }}</span>
+          </li>
+        </ul>
       </figure>
 
       <button type="button" class="outline wide" (click)="showAllRounds = !showAllRounds" [attr.aria-expanded]="showAllRounds">

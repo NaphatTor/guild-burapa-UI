@@ -65,6 +65,14 @@
                 <small>{{ row.latest ? label[row.latest.state] : 'ยังไม่มีรอบ' }}</small>
               </td>
               <td class="don-col">{{ formatNumber(row.member.donation?.total) }}</td>
+              <td class="rounds-col">
+                <ul class="round-chips" [attr.aria-label]="'คะแนนรายรอบของ ' + row.name">
+                  <li *ngFor="let cell of row.cells; trackBy: trackRound" [ngClass]="cell.state">
+                    <small>รอบ {{ cell.roundNo }}</small>
+                    <span>{{ cell.score !== null ? formatNumber(cell.score) : (cell.state === 'noScore' ? 'ไม่มีคะแนน' : cell.state === 'pending' ? 'รอ' : '-') }}</span>
+                  </li>
+                </ul>
+              </td>
             </tr>
           </tbody>
         </table>

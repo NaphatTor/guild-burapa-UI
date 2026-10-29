@@ -52,7 +52,7 @@ export class AppShellComponent {
     if (path === '/inventory/overview') return 'ดอกไม้ในกิลด์';
     if (path === '/inventory/league') return 'คะแนนลีกกิลด์';
     if (path === '/admin') return 'จัดการบัญชีและสมาชิก';
-    return 'คลังเมล็ดพันธุ์';
+    return 'คลังดอกไม้';
   }
 
   toggleMenu(): void { this.menuOpen = !this.menuOpen; }

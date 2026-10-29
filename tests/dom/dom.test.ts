@@ -495,11 +495,16 @@ test('Member strip shows latest recorded round, pending round and cumulative don
   assert.match(strip.textContent!, /คะแนนล่าสุด · รอบ 6 \(25 ต\.ค\. 69\)/);
   assert.match(strip.textContent!, /1,021/); assert.match(strip.textContent!, /ผ่านเกณฑ์ 230/);
   assert.match(strip.textContent!, /บริจาคสะสม 6,980/);
-  assert.doesNotMatch(strip.textContent!, /บริจาค[^·]*รอบ/u, 'donation is never labelled by round');
-  strip.querySelector<HTMLButtonElement>('.perf-head')!.click(); await fixture.whenStable();
+  const donationBlocks = [...strip.querySelectorAll('.perf-main small, .stat-box, .donation')].filter((el) => /บริจาค/.test(el.textContent!));
+  assert.ok(donationBlocks.length >= 2, 'donation blocks render');
+  for (const block of donationBlocks) assert.doesNotMatch(block.textContent!, /รอบ/u, 'donation is never labelled by round');
+  // A MEMBER sees the latest score and the recent rounds at once, without tapping the strip.
   assert.match(strip.textContent!, /รอบ 7 \(1 พ\.ย\. 69\) ยังไม่ได้บันทึก/);
   assert.match(strip.textContent!, /\+450 จากรอบก่อน/);
   assert.match(strip.textContent!, /ดูคะแนนทุกรอบ \(3 รอบ\)/);
+  assert.equal(strip.querySelectorAll('.recent-chips li').length, 3, 'recent rounds are listed with their scores');
+  strip.querySelector<HTMLButtonElement>('.perf-head')!.click(); await fixture.whenStable();
+  assert.equal(strip.querySelector('.perf-body'), null, 'the strip can still be collapsed');
   assert.match(root.querySelector('.chips')!.textContent!, /กุหลาบแดง/, 'seeds still load next to the strip');
 });
 

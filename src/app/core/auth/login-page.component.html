@@ -4,8 +4,9 @@
       <img class="guild-wordmark" src="assets/brand/guild-full-emblem.webp" alt="Guild Burapa" width="180" height="180">
     </div>
     <span class="eyebrow">WELCOME TO THE MOONLIT GREENHOUSE</span>
-    <h1 id="auth-title">Come in.<br><em>Let yourself bloom.</em></h1>
-    <p class="intro">ยินดีต้อนรับกลับสู่สวนเล็ก ๆ ของเรา<br>พื้นที่แห่งเมล็ดพันธุ์ มิตรภาพ และความฝัน</p>
+    <h1 id="auth-title" *ngIf="!(deniedPage && state.status === 'authenticated'); else deniedTitle">Come in.<br><em>Let yourself bloom.</em></h1>
+    <ng-template #deniedTitle><h1 id="auth-title">หน้านี้<br><em>ยังไม่เปิดให้บัญชีนี้</em></h1></ng-template>
+    <p class="intro" *ngIf="!(deniedPage && state.status === 'authenticated')">ยินดีต้อนรับกลับสู่สวนเล็ก ๆ ของเรา<br>พื้นที่แห่งเมล็ดพันธุ์ มิตรภาพ และความฝัน</p>
 
     <p *ngIf="deniedPage && state.status === 'authenticated'" class="error" role="alert">บัญชีนี้ไม่มีสิทธิ์เข้าหน้าที่ขอ</p>
     <p *ngIf="state.status === 'initializing'" class="notice" role="status">กำลังตรวจสอบสถานะการเข้าสู่ระบบ…</p>
@@ -46,7 +47,7 @@
     <p *ngIf="state.message" class="error" role="alert">{{ state.message }}</p>
     <p *ngIf="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
     <div *ngIf="state.uid && state.status !== 'loadingProfile'" class="actions">
-      <a *ngIf="state.status === 'authenticated'" class="btn primary" routerLink="/inventory/member">กลับไปยังคลังเมล็ด</a>
+      <a *ngIf="state.status === 'authenticated'" class="btn primary" routerLink="/inventory/member">กลับไปยังคลังดอกไม้</a>
       <button *ngIf="state.status === 'error' || state.status === 'accessDenied'" type="button" class="primary" (click)="retryProfile()">
         {{ state.status === 'error' ? 'ลองเชื่อมต่อใหม่' : 'ตรวจสอบสิทธิ์อีกครั้ง' }}
       </button>
