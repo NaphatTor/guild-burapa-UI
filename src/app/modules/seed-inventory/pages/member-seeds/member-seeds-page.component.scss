@@ -1,3 +1,29 @@
-.page-head{margin-bottom:18px}.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--brand);font-weight:800}.page-head h1{margin:5px 0 5px;font-size:28px;color:#493a44}.page-head p{margin:0;color:var(--muted)}.card{background:#fff;border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:22px}.two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}label{display:block;font-weight:700;margin-bottom:7px}select,input{width:100%;padding:12px;border:1px solid #dfcad6;border-radius:10px;background:#fff;outline-color:#b9799d}.field-gap{margin-top:18px}.hint,.message{font-size:12px;color:var(--muted);margin-top:7px}.suggestions{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:7px;max-height:250px;overflow-y:auto}.suggestions button{display:block;width:100%;border:0;border-bottom:1px solid #f2e5ec;background:#fff;padding:11px 12px;text-align:left;color:#493a44}.suggestions button:hover{background:#fff3f8}.suggestions .new-flower{background:#fff5df;color:#705723}.empty-small{padding:11px;color:var(--muted);font-size:12px}.primary{border:0;border-radius:10px;background:var(--brand);color:#fff;font-weight:750;padding:12px 18px}.save{margin-top:18px}.success{margin-top:10px;background:#eaf6ee;color:var(--success);padding:10px 12px;border-radius:10px;font-size:13px}.section-bar{display:flex;gap:12px;align-items:center;justify-content:space-between}.section-bar h2{font-size:18px;margin:0}.section-bar h2 span{font-size:13px;color:var(--muted);font-weight:500}.outline{border:1px solid var(--border);background:#fff;color:var(--brand-strong);padding:9px 12px;border-radius:10px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.chip{display:inline-flex;gap:8px;align-items:center;background:var(--brand-soft);padding:8px 10px;border-radius:999px;font-size:13px}.chip button{border:0;background:transparent;color:var(--brand-strong);font-size:18px;line-height:1}.empty{margin-top:16px;padding:28px;text-align:center;border:1px dashed var(--border);border-radius:12px;color:var(--muted)}.notice{margin-top:18px;background:#fff4dd;color:#725b32;padding:12px 14px;border-radius:12px;font-size:12px;line-height:1.6}@media(max-width:900px){.two-col{grid-template-columns:1fr}.card{padding:16px}}
+.loading-line { display: flex; align-items: center; gap: 10px; background: var(--surface); color: var(--muted); border-color: var(--line); }
+.spinner {
+  width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--accent);
+  animation: spin .8s linear infinite;
+}
+.skeletons { display: grid; gap: 12px; margin: 14px 0; }
+.skeleton.short { width: 60%; }
 
-.error{margin:12px 0;padding:12px;border:1px solid #c94545;border-radius:10px;color:#9b2929;background:#fff4f4}.error button{margin-top:8px}button:disabled,select:disabled,input:disabled{opacity:.6;cursor:not-allowed}.card{margin-top:16px}
+.suggestions { border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; margin-top: 8px; max-height: 280px; overflow-y: auto; background: var(--surface); }
+.suggestions button {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--tap); border: 0; border-bottom: 1px solid var(--line);
+  background: var(--surface); padding: 10px 14px; text-align: left; color: var(--text);
+  transition: background-color var(--t-hover) var(--ease), transform var(--t-press) var(--ease);
+}
+.suggestions button:last-child { border-bottom: 0; }
+.suggestions button:hover:not(:disabled) { background: var(--accent-soft); }
+.suggestions button:active:not(:disabled) { transform: scale(.99); }
+.suggestions .plus { color: var(--accent); font-weight: 700; }
+.suggestions .new-flower { background: var(--warn-soft); color: var(--warn); }
+.empty-small { padding: 12px 14px; color: var(--muted); font-size: 13px; }
+
+.save { margin-top: 18px; min-width: 190px; }
+.save .tick path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 420ms var(--ease) forwards; }
+.save.is-saved:disabled { opacity: 1; background: var(--success); border-color: var(--success); }
+.save .spinner { border-color: rgba(255, 255, 255, .4); border-top-color: #fff; }
+
+.undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.section-bar + .chips { margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { .save .tick path { stroke-dashoffset: 0; } }

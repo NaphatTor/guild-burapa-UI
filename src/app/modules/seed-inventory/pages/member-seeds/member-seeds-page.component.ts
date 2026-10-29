@@ -33,10 +33,13 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   authorizationPending = false;
   retryAuthorization(): void { this.auth.retryProfile(); }
   seedVersion: number | null = null;
+  // Selection removed by "ล้างรายการ", kept so one click can bring it back (cleared by any other edit, save or reload).
+  clearedSeeds: string[] | null = null;
   saveOutcome: SaveOutcome = 'none';
   private pendingSave: SeedSaveAttempt | null = null;
   private verifiedInventory: SeedInventory | null = null;
   get saveVerificationPending(): boolean { return this.pendingSave !== null; }
+  get justSaved(): boolean { return !!this.savedMessage && !this.dirty && !this.saving; }
   get saveVerificationMessage(): string { return saveOutcomeMessages[this.saveOutcome]; }
   get canCheckSave(): boolean {
     return this.saveVerificationPending && !!this.profile && !this.authorizationPending && !this.accessRejected && !this.busy;
@@ -73,7 +76,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
       this.members = []; this.flowers = []; this.currentMemberId = '';
       this.selectedSeeds = []; this.originalSeeds = []; this.seedVersion = null; this.searchTerm = '';
       this.loaded = false; this.loading = false; this.saving = false; this.creatingFlower = false;
-      this.clearSaveVerification();
+      this.clearSaveVerification(); this.clearedSeeds = null;
       this.conflict = false; this.savedMessage = ''; this.flowerMessage = ''; this.errorMessage = '';
       if (next) this.loadPage();
       this.changeDetector.markForCheck();
@@ -134,7 +137,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     if (this.saveVerificationPending || this.authorizationPending || this.busy || !this.members.some((member) => member.memberId === memberId)) return;
     if (this.dirty && !window.confirm('มีรายการที่ยังไม่ได้บันทึก ต้องการเปลี่ยนสมาชิกและทิ้งรายการที่แก้ไว้หรือไม่?')) return;
     this.currentMemberId = memberId;
-    this.selectedSeeds = []; this.originalSeeds = []; this.conflict = false;
+    this.selectedSeeds = []; this.originalSeeds = []; this.conflict = false; this.clearedSeeds = null;
     this.loadMember();
   }
 
@@ -151,6 +154,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.searchTerm = '';
     this.savedMessage = '';
     this.flowerMessage = '';
+    this.clearedSeeds = null;
   }
 
   createFlower(): void {
@@ -168,8 +172,11 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
       error: (error: unknown) => {
         const failure = toApiError(error); this.creatingFlower = false;
         if (failure.status === 401 || failure.status === 403) this.accessRejected = true;
+        // The list only shows active flowers, so a conflict means the name exists: either just added by someone else,
+        // or switched off by an administrator (only an ADMIN can switch it back on).
         this.flowerMessage = failure.code === 'CONFLICT'
-          ? 'มีชื่อดอกไม้นี้แล้ว กรุณาโหลดรายชื่อดอกไม้ล่าสุดแล้วค้นหาอีกครั้ง' : failure.message;
+          ? 'ชื่อดอกไม้นี้มีอยู่ในระบบแล้ว โหลดรายชื่อล่าสุดแล้วค้นหาอีกครั้ง หากยังไม่พบ แปลว่าผู้ดูแลปิดชื่อนี้ไว้ กรุณาแจ้งผู้ดูแลให้เปิดกลับ'
+          : failure.message;
         this.changeDetector.markForCheck();
       }
     }));
@@ -187,18 +194,24 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   removeSeed(index: number): void {
     if (!this.canEdit || this.busy) return;
     this.selectedSeeds = this.selectedSeeds.filter((_, itemIndex) => itemIndex !== index);
-    this.savedMessage = '';
+    this.savedMessage = ''; this.clearedSeeds = null;
   }
 
   clearSeeds(): void {
-    if (!this.canEdit || this.busy) return;
+    if (!this.canEdit || this.busy || !this.selectedSeeds.length) return;
+    this.clearedSeeds = [...this.selectedSeeds];
     this.selectedSeeds = []; this.savedMessage = '';
+  }
+
+  undoClear(): void {
+    if (!this.canEdit || this.busy || !this.clearedSeeds) return;
+    this.selectedSeeds = [...this.clearedSeeds]; this.clearedSeeds = null; this.savedMessage = '';
   }
 
   save(): void {
     if (!this.canEdit || this.busy || this.conflict || !this.dirty) return;
     const attempt: SeedSaveAttempt = { memberId: this.currentMemberId, expectedVersion: this.seedVersion!, flowerIds: [...this.selectedSeeds] };
-    this.saving = true; this.errorMessage = ''; this.savedMessage = '';
+    this.saving = true; this.errorMessage = ''; this.savedMessage = ''; this.clearedSeeds = null;
     this.requests.add(this.memberApi.saveSeeds(attempt.memberId, {
       expectedVersion: attempt.expectedVersion, flowerIds: [...attempt.flowerIds]
     }).subscribe({
@@ -258,7 +271,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
 
   private loadMember(): void {
     if (this.authorizationPending || !this.currentMemberId || !this.profile) return;
-    this.seedRequest.unsubscribe(); this.loading = true; this.seedVersion = null;
+    this.seedRequest.unsubscribe(); this.loading = true; this.seedVersion = null; this.clearedSeeds = null;
     this.errorMessage = ''; this.savedMessage = ''; this.flowerMessage = ''; this.searchTerm = '';
     this.seedRequest = this.memberApi.getSeeds(this.currentMemberId).subscribe({
       next: (inventory) => { this.applyInventory(inventory); this.loading = false; this.conflict = false; this.changeDetector.markForCheck(); },
@@ -268,7 +281,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
 
   private applyInventory(inventory: SeedInventory): void {
     this.seedVersion = inventory.seedVersion;
-    this.selectedSeeds = [...inventory.flowerIds]; this.originalSeeds = [...inventory.flowerIds];
+    this.selectedSeeds = [...inventory.flowerIds]; this.originalSeeds = [...inventory.flowerIds]; this.clearedSeeds = null;
   }
   private normalize(value: string): string { return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
 }

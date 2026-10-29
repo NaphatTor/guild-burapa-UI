@@ -136,7 +136,7 @@ test('flower creation uses API ID, validates 100 characters and duplicate confli
     assert.deepEqual(names, ['New Flower']); assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
     f.setCreate(() => throwError(() => new ApiError('CONFLICT', 409)));
     f.page.searchTerm = 'Another'; f.page.createFlower();
-    assert.match(f.page.flowerMessage, /มีชื่อดอกไม้/); assert.equal(f.page.conflict, false);
+    assert.match(f.page.flowerMessage, /มีอยู่ในระบบแล้ว/); assert.match(f.page.flowerMessage, /ผู้ดูแลปิดชื่อนี้ไว้/); assert.equal(f.page.conflict, false);
     assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
     f.page.refreshFlowers(); assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
   } finally { f.page.ngOnDestroy(); }

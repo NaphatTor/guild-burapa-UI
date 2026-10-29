@@ -68,6 +68,10 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
     const owner = row.owners[ownerIndex];
     return owner.nickname ? `${owner.gameName} (${owner.nickname})` : owner.gameName;
   }
+  /** Share of active members who own the flower, 0-100, for the popularity bar. */
+  popularity(row: InventoryRow): number {
+    return this.activeCount ? Math.min(100, Math.round((row.owners.length / this.activeCount) * 100)) : 0;
+  }
   toggle(flowerId: string): void { this.expandedFlower = this.expandedFlower === flowerId ? '' : flowerId; }
   onQueryChange(query: string): void { this.query = query; this.queryChanges.next(query); }
 

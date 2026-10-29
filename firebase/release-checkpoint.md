@@ -64,3 +64,13 @@ Capture the actual pre-release Hosting and Render release IDs first. The histori
 ## Owner action
 
 Review this checkpoint and give the separate deploy instruction. Owner login/MFA is needed only if Render/Firebase sessions have expired; no password/token should be sent in chat. The existing runtime credential is reused securely at deployment, not copied into these repos or this report. No username/member decision, data migration or first-ADMIN bootstrap is needed for this release preparation.
+
+
+## 2026-10-29 UI redesign round (NOT deployed)
+
+- Angular 22.2.3 (unchanged). Added only two OFL fonts, `@fontsource/bai-jamjuree` and `@fontsource/ibm-plex-sans-thai` (exact pins, bundled, no external font request). Motion is plain CSS and respects `prefers-reduced-motion`; no new Angular animation or view-transition API.
+- UI tests **88/88** and `npm run build` pass. Login screen was checked in a real browser at 1280px and 390px (no horizontal overflow, 44px controls, reduced motion). Screens behind login were covered by DOM tests only because no real credentials were used.
+- The design follows the plan's tokens and details. No canvas sample was available and none was viewed.
+- Behavior kept: cold-start retry, draft preservation, save-timeout read-back. Changed: write timeout 10s to 25s (U4), return URL allows `/admin` (U2), specific login validation messages (U5), clearer name-exists message and undo for "clear list" (U3, U11), nav hidden until signed in (U7), labels bound to inputs (U8), honest overview eyebrow (U9).
+
+Deploy (when separately authorized): API first on Render (Manual Deploy of the reviewed commit, then check `/api/v1/health` and `/api/v1/health/ready` and an authenticated read), then `firebase deploy --only hosting` from the UI repo. Smoke: login as ADMIN, open each of the three pages, save one seed change and reload it. Rollback: Render rollback to the recorded previous deployment, and Firebase Hosting rollback to the previous release (`Hosting > Release history`). Code rollback does not undo data written meanwhile.

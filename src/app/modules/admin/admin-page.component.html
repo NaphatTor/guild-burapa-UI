@@ -1,18 +1,18 @@
-<div class="notice" role="status" *ngIf="authorizationPending">ยังยืนยันสิทธิ์ไม่ได้ แบบร่างยังอยู่ แต่ยังบันทึกไม่ได้ <button type="button" (click)="retryAuthorization()">ลองยืนยันสิทธิ์อีกครั้ง</button></div>
-<section class="page-head">
+<div class="notice" role="status" *ngIf="authorizationPending">ยังยืนยันสิทธิ์ไม่ได้ แบบร่างยังอยู่ แต่ยังบันทึกไม่ได้ <button class="outline" type="button" (click)="retryAuthorization()">ลองยืนยันสิทธิ์อีกครั้ง</button></div>
+<section class="page-head rise" style="--i: 0">
   <div class="eyebrow">ADMIN</div><h1>จัดการบัญชีและสมาชิก</h1>
   <p>สร้างและแก้ข้อมูลผ่านระบบกลาง</p>
 </section>
-<div class="error" role="alert" *ngIf="denied || !authorized">403 — บัญชีนี้ไม่มีสิทธิ์จัดการข้อมูล กรุณาเข้าสู่ระบบด้วยบัญชี ADMIN</div>
+<div class="error" role="alert" *ngIf="denied || !authorized">403 บัญชีนี้ไม่มีสิทธิ์จัดการข้อมูล กรุณาเข้าสู่ระบบด้วยบัญชี ADMIN</div>
 <ng-container *ngIf="authorized">
   <div class="notice">รายการบัญชีด้านล่างแสดงเฉพาะผลการทำรายการในหน้านี้ หากต้องการแก้บัญชีอื่น ให้กรอก UID ที่ตรวจสอบแล้ว ไม่มีการเปลี่ยน username</div>
-  <div class="message" role="status" *ngIf="membersLoading">กำลังโหลดรายชื่อสมาชิก…</div>
-  <div class="error" role="alert" *ngIf="membersError">{{ membersError }} <button type="button" [disabled]="!canManage || busy" (click)="loadMembers()">ลองโหลดใหม่</button></div>
+  <div class="message loading-line" role="status" *ngIf="membersLoading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดรายชื่อสมาชิก…</div>
+  <div class="error" role="alert" *ngIf="membersError">{{ membersError }} <button class="outline" type="button" [disabled]="!canManage || busy" (click)="loadMembers()">ลองโหลดใหม่</button></div>
   <section class="card">
     <div class="section-bar"><h2>สมาชิก</h2><button class="outline" type="button" [disabled]="!canManage || busy || membersLoading" (click)="loadMembers()">โหลดสมาชิก Active ล่าสุด</button></div>
     <p class="hint">API รายชื่อคืนเฉพาะสมาชิก Active รวมผลสร้าง/แก้ไขในรอบนี้ สมาชิกที่ปิดอยู่สามารถแก้ด้วย memberId เดิม</p>
     <ul class="summaries">
-      <li *ngFor="let member of members"><strong>{{ member.gameName }}</strong> {{ member.nickname ? '(' + member.nickname + ')' : '' }} — {{ member.active ? 'Active' : 'ปิดใช้งาน' }}<code>{{ member.memberId }}</code><button type="button" class="outline" [disabled]="!canManage || busy" (click)="useMember(member.memberId)">ใช้ memberId นี้แก้ไข</button></li>
+      <li *ngFor="let member of members"><strong>{{ member.gameName }}</strong> {{ member.nickname ? '(' + member.nickname + ')' : '' }} · {{ member.active ? 'Active' : 'ปิดใช้งาน' }}<code>{{ member.memberId }}</code><button type="button" class="outline" [disabled]="!canManage || busy" (click)="useMember(member.memberId)">ใช้ memberId นี้แก้ไข</button></li>
     </ul>
     <p class="hint" *ngIf="!membersLoading && !membersError && !members.length">ยังไม่มีสมาชิกในรายการนี้</p>
   </section>
@@ -82,12 +82,12 @@
           <button class="primary" type="submit">{{ states.resetPassword.loading ? 'กำลังตั้งรหัสผ่าน…' : 'ตั้งรหัสผ่านใหม่' }}</button>
         </fieldset>
       </form>
-      <p class="hint">เปลี่ยนรหัสผ่านสำหรับการ login ครั้งถัดไป โดย session/token เดิมอาจยังใช้ได้จนหมดอายุ</p>
+      <p class="hint">เปลี่ยนรหัสผ่านสำหรับการ login ครั้งถัดไป และเพิกถอนการต่ออายุ session เดิม แต่ token ที่ออกไปแล้วอาจยังใช้ได้จนหมดอายุ (ไม่เกิน 1 ชั่วโมง)</p>
       <ng-container *ngTemplateOutlet="feedback; context: { $implicit: states.resetPassword }"></ng-container>
     </section>
     <section class="card">
       <h2>บัญชีที่ทำรายการในหน้านี้</h2>
-      <ul class="summaries"><li *ngFor="let account of accounts"><strong>{{ account.username }}</strong> — {{ account.role }} / {{ account.active ? 'Active' : 'ปิดใช้งาน' }}<code>{{ account.uid }}</code><span>memberId: {{ account.memberId || 'ไม่ได้ผูก' }}</span><button class="outline" type="button" [disabled]="!canManage || busy" (click)="useAccount(account)">ใช้ UID นี้แก้ไข / reset</button></li></ul>
+      <ul class="summaries"><li *ngFor="let account of accounts"><strong>{{ account.username }}</strong> · {{ account.role }} / {{ account.active ? 'Active' : 'ปิดใช้งาน' }}<code>{{ account.uid }}</code><span>memberId: {{ account.memberId || 'ไม่ได้ผูก' }}</span><button class="outline" type="button" [disabled]="!canManage || busy" (click)="useAccount(account)">ใช้ UID นี้แก้ไข / reset</button></li></ul>
       <p class="hint" *ngIf="!accounts.length">ผลการสร้างหรือแก้ไขบัญชีจะแสดงที่นี่ ไม่มีการเก็บรหัสผ่าน</p>
     </section>
   </div>

@@ -1,19 +1,25 @@
-<section class="page-head"><div><div class="eyebrow">LEADER / DEPUTY</div><h1>ภาพรวมเมล็ดพันธุ์ในกิล</h1><p>ค้นหาดอกไม้จากเควสเรือ แล้วดูว่าสมาชิก Active คนไหนมีเมล็ดนั้น</p></div></section>
-<div class="message" role="status" *ngIf="loading">กำลังโหลดภาพรวมเมล็ดพันธุ์…</div>
-<div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }} <button type="button" (click)="refresh()">ลองโหลดใหม่</button></div>
-<div class="stats" *ngIf="loaded"><div class="stat"><span>สมาชิก Active</span><strong>{{ activeCount }}</strong></div><div class="stat"><span>ดอกไม้ที่มีคนถือ</span><strong>{{ ownedCount }}</strong></div><div class="stat"><span>ดอกไม้ในรายการทั้งหมด</span><strong>{{ masterCount }}</strong></div></div>
-<section class="card" *ngIf="loaded">
-  <label>🔎 ค้นหาชื่อดอกไม้ / เควสเรือ</label>
-  <input [ngModel]="query" (ngModelChange)="onQueryChange($event)" placeholder="พิมพ์บางส่วนของชื่อดอกไม้...">
-  <div class="section-bar"><h2>{{ query.trim() ? 'ผลการค้นหา' : 'ดอกไม้ทั้งหมดในกิล' }}</h2><span>{{ rows.length }} ชนิด</span><button class="refresh" type="button" (click)="refresh()">โหลดข้อมูลล่าสุด</button></div>
+<section class="page-head rise" style="--i: 0"><div><div class="eyebrow">GUILD OVERVIEW</div><h1>ภาพรวมเมล็ดพันธุ์ในกิล</h1><p>ค้นหาดอกไม้จากเควสเรือ แล้วดูว่าสมาชิก Active คนไหนมีเมล็ดนั้น</p></div></section>
+<div class="message loading-line" role="status" *ngIf="loading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดภาพรวมเมล็ดพันธุ์…</div>
+<div class="skeletons" aria-hidden="true" *ngIf="loading"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton short"></div></div>
+<p class="hint wake-hint" *ngIf="loading">เซิร์ฟเวอร์แบบฟรีอาจใช้เวลาตื่นขึ้นมาครั้งแรกราวครึ่งนาที ไม่ต้องรีเฟรชหน้า</p>
+<div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }} <button class="outline" type="button" (click)="refresh()">ลองโหลดใหม่</button></div>
+<div class="stats" *ngIf="loaded"><div class="stat rise" style="--i: 1"><span>สมาชิก Active</span><strong>{{ activeCount }}</strong></div><div class="stat rise" style="--i: 2"><span>ดอกไม้ที่มีคนถือ</span><strong>{{ ownedCount }}</strong></div><div class="stat rise" style="--i: 3"><span>ดอกไม้ในรายการทั้งหมด</span><strong>{{ masterCount }}</strong></div></div>
+<section class="card rise" style="--i: 4" *ngIf="loaded">
+  <label for="overview-search">ค้นหาชื่อดอกไม้ / เควสเรือ</label>
+  <input id="overview-search" type="search" autocomplete="off" [ngModel]="query" (ngModelChange)="onQueryChange($event)" placeholder="พิมพ์บางส่วนของชื่อดอกไม้...">
+  <div class="section-bar"><h2>{{ query.trim() ? 'ผลการค้นหา' : 'ดอกไม้ทั้งหมดในกิล' }} <span>({{ rows.length }} ชนิด)</span></h2><button class="outline refresh" type="button" (click)="refresh()">โหลดข้อมูลล่าสุด</button></div>
   <div class="list" *ngIf="rows.length; else noRows">
-    <article class="flower" *ngFor="let row of rows">
-      <button type="button" class="flower-head" (click)="toggle(row.flowerId)" [attr.aria-expanded]="expandedFlower === row.flowerId">
-        <span><strong>{{ row.name }}</strong><small>{{ row.owners.length ? 'มีสมาชิก ' + row.owners.length + ' คน' : 'ยังไม่พบคนที่มี' }}</small></span><span>{{ expandedFlower === row.flowerId ? '⌃' : '⌄' }}</span>
+    <article class="flower" *ngFor="let row of rows" [class.open]="expandedFlower === row.flowerId">
+      <button type="button" class="flower-head" (click)="toggle(row.flowerId)" [attr.aria-expanded]="expandedFlower === row.flowerId" [attr.aria-controls]="'owners-' + row.flowerId">
+        <span class="flower-main"><strong>{{ row.name }}</strong><small>{{ row.owners.length ? 'มีสมาชิก ' + row.owners.length + ' คน' : 'ยังไม่พบคนที่มี' }}</small>
+          <span class="bar" aria-hidden="true"><span class="fill" [style.width.%]="popularity(row)"></span></span></span>
+        <svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
-      <div class="owners" *ngIf="expandedFlower === row.flowerId">
-        <span class="owner" *ngFor="let owner of row.owners; let i = index">👤 {{ ownerName(i, row) }}</span>
-        <span class="muted" *ngIf="!row.owners.length">ไม่มีสมาชิก Active ที่แจ้งว่ามีเมล็ดนี้</span>
+      <div class="owners-wrap" [id]="'owners-' + row.flowerId" [attr.inert]="expandedFlower === row.flowerId ? null : ''">
+        <div class="owners-clip"><div class="owners">
+          <span class="owner" *ngFor="let owner of row.owners; let i = index">{{ ownerName(i, row) }}</span>
+          <span class="muted" *ngIf="!row.owners.length">ไม่มีสมาชิก Active ที่แจ้งว่ามีเมล็ดนี้</span>
+        </div></div>
       </div>
     </article>
   </div>
