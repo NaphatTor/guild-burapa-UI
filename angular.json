@@ -18,7 +18,19 @@
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
             "assets": [],
-            "styles": ["src/styles.scss"]
+            "styles": [
+              "node_modules/@fontsource/ibm-plex-sans-thai/thai-400.css",
+              "node_modules/@fontsource/ibm-plex-sans-thai/latin-400.css",
+              "node_modules/@fontsource/ibm-plex-sans-thai/thai-500.css",
+              "node_modules/@fontsource/ibm-plex-sans-thai/latin-500.css",
+              "node_modules/@fontsource/ibm-plex-sans-thai/thai-600.css",
+              "node_modules/@fontsource/ibm-plex-sans-thai/latin-600.css",
+              "node_modules/@fontsource/bai-jamjuree/thai-600.css",
+              "node_modules/@fontsource/bai-jamjuree/latin-600.css",
+              "node_modules/@fontsource/bai-jamjuree/thai-700.css",
+              "node_modules/@fontsource/bai-jamjuree/latin-700.css",
+              "src/styles.scss"
+            ]
           },
           "configurations": {
             "production": {
