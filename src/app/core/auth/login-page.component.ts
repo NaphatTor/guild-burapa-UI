@@ -24,6 +24,8 @@ export class LoginPageComponent {
   submitting = false;
   errorMessage = '';
   shaking = false;
+  /** The access-denied route reuses this page; say why the user landed here. */
+  readonly deniedPage = this.route.snapshot.routeConfig?.path === 'auth/access-denied';
   // Decorative petals only; each one drifts at its own pace (hidden for reduced motion and from assistive technology).
   readonly petals = [
     { x: '6%', size: 14, duration: '19s', delay: '-3s', dx: '7vw' }, { x: '17%', size: 10, duration: '23s', delay: '-11s', dx: '-5vw' },

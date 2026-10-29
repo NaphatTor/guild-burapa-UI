@@ -28,9 +28,9 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
         <span>ภาพรวมกิลด์</span>
       </a>
-      <a *ngIf="state.status === 'authenticated' && state.profile?.active && state.profile?.role === 'ADMIN'" routerLink="/admin" routerLinkActive="active">
+      <a *ngIf="state.status === 'authenticated' && state.profile?.active && state.profile?.role === 'ADMIN'" routerLink="/admin" routerLinkActive="active" aria-label="จัดการบัญชีและสมาชิก">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>
-        <span>จัดการบัญชีและสมาชิก</span>
+        <span class="long">จัดการบัญชีและสมาชิก</span><span class="short" aria-hidden="true">จัดการ</span>
       </a>
     </nav>
     <main class="content" id="main" tabindex="-1" #main>

@@ -11,6 +11,7 @@
     </div>
     <h1 id="auth-title">เข้าสู่ระบบวังบูรพา</h1>
     <p class="intro">ใช้ชื่อผู้ใช้และรหัสผ่านที่ได้รับจากผู้ดูแล</p>
+    <p *ngIf="deniedPage && state.status === 'authenticated'" class="error" role="alert">บัญชีนี้ไม่มีสิทธิ์เข้าหน้าที่ขอ</p>
 
     <p *ngIf="state.status === 'initializing'" class="notice" role="status">กำลังตรวจสอบสถานะการเข้าสู่ระบบ…</p>
     <p *ngIf="state.status === 'loadingProfile'" class="notice" role="status" aria-live="polite">

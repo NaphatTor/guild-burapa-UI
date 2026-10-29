@@ -48,6 +48,7 @@
   transition: background-color var(--t-hover) var(--ease), color var(--t-hover) var(--ease);
 }
 .sidebar a svg { flex: none; }
+.sidebar a .short { display: none; }
 .sidebar a:hover { background: var(--accent-soft); }
 .sidebar a.active { background: var(--ink); color: #fff; }
 .sidebar a.active svg { color: var(--moon); }
@@ -79,7 +80,16 @@
     border-right: 0; border-bottom: 1px solid var(--line); background: var(--paper);
   }
   .menu-title { display: none; }
+  .sidebar { scrollbar-width: none; }
+  .sidebar::-webkit-scrollbar { display: none; }
   .sidebar a { white-space: nowrap; margin: 0; padding: 8px 14px; flex: none; }
+  .sidebar a .long { display: none; }
+  .sidebar a .short { display: inline; }
   .content { padding: 18px 14px 32px; }
   .shell-error { margin: 12px 14px 0; }
+}
+/* Three tabs plus icons do not fit a 390px phone: drop the icons there so the labels are never clipped. */
+@media (max-width: 480px) {
+  .sidebar a svg { display: none; }
+  .sidebar { gap: 6px; }
 }

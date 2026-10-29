@@ -191,6 +191,22 @@ test('Login DOM renders an asynchronous Firebase network failure, clears passwor
   assert.equal(root.querySelector<HTMLInputElement>('#username')!.disabled, false);
 });
 
+test('Access-denied page tells a signed-in user why they landed there, the login page does not', async () => {
+  for (const [path, status, expected] of [['auth/access-denied', 'authenticated', true], ['auth/login', 'signedOut', false]] as const) {
+    TestBed.resetTestingModule();
+    const state = new BehaviorSubject<AuthState>(status === 'authenticated'
+      ? { status, uid: 'fixture', profile: { uid: 'fixture', username: 'fixture', role: 'MEMBER', memberId: 'm1', active: true }, message: '' } as AuthState
+      : { status, uid: null, profile: null, message: '' });
+    await TestBed.configureTestingModule({ imports: [LoginPageComponent], providers: [provideZonelessChangeDetection(), provideRouter([]),
+      { provide: ActivatedRoute, useValue: { snapshot: { routeConfig: { path }, queryParamMap: new Map() } } },
+      { provide: AuthService, useValue: { state$: state } }
+    ] }).compileComponents();
+    const fixture = TestBed.createComponent(LoginPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+    const alert = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+    assert.equal(!!alert && /ไม่มีสิทธิ์เข้าหน้า/.test(alert.textContent!), expected, path);
+  }
+});
+
 test('Shell DOM shows connection progress during initial guarded navigation before a login route exists', async () => {
   const state = new BehaviorSubject<AuthState>({ status: 'loadingProfile', uid: 'fixture', profile: null, message: '' });
   await TestBed.configureTestingModule({ imports: [CoreModule], providers: [provideZonelessChangeDetection(), provideRouter([]),
