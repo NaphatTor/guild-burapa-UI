@@ -1,0 +1,75 @@
+<section class="perf" [class.open]="expanded" aria-label="ผลงานในกิลด์">
+  <div class="perf-loading" role="status" *ngIf="loading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดผลงานกิลด์…</div>
+
+  <div class="error perf-error" role="alert" *ngIf="errorMessage">
+    {{ errorMessage }} <button class="outline" type="button" (click)="load()">ลองโหลดใหม่</button>
+  </div>
+
+  <div class="perf-empty" *ngIf="loaded && !hasAnything">
+    ยังไม่พบผลงานของ {{ memberName || 'สมาชิกนี้' }} ในระบบผลงานกิลด์
+    <span>ถ้าเพิ่งเปลี่ยนชื่อในเกม แจ้งผู้ดูแลให้ผูกชื่อให้</span>
+  </div>
+
+  <ng-container *ngIf="loaded && hasAnything">
+    <button type="button" class="perf-head" (click)="toggle()" [attr.aria-expanded]="expanded" aria-controls="perf-body">
+      <app-score-bars [cells]="recentCells" [threshold]="threshold" [mini]="true"></app-score-bars>
+      <span class="perf-main">
+        <small *ngIf="latest">คะแนนล่าสุด · รอบ {{ latest.roundNo }} ({{ thaiDate(latest.date) }})</small>
+        <small *ngIf="!latest">ยังไม่มีคะแนนที่บันทึก</small>
+        <span class="perf-line">
+          <strong *ngIf="latest">{{ latest.score !== null ? formatNumber(latest.score) : label[latest.state] }}</strong>
+          <span class="tag" *ngIf="latest" [ngClass]="latest.state">{{ latest.state === 'pass' || latest.state === 'fail' ? label[latest.state] + 'เกณฑ์ ' + formatNumber(threshold) : label[latest.state] }}</span>
+        </span>
+        <small *ngIf="donations?.latest">บริจาคสะสม {{ formatNumber(donations?.latest?.total) }}</small>
+      </span>
+      <svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+
+    <div class="perf-body" id="perf-body" *ngIf="expanded">
+      <div class="perf-stats">
+        <div class="stat-box">
+          <small>คะแนนล่าสุด{{ latest ? ' · รอบ ' + latest.roundNo : '' }}</small>
+          <strong>{{ latest && latest.score !== null ? formatNumber(latest.score) : '-' }}</strong>
+          <span class="delta" *ngIf="delta !== null" [class.up]="delta >= 0">{{ delta >= 0 ? '+' : '' }}{{ formatNumber(delta) }} จากรอบก่อน</span>
+        </div>
+        <div class="stat-box">
+          <small>บริจาคสะสม</small>
+          <strong>{{ donations?.latest ? formatNumber(donations?.latest?.total) : '-' }}</strong>
+          <span class="delta" *ngIf="donations?.latest">อัปเดต {{ thaiDate(donations?.latest?.recordedOn || '') }}</span>
+        </div>
+      </div>
+
+      <p class="pending-note" *ngIf="newestPending">รอบ {{ newestPending.roundNo }} ({{ thaiDate(newestPending.date) }}) ยังไม่ได้บันทึก</p>
+
+      <figure>
+        <figcaption>6 รอบล่าสุด <span>เส้นประแดง = เกณฑ์ {{ formatNumber(threshold) }}</span></figcaption>
+        <app-score-bars [cells]="recentCells" [threshold]="threshold"></app-score-bars>
+      </figure>
+
+      <button type="button" class="outline wide" (click)="showAllRounds = !showAllRounds" [attr.aria-expanded]="showAllRounds">
+        {{ showAllRounds ? 'ซ่อนคะแนนทุกรอบ' : 'ดูคะแนนทุกรอบ (' + cells.length + ' รอบ)' }}
+      </button>
+      <ol class="round-list" *ngIf="showAllRounds" reversed>
+        <li *ngFor="let cell of allCellsNewestFirst" [ngClass]="cell.state">
+          <span class="rn">รอบ {{ cell.roundNo }}</span>
+          <span class="rd">{{ thaiDate(cell.date) }}</span>
+          <span class="rv">{{ cell.score !== null ? formatNumber(cell.score) : '' }}</span>
+          <span class="rs">{{ label[cell.state] }}</span>
+        </li>
+      </ol>
+
+      <div class="donation" *ngIf="donations?.latest">
+        <button type="button" class="donation-head" (click)="showDonationHistory = !showDonationHistory" [attr.aria-expanded]="showDonationHistory">
+          <span><strong>ประวัติยอดบริจาคสะสม</strong><small>อัปเดตล่าสุด {{ thaiDate(donations?.latest?.recordedOn || '') }}</small></span>
+          <svg class="chev" [class.flip]="showDonationHistory" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <ul class="donation-list" *ngIf="showDonationHistory">
+          <li *ngFor="let update of donations?.updates; let first = first" [class.current]="first">
+            <span>{{ thaiDate(update.recordedOn) }}</span><strong>{{ formatNumber(update.total) }}</strong>
+          </li>
+        </ul>
+      </div>
+      <p class="hint">อ่านอย่างเดียว · ยอดบริจาคเป็นยอดสะสม ไม่ได้นำแต่ละครั้งมาบวกกัน</p>
+    </div>
+  </ng-container>
+</section>

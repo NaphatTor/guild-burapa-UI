@@ -3,13 +3,17 @@ import assert from 'node:assert/strict';
 import { Component, NgModule, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
-import { BehaviorSubject, Subject, of } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { SharedModule } from '../../src/app/shared/shared.module';
 import { AuthService } from '../../src/app/core/auth/auth.service';
 import { MemberApiService } from '../../src/app/core/api/member-api.service';
 import { FlowerApiService } from '../../src/app/core/api/flower-api.service';
 import { InventoryApiService } from '../../src/app/core/api/inventory-api.service';
 import { AdminApiService } from '../../src/app/core/api/admin-api.service';
+import { PerformanceApiService } from '../../src/app/core/api/performance-api.service';
+import { MemberPerformanceStripComponent } from '../../src/app/modules/seed-inventory/components/member-performance-strip/member-performance-strip.component';
+import { GuildRosterComponent } from '../../src/app/modules/seed-inventory/components/guild-roster/guild-roster.component';
+import { PerformanceAdminComponent } from '../../src/app/modules/seed-inventory/components/performance-admin/performance-admin.component';
 import { ApiError } from '../../src/app/core/api/api-error';
 import { MemberSeedsPageComponent } from '../../src/app/modules/seed-inventory/pages/member-seeds/member-seeds-page.component';
 import { GuildOverviewPageComponent } from '../../src/app/modules/seed-inventory/pages/guild-overview/guild-overview-page.component';
@@ -21,12 +25,21 @@ import { adminGuard, memberGuard } from '../../src/app/core/auth/auth.guards';
 import { CoreModule } from '../../src/app/core/core.module';
 import { AppShellComponent } from '../../src/app/core/components/app-shell/app-shell.component';
 import type { AuthState } from '../../src/app/core/auth/auth.models';
-import type { FlowerSummary, InventoryRow, MemberSummary, SeedInventory } from '../../src/app/core/api/api.models';
+import type { FlowerSummary, InventoryRow, MemberSummary, PerformanceOverview, ScoreWrite, SeedInventory } from '../../src/app/core/api/api.models';
 
+// Default performance API: no rounds and no results, so the existing seed tests see only an empty strip.
+const emptyPerformance = {
+  overview: () => of({ passThreshold: 230, rounds: [], scoreRounds: [], members: [] }),
+  rounds: () => of({ passThreshold: 230, rounds: [] }),
+  memberScores: () => of([]),
+  donations: () => of({ memberId: 'm1', latest: null, updates: [] })
+};
 @NgModule({
-  declarations: [MemberSeedsPageComponent, GuildOverviewPageComponent],
+  declarations: [MemberSeedsPageComponent, GuildOverviewPageComponent, MemberPerformanceStripComponent,
+    GuildRosterComponent, PerformanceAdminComponent],
   imports: [SharedModule],
-  exports: [MemberSeedsPageComponent, GuildOverviewPageComponent]
+  exports: [MemberSeedsPageComponent, GuildOverviewPageComponent],
+  providers: [{ provide: PerformanceApiService, useValue: emptyPerformance }]
 })
 class InventoryDomTestModule {}
 
@@ -414,4 +427,118 @@ test('Member DOM shows uncertain save, retains selected chips, checks late succe
   assert.equal(root.querySelector('.save-verification'), null);
   assert.equal(root.querySelector<HTMLInputElement>('input')!.disabled, false);
   assert.equal(root.querySelector<HTMLButtonElement>('.save')!.disabled, true);
+});
+
+// ---------- Guild performance (read-only strip, members view, ADMIN tools) ----------
+const perfRounds = [
+  { roundNo: 5, date: '2026-10-18' }, { roundNo: 6, date: '2026-10-25' }, { roundNo: 7, date: '2026-11-01' }
+];
+function perfOverview(): PerformanceOverview {
+  return {
+    passThreshold: 230, rounds: perfRounds, scoreRounds: [5, 6, 7],
+    members: [
+      { memberId: 'm1', gameName: 'DOM Player', nickname: null, donation: { total: 6980, recordedOn: '2026-10-25' },
+        scores: [{ roundNo: 5, kind: 'SCORE', score: 571 }, { roundNo: 6, kind: 'SCORE', score: 1021 }] },
+      { memberId: 'm2', gameName: 'Low Player', nickname: null, donation: null,
+        scores: [{ roundNo: 5, kind: 'SCORE', score: 245 }, { roundNo: 6, kind: 'SCORE', score: 0 }] },
+      { memberId: 'm3', gameName: 'Board Missing', nickname: null, donation: null,
+        scores: [{ roundNo: 6, kind: 'NO_SCORE', score: null }] }
+    ]
+  };
+}
+
+test('Member strip shows latest recorded round, pending round and cumulative donation without round labels', async () => {
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => of({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }), saveSeeds: () => new Subject() } },
+    { provide: FlowerApiService, useValue: { list: () => of(flowers) } },
+    { provide: PerformanceApiService, useValue: { ...emptyPerformance,
+      rounds: () => of({ passThreshold: 230, rounds: perfRounds }),
+      memberScores: () => of([{ roundNo: 5, kind: 'SCORE', score: 571 }, { roundNo: 6, kind: 'SCORE', score: 1021 }]),
+      donations: () => of({ memberId: 'm1', latest: { total: 6980, recordedOn: '2026-10-25' },
+        updates: [{ total: 6980, recordedOn: '2026-10-25' }, { total: 4710, recordedOn: '2026-10-11' }] }) } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(MemberSeedsPageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  const strip = root.querySelector('app-member-performance-strip')!;
+  assert.ok(strip, 'strip renders above the seed card');
+  assert.match(strip.textContent!, /คะแนนล่าสุด · รอบ 6 \(25 ต\.ค\. 69\)/);
+  assert.match(strip.textContent!, /1,021/); assert.match(strip.textContent!, /ผ่านเกณฑ์ 230/);
+  assert.match(strip.textContent!, /บริจาคสะสม 6,980/);
+  assert.doesNotMatch(strip.textContent!, /บริจาค[^·]*รอบ/u, 'donation is never labelled by round');
+  strip.querySelector<HTMLButtonElement>('.perf-head')!.click(); await fixture.whenStable();
+  assert.match(strip.textContent!, /รอบ 7 \(1 พ\.ย\. 69\) ยังไม่ได้บันทึก/);
+  assert.match(strip.textContent!, /\+450 จากรอบก่อน/);
+  assert.match(strip.textContent!, /ดูคะแนนทุกรอบ \(3 รอบ\)/);
+  assert.match(root.querySelector('.chips')!.textContent!, /กุหลาบแดง/, 'seeds still load next to the strip');
+});
+
+test('Member strip failure stays inside the strip and never blocks seeds', async () => {
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => of({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }), saveSeeds: () => new Subject() } },
+    { provide: FlowerApiService, useValue: { list: () => of(flowers) } },
+    { provide: PerformanceApiService, useValue: { ...emptyPerformance, rounds: () => throwError(() => new ApiError('DATA_UNAVAILABLE', 503)) } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(MemberSeedsPageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  assert.match(root.querySelector('app-member-performance-strip [role="alert"]')!.textContent!, /ข้อมูลเมล็ดพันธุ์ยังใช้งานได้ตามปกติ/);
+  assert.match(root.querySelector('.chips')!.textContent!, /กุหลาบแดง/);
+  assert.equal(root.querySelector<HTMLInputElement>('#seed-search')!.disabled, false);
+});
+
+async function rosterFixture(role: 'ADMIN' | 'MEMBER', saves: { round: number; entries: ScoreWrite[] }[] = []) {
+  const session = { state$: new BehaviorSubject<AuthState>({ status: 'authenticated', uid: 'u1', message: '',
+    profile: { uid: 'u1', username: 'user1', role, memberId: role === 'MEMBER' ? 'm1' : null, active: true } }), retryProfile() {} };
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: session },
+    { provide: InventoryApiService, useValue: { list: () => of(rows) } },
+    { provide: MemberApiService, useValue: { list: () => of([member]) } },
+    { provide: FlowerApiService, useValue: { list: () => of(flowers) } },
+    { provide: PerformanceApiService, useValue: { ...emptyPerformance, overview: () => of(perfOverview()),
+      saveScores: (round: number, entries: ScoreWrite[]) => { saves.push({ round, entries }); return of(undefined); } } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(GuildOverviewPageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  [...root.querySelectorAll<HTMLButtonElement>('.view-switch button')].find((b) => b.textContent!.includes('สมาชิก'))!.click();
+  await fixture.whenStable();
+  return { fixture, root };
+}
+
+test('Members view keeps the flower view intact, shows the latest recorded round and filters failures', async () => {
+  const { fixture, root } = await rosterFixture('MEMBER');
+  assert.equal(root.querySelectorAll('.flower').length, 0, 'flower list is hidden, not removed from the page logic');
+  assert.match(root.textContent!, /รอบ 7 \(1 พ\.ย\. 69\) สร้างแล้ว ยังไม่มีคะแนนที่บันทึก/);
+  assert.match(root.querySelector('.meta')!.textContent!, /คะแนนล่าสุด = รอบ 6/);
+  assert.equal(root.querySelectorAll('tbody tr').length, 3);
+  assert.equal(root.querySelector('.admin-bar'), null, 'MEMBER never sees ADMIN tools');
+  [...root.querySelectorAll<HTMLButtonElement>('.filter')].find((b) => b.textContent!.includes('ไม่ผ่านเกณฑ์'))!.click();
+  await fixture.whenStable();
+  const filtered = [...root.querySelectorAll('tbody tr')];
+  assert.equal(filtered.length, 1); assert.match(filtered[0].textContent!, /Low Player/);
+  assert.match(filtered[0].querySelector('.latest-col')!.textContent!, /0\s*ไม่ผ่าน/, '0 is a score that fails, not "no score"');
+  [...root.querySelectorAll<HTMLButtonElement>('.filter')].find((b) => b.textContent!.includes('ไม่มีคะแนน'))!.click();
+  await fixture.whenStable();
+  assert.match(root.querySelector('tbody tr')!.textContent!, /Board Missing/);
+});
+
+test('ADMIN saves only changed score entries and clears back to not recorded', async () => {
+  const saves: { round: number; entries: ScoreWrite[] }[] = [];
+  const { fixture, root } = await rosterFixture('ADMIN', saves);
+  root.querySelector<HTMLButtonElement>('.admin-toggle')!.click(); await fixture.whenStable();
+  const admin = root.querySelector('app-performance-admin')!;
+  assert.match(admin.querySelector('#admin-round')!.textContent!, /รอบ 7/);
+  // Round 7 has nothing stored. Enter 0 for DOM Player and mark Board Missing as absent.
+  input(admin as HTMLElement, '#score-m1', '0'); await fixture.whenStable();
+  const boardRow = [...admin.querySelectorAll('.score-rows li')].find((li) => li.textContent!.includes('Board Missing'))!;
+  [...boardRow.querySelectorAll<HTMLButtonElement>('.kinds button')].find((b) => b.textContent!.includes('ไม่อยู่'))!.click();
+  await fixture.whenStable();
+  assert.match(admin.textContent!, /ได้ 0 คะแนน · ต่ำกว่าเกณฑ์/);
+  [...admin.querySelectorAll<HTMLButtonElement>('button.primary')].find((b) => b.textContent!.includes('บันทึกคะแนนรอบ 7'))!.click();
+  await fixture.whenStable();
+  assert.deepEqual(saves, [{ round: 7, entries: [{ memberId: 'm3', kind: 'ABSENT' }, { memberId: 'm1', kind: 'SCORE', score: 0 }] }]);
+  assert.match(admin.querySelector('.success')!.textContent!, /บันทึกคะแนนรอบ 7 แล้ว 2 คน/);
 });

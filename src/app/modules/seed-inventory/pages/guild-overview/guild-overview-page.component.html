@@ -1,4 +1,10 @@
 <section class="page-head rise" style="--i: 0"><div><div class="eyebrow">GUILD OVERVIEW</div><h1>ภาพรวมเมล็ดพันธุ์ในกิล</h1><p>ค้นหาดอกไม้จากเควสเรือ แล้วดูว่าสมาชิก Active คนไหนมีเมล็ดนั้น</p></div></section>
+<div class="view-switch" role="tablist" aria-label="มุมมองภาพรวม">
+  <button type="button" role="tab" [attr.aria-selected]="view === 'flowers'" [class.on]="view === 'flowers'" (click)="view = 'flowers'">ดอกไม้</button>
+  <button type="button" role="tab" [attr.aria-selected]="view === 'members'" [class.on]="view === 'members'" (click)="view = 'members'">สมาชิก</button>
+</div>
+<app-guild-roster *ngIf="view === 'members'"></app-guild-roster>
+<ng-container *ngIf="view === 'flowers'">
 <div class="message loading-line" role="status" *ngIf="loading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดภาพรวมเมล็ดพันธุ์…</div>
 <div class="skeletons" aria-hidden="true" *ngIf="loading"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton short"></div></div>
 <p class="hint wake-hint" *ngIf="loading">เซิร์ฟเวอร์แบบฟรีอาจใช้เวลาตื่นขึ้นมาครั้งแรกราวครึ่งนาที ไม่ต้องรีเฟรชหน้า</p>
@@ -25,3 +31,4 @@
   </div>
   <ng-template #noRows><div class="empty">{{ query.trim() ? 'ไม่พบดอกไม้ที่ตรงกับคำค้นหา' : 'ยังไม่มีดอกไม้ในรายการระบบกลาง' }}</div></ng-template>
 </section>
+</ng-container>

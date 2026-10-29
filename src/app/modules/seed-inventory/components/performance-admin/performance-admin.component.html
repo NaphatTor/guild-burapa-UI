@@ -1,0 +1,92 @@
+<section class="admin card" aria-label="เครื่องมือ ADMIN ผลงานกิลด์" [attr.aria-busy]="busy">
+  <div class="tabs" role="tablist" aria-label="เครื่องมือ ADMIN">
+    <button type="button" role="tab" [attr.aria-selected]="tab === 'scores'" [class.on]="tab === 'scores'" (click)="selectTab('scores')">บันทึกคะแนน</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab === 'round'" [class.on]="tab === 'round'" (click)="selectTab('round')">สร้างรอบใหม่</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab === 'donation'" [class.on]="tab === 'donation'" (click)="selectTab('donation')">ยอดบริจาค</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab === 'threshold'" [class.on]="tab === 'threshold'" (click)="selectTab('threshold')">เกณฑ์ผ่าน</button>
+  </div>
+
+  <div class="success" role="status" *ngIf="message">{{ message }}</div>
+  <div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+  <!-- Scores -->
+  <div class="pane" *ngIf="tab === 'scores'">
+    <div class="empty" *ngIf="!overview?.rounds?.length">ยังไม่มีรอบแข่ง สร้างรอบแรกก่อน <button class="outline" type="button" (click)="selectTab('round')">สร้างรอบใหม่</button></div>
+    <ng-container *ngIf="overview?.rounds?.length">
+      <label for="admin-round">รอบที่บันทึก</label>
+      <select id="admin-round" [ngModel]="roundNo" (ngModelChange)="onRoundChange($event)" [disabled]="busy || dirtyCount > 0">
+        <option *ngFor="let round of overview?.rounds?.slice()?.reverse()" [ngValue]="round.roundNo">รอบ {{ round.roundNo }} · {{ thaiDate(round.date) }}</option>
+      </select>
+      <p class="hint" *ngIf="dirtyCount > 0">บันทึกหรือยกเลิกการแก้ไขก่อนเปลี่ยนรอบ</p>
+      <p class="hint">กรอกแล้ว {{ recordedCount }} / {{ rows.length }} คน · เกณฑ์ผ่าน {{ formatNumber(overview?.passThreshold) }} · ช่องว่าง = ยังไม่บันทึก</p>
+      <div class="message loading-line" role="status" *ngIf="rowsLoading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดคะแนนของรอบนี้…</div>
+      <ul class="score-rows" *ngIf="!rowsLoading">
+        <li *ngFor="let row of rows; trackBy: trackMember" [class.below]="isBelow(row)">
+          <span class="who">{{ row.name }}</span>
+          <label class="sr-only" [for]="'score-' + row.memberId">คะแนนของ {{ row.name }}</label>
+          <input [id]="'score-' + row.memberId" inputmode="numeric" autocomplete="off" [(ngModel)]="row.score"
+            (ngModelChange)="row.kind = row.score.trim() ? 'SCORE' : (row.kind === 'SCORE' ? '' : row.kind)"
+            [disabled]="busy || (row.kind !== '' && row.kind !== 'SCORE')" placeholder="คะแนน">
+          <span class="kinds" role="group" [attr.aria-label]="'ประเภทผลของ ' + row.name">
+            <button type="button" *ngFor="let kind of kinds" [class.on]="row.kind === kind.key" [attr.aria-pressed]="row.kind === kind.key"
+              [disabled]="busy" (click)="setKind(row, kind.key)">{{ kind.text }}</button>
+          </span>
+          <small class="note" *ngIf="isBelow(row)">{{ row.score.trim() === '0' ? 'ได้ 0 คะแนน · ' : '' }}ต่ำกว่าเกณฑ์</small>
+          <small class="note muted" *ngIf="row.kind === '' && row.originalKind !== ''">จะล้างกลับเป็นยังไม่บันทึก</small>
+        </li>
+      </ul>
+      <div class="actions">
+        <button type="button" class="outline" [disabled]="busy || !dirtyCount" (click)="loadRound()">ยกเลิกการแก้ไข</button>
+        <button type="button" class="primary" [disabled]="busy || !dirtyCount" (click)="saveScores()">
+          <span class="spinner" *ngIf="busy" aria-hidden="true"></span>บันทึกคะแนนรอบ {{ roundNo }}{{ dirtyCount ? ' (' + dirtyCount + ' คน)' : '' }}
+        </button>
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- New round -->
+  <form class="pane grid2" *ngIf="tab === 'round'" (ngSubmit)="createRound()">
+    <div>
+      <label for="new-round-no">รอบที่</label>
+      <input id="new-round-no" type="number" min="1" step="1" name="roundNo" [(ngModel)]="newRoundNo" [disabled]="busy">
+    </div>
+    <div>
+      <label for="new-round-date">วันที่แข่ง</label>
+      <input id="new-round-date" type="date" name="roundDate" [(ngModel)]="newRoundDate" [disabled]="busy">
+    </div>
+    <p class="hint wide">เพิ่มรอบได้เรื่อย ๆ ไม่จำกัดจำนวน เลขรอบซ้ำจะบันทึกไม่ได้</p>
+    <button class="primary wide" type="submit" [disabled]="busy">สร้างรอบ {{ newRoundNo }}</button>
+  </form>
+
+  <!-- Donation -->
+  <form class="pane grid2" *ngIf="tab === 'donation'" (ngSubmit)="addDonation()">
+    <div class="wide">
+      <label for="don-member">สมาชิก</label>
+      <select id="don-member" name="member" [(ngModel)]="donationMemberId" (ngModelChange)="confirmLowerTotal = false" [disabled]="busy">
+        <option *ngFor="let member of members" [ngValue]="member.memberId">{{ memberName(member) }}</option>
+      </select>
+      <p class="hint" *ngIf="currentDonation !== null">ยอดสะสมล่าสุดตอนนี้ {{ formatNumber(currentDonation) }}</p>
+    </div>
+    <div>
+      <label for="don-total">ยอดบริจาคสะสม</label>
+      <input id="don-total" inputmode="numeric" name="total" autocomplete="off" [(ngModel)]="donationTotal" (ngModelChange)="confirmLowerTotal = false" [disabled]="busy" placeholder="เช่น ยอดสะสมที่เห็นในเกม">
+    </div>
+    <div>
+      <label for="don-date">ข้อมูล ณ วันที่</label>
+      <input id="don-date" type="date" name="recordedOn" [(ngModel)]="donationDate" [disabled]="busy">
+    </div>
+    <p class="hint wide">กรอกยอดสะสมทั้งหมด ณ วันนั้น ไม่ใช่ยอดที่เพิ่มขึ้น ระบบเก็บทุกครั้งเป็นประวัติและไม่นำมาบวกกัน</p>
+    <div class="notice wide" role="alert" *ngIf="confirmLowerTotal">ยอดนี้น้อยกว่ายอดสะสมล่าสุด ({{ formatNumber(currentDonation) }}) กดบันทึกอีกครั้งเพื่อยืนยัน</div>
+    <button class="primary wide" type="submit" [disabled]="busy">บันทึกยอดสะสม</button>
+  </form>
+
+  <!-- Threshold -->
+  <form class="pane grid2" *ngIf="tab === 'threshold'" (ngSubmit)="saveThreshold()">
+    <div>
+      <label for="threshold">เกณฑ์ผ่านต่อรอบ (คะแนน)</label>
+      <input id="threshold" inputmode="numeric" name="threshold" [(ngModel)]="threshold" [disabled]="busy">
+    </div>
+    <p class="hint wide">คะแนนที่ต่ำกว่าเกณฑ์จะแสดงเป็นไม่ผ่าน ค่าเริ่มต้นคือ 230</p>
+    <button class="primary wide" type="submit" [disabled]="busy">บันทึกเกณฑ์</button>
+  </form>
+</section>

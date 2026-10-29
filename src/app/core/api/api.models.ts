@@ -73,3 +73,30 @@ export type BackendErrorCode = 'AUTHENTICATION_REQUIRED' | 'ACCESS_DENIED' | 'IN
 export interface ApiErrorEnvelope {
   error: { code: BackendErrorCode; message: string };
 }
+
+// ---------- Guild performance (race scores, cumulative donations) ----------
+// A round with no entry for a member is "not recorded yet"; that is a fourth state next to these three.
+export type ScoreKind = 'SCORE' | 'NO_SCORE' | 'ABSENT';
+
+export interface CompetitionRound { roundNo: number; date: string; }
+export interface RoundScore { roundNo: number; kind: ScoreKind; score: number | null; }
+/** A cumulative total as reported on recordedOn. Totals from different dates are snapshots and are never added. */
+export interface DonationRecord { total: number; recordedOn: string; }
+export interface MemberPerformance {
+  memberId: string;
+  gameName: string;
+  nickname: string | null;
+  scores: RoundScore[];
+  donation: DonationRecord | null;
+}
+export interface PerformanceOverview {
+  passThreshold: number;
+  rounds: CompetitionRound[];
+  scoreRounds: number[];
+  members: MemberPerformance[];
+}
+export interface RoundsInfo { passThreshold: number; rounds: CompetitionRound[]; }
+export interface DonationHistory { memberId: string; latest: DonationRecord | null; updates: DonationRecord[]; }
+export type ScoreWrite =
+  | { memberId: string; kind: 'SCORE'; score: number }
+  | { memberId: string; kind: 'NO_SCORE' | 'ABSENT' | 'CLEAR' };

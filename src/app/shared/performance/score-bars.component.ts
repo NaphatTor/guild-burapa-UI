@@ -1,0 +1,52 @@
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { STATE_LABEL, ScoreCell, thaiDate, formatNumber } from './performance-view';
+
+interface Bar { key: number; height: number; cssClass: string; label: string; date: string; title: string; }
+
+/** CSS-only bar chart for a member's rounds. No chart library. */
+@Component({
+  standalone: false,
+  selector: 'app-score-bars',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="bars" [class.mini]="mini" role="img" [attr.aria-label]="summary">
+      <span class="threshold" *ngIf="!mini && threshold > 0" [style.bottom.px]="thresholdBottom" aria-hidden="true"></span>
+      <span class="col" *ngFor="let bar of bars; trackBy: trackRound" [title]="bar.title" aria-hidden="true">
+        <span class="value" *ngIf="!mini">{{ bar.label }}</span>
+        <span class="bar" [ngClass]="bar.cssClass" [style.height.px]="bar.height"></span>
+      </span>
+    </div>
+    <div class="dates" *ngIf="!mini" aria-hidden="true">
+      <span *ngFor="let bar of bars; trackBy: trackRound">รอบ {{ bar.key }}<br>{{ bar.date }}</span>
+    </div>`,
+  styleUrls: ['./score-bars.component.scss']
+})
+export class ScoreBarsComponent {
+  @Input() cells: ScoreCell[] = [];
+  @Input() threshold = 0;
+  @Input() mini = false;
+
+  private get chartHeight(): number { return this.mini ? 28 : 104; }
+  private get max(): number {
+    return Math.max(1, this.threshold, ...this.cells.map((cell) => cell.score ?? 0));
+  }
+  get thresholdBottom(): number { return Math.round((this.threshold / this.max) * this.chartHeight); }
+
+  get bars(): Bar[] {
+    return this.cells.map((cell) => {
+      const numeric = cell.score !== null;
+      const height = cell.state === 'pending' ? this.chartHeight
+        : numeric ? Math.max(4, Math.round(((cell.score ?? 0) / this.max) * this.chartHeight)) : 4;
+      const label = numeric ? formatNumber(cell.score) : cell.state === 'pending' ? 'รอ' : cell.state === 'noScore' ? 'ไม่มี' : '-';
+      return { key: cell.roundNo, height, cssClass: cell.state, label, date: thaiDate(cell.date, false),
+        title: `รอบ ${cell.roundNo}: ${numeric ? formatNumber(cell.score) : STATE_LABEL[cell.state]}` };
+    });
+  }
+
+  get summary(): string {
+    if (!this.cells.length) return 'ยังไม่มีรอบแข่ง';
+    return this.cells.map((cell) => `รอบ ${cell.roundNo} ${cell.score !== null ? formatNumber(cell.score) : ''} ${STATE_LABEL[cell.state]}`.replace(/\s+/g, ' ')).join(', ');
+  }
+
+  trackRound(_: number, bar: Bar): number { return bar.key; }
+}

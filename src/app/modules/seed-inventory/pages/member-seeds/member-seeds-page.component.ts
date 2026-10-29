@@ -87,6 +87,12 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.authSubscription.unsubscribe(); this.requests.unsubscribe(); this.seedRequest.unsubscribe();
   }
 
+  /** Name for the read-only performance strip; it does not affect seed loading or saving. */
+  get currentMemberName(): string {
+    const member = this.members.find((m) => m.memberId === this.currentMemberId);
+    return member ? this.memberName(member) : '';
+  }
+
   memberName(member: MemberSummary): string {
     return member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName;
   }

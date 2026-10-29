@@ -102,3 +102,10 @@ Post-deploy smoke test must back up its target first and leave no changed data. 
 Not covered, so do not read the result as production acceptance: the dev (not the production) Angular build was served; only Chromium was used (no Firefox, Safari or physical phone, 390px is an emulated viewport); Render Free cold start time and the lost-response case were simulated with request interception, not measured on the real host; no run against production Firebase or Render; Docker image health of the current revision is still unchecked.
 
 Readiness: all local gates now pass (API 123 tests with the real Emulator and one live-smoke skip, UI 89 tests and build, real-browser flows above). The code is ready for the owner to authorize the experimental deploy described above; the deploy itself and the post-deploy smoke test have not been run.
+
+## 2026-10-29 guild performance release (code only)
+
+- New: performance strip on the seeds page, "ดอกไม้ | สมาชิก" switch on the overview with ADMIN tools (rounds, scores, cumulative donations, pass threshold). No new navigation item, no new dependency, no rules/index change. Seeds code changed by one template line and one read-only getter.
+- Gates before deploy: `npm test` 97 passed / 0 failed (8 new), `npm run build` passed; production bundle contains the Render API URL and no localhost or Emulator URL. Real-browser check against the local Emulator at 390, 820 and 1280 px: no horizontal overflow, ADMIN flow (create round, scores incl. 0 and "no score", donation with lower-total confirmation), member strip, detail sheet, Escape to close.
+- Pre-release Hosting live release: 2026-10-29 09:06:13 (+07). Rollback: Firebase Console > Hosting > release history > the release before this one.
+- No production data is imported by this release. Sheet import waits for a confirmed mapping; see the API repo `docs/performance.md`.

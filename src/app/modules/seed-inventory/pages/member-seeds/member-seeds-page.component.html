@@ -6,6 +6,7 @@
     <p>เลือกชื่อของคุณและใส่ดอกไม้ที่คุณมี</p>
   </div>
 </section>
+<app-member-performance-strip *ngIf="loaded && currentMemberId" [memberId]="currentMemberId" [memberName]="currentMemberName"></app-member-performance-strip>
 <div class="message loading-line" role="status" *ngIf="loading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดข้อมูล…</div>
 <div class="skeletons" aria-hidden="true" *ngIf="loading && !loaded"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton short"></div></div>
 <p class="hint wake-hint" *ngIf="loading && !loaded">เซิร์ฟเวอร์แบบฟรีอาจใช้เวลาตื่นขึ้นมาครั้งแรกราวครึ่งนาที ไม่ต้องรีเฟรชหน้า</p>

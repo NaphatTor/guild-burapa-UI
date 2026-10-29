@@ -1,0 +1,117 @@
+<div class="message loading-line" role="status" *ngIf="loading && !overview"><span class="spinner" aria-hidden="true"></span>กำลังโหลดผลงานสมาชิก…</div>
+<div class="skeletons" aria-hidden="true" *ngIf="loading && !overview"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton short"></div></div>
+<p class="hint wake-hint" *ngIf="loading && !overview">เซิร์ฟเวอร์แบบฟรีอาจใช้เวลาตื่นขึ้นมาครั้งแรกราวครึ่งนาที ไม่ต้องรีเฟรชหน้า</p>
+<div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }} <button class="outline" type="button" (click)="load()">ลองโหลดใหม่</button></div>
+
+<ng-container *ngIf="overview">
+  <div class="admin-bar" *ngIf="isAdmin">
+    <span class="admin-title">เครื่องมือ ADMIN</span>
+    <button type="button" class="admin-toggle" (click)="adminOpen = !adminOpen" [attr.aria-expanded]="adminOpen" aria-controls="perf-admin">
+      {{ adminOpen ? 'ปิดเครื่องมือ' : 'เปิดเครื่องมือ' }}
+    </button>
+  </div>
+  <app-performance-admin id="perf-admin" *ngIf="isAdmin && adminOpen" [overview]="overview" (changed)="onAdminChanged()"></app-performance-admin>
+
+  <div class="stats">
+    <div class="stat"><span>สมาชิกที่ยังอยู่</span><strong>{{ overview.members.length }}</strong></div>
+    <div class="stat"><span>ไม่ผ่านเกณฑ์{{ latestRound ? ' รอบ ' + latestRound.roundNo : '' }}</span><strong class="fail">{{ count('fail') }}</strong></div>
+    <div class="stat"><span>ไม่มีคะแนน{{ latestRound ? ' รอบ ' + latestRound.roundNo : '' }}</span><strong class="warn">{{ count('noScore') }}</strong></div>
+  </div>
+  <p class="pending-note" *ngIf="pendingRound">รอบ {{ pendingRound.roundNo }} ({{ thaiDate(pendingRound.date) }}) สร้างแล้ว ยังไม่มีคะแนนที่บันทึก</p>
+
+  <div class="layout">
+    <section class="card roster" [attr.aria-busy]="loading">
+      <div class="toolbar">
+        <label class="sr-only" for="roster-search">ค้นหาชื่อสมาชิก</label>
+        <input id="roster-search" type="search" autocomplete="off" [(ngModel)]="query" placeholder="ค้นหาชื่อสมาชิก">
+        <label class="sr-only" for="roster-sort">เรียงตาม</label>
+        <select id="roster-sort" [(ngModel)]="sort">
+          <option value="latest">เรียงตามคะแนนล่าสุด</option>
+          <option value="donation">เรียงตามยอดบริจาค</option>
+          <option value="name">เรียงตามชื่อ</option>
+        </select>
+      </div>
+      <div class="chips-row" role="group" aria-label="ตัวกรอง">
+        <button type="button" *ngFor="let item of filters" class="filter" [class.on]="filter === item.key"
+          [attr.aria-pressed]="filter === item.key" (click)="setFilter(item.key)">{{ item.text }}</button>
+      </div>
+      <div class="meta">
+        <span>แสดง {{ rows.length }} คน{{ latestRound ? ' · คะแนนล่าสุด = รอบ ' + latestRound.roundNo + ' (' + thaiDate(latestRound.date) + ')' : '' }}</span>
+        <button type="button" class="outline small" (click)="toggleAllRounds()" [disabled]="loading" [attr.aria-pressed]="showAllRounds">
+          {{ showAllRounds ? 'แสดง 6 รอบล่าสุด' : 'แสดงทุกรอบ (' + overview.rounds.length + ')' }}
+        </button>
+      </div>
+
+      <div class="empty" *ngIf="!overview.members.length">ยังไม่มีสมาชิกที่ยังอยู่ในกิลด์ในระบบ</div>
+      <div class="empty" *ngIf="overview.members.length && !overview.rounds.length">ยังไม่มีรอบแข่ง เมื่อผู้ดูแลสร้างรอบแรก คะแนนจะแสดงที่นี่</div>
+      <div class="empty" *ngIf="overview.members.length && !rows.length">
+        ไม่พบสมาชิกที่ตรงกับคำค้นหาหรือตัวกรอง
+        <div><button class="outline" type="button" (click)="resetFilters()">ล้างตัวกรอง</button></div>
+      </div>
+
+      <div class="table-wrap" *ngIf="rows.length">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" class="name-col">สมาชิก</th>
+              <th scope="col" class="round-col" *ngFor="let round of windowRounds; trackBy: trackRound"
+                [class.current]="latestRound?.roundNo === round.roundNo">รอบ {{ round.roundNo }}<small>{{ thaiDate(round.date, false) }}</small></th>
+              <th scope="col" class="mini-col">แนวโน้ม</th>
+              <th scope="col" class="latest-col">ล่าสุด</th>
+              <th scope="col" class="don-col">บริจาคสะสม</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of rows; trackBy: trackMember" [class.selected]="row.member.memberId === selectedId" [class.flag]="row.latest?.state === 'fail'">
+              <th scope="row" class="name-col"><button type="button" class="name-btn" (click)="open(row)">{{ row.name }}</button></th>
+              <td class="round-col" *ngFor="let cell of row.cells; trackBy: trackRound" [ngClass]="cell.state" [title]="label[cell.state]">
+                {{ cell.score !== null ? formatNumber(cell.score) : (cell.state === 'noScore' ? 'ไม่มีคะแนน' : cell.state === 'pending' ? 'รอ' : '-') }}
+              </td>
+              <td class="mini-col"><app-score-bars [cells]="row.cells" [threshold]="overview.passThreshold" [mini]="true"></app-score-bars></td>
+              <td class="latest-col" [ngClass]="row.latest?.state || 'pending'">
+                <strong>{{ row.latest?.score !== null && row.latest?.score !== undefined ? formatNumber(row.latest?.score) : '-' }}</strong>
+                <small>{{ row.latest ? label[row.latest.state] : 'ยังไม่มีรอบ' }}</small>
+              </td>
+              <td class="don-col">{{ formatNumber(row.member.donation?.total) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside class="detail" *ngIf="selected as row" role="dialog" aria-modal="false" aria-labelledby="detail-title">
+      <div class="detail-head">
+        <div>
+          <small>รายละเอียด</small>
+          <h2 id="detail-title">{{ row.name }}</h2>
+          <small *ngIf="detailCells.length">ไม่ผ่านเกณฑ์ {{ failCount(detailCells) }} จาก {{ detailCells.length }} รอบ</small>
+        </div>
+        <button type="button" class="close" (click)="closeDetail()" aria-label="ปิดรายละเอียด">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="message loading-line" role="status" *ngIf="detailLoading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดประวัติ…</div>
+      <div class="error" role="alert" *ngIf="detailError">{{ detailError }} <button class="outline" type="button" (click)="open(row)">ลองใหม่</button></div>
+      <ng-container *ngIf="!detailLoading && !detailError">
+        <h3>คะแนนทุกรอบ <span>(ล่าสุดอยู่บน)</span></h3>
+        <ol class="round-list">
+          <li *ngFor="let cell of detailCells; trackBy: trackRound" [ngClass]="cell.state">
+            <span class="rn">รอบ {{ cell.roundNo }}</span><span class="rd">{{ thaiDate(cell.date) }}</span>
+            <span class="rv">{{ cell.score !== null ? formatNumber(cell.score) : '' }}</span><span class="rs">{{ label[cell.state] }}</span>
+          </li>
+        </ol>
+        <h3>ยอดบริจาคสะสม</h3>
+        <p class="don-latest" *ngIf="detailDonations?.latest; else noDonation">
+          <strong>{{ formatNumber(detailDonations?.latest?.total) }}</strong><small>อัปเดตล่าสุด {{ thaiDate(detailDonations?.latest?.recordedOn || '') }}</small>
+        </p>
+        <ng-template #noDonation><p class="hint">ยังไม่มีการบันทึกยอดบริจาค</p></ng-template>
+        <ul class="donation-list" *ngIf="(detailDonations?.updates?.length || 0) > 1">
+          <li *ngFor="let update of detailDonations?.updates; let first = first" [class.current]="first">
+            <span>{{ thaiDate(update.recordedOn) }}</span><strong>{{ formatNumber(update.total) }}</strong>
+          </li>
+        </ul>
+      </ng-container>
+    </aside>
+  </div>
+  <div class="backdrop" *ngIf="selectedId" (click)="closeDetail()" aria-hidden="true"></div>
+</ng-container>

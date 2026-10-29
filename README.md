@@ -54,3 +54,9 @@ An explicit profile retry from access-denied now returns automatically to a safe
 ## Live MEMBER acceptance and recovery
 
 After the initial read-only inspection, the owner explicitly approved a separate synthetic member and temporary MEMBER account. Live login/reload/logout, self save/readback, cross-member/Admin denial, Overview/search and natural cold-start retry all passed. The synthetic account/member/seed data were deleted and all 160 pre-existing Firestore documents plus the original Auth UID set were verified unchanged. The [migration/recovery guide](migration/README.md#live-member-acceptance-and-recovery-2026-10-28) links the API's scoped backup, cleanup, Emulator restore rehearsal and independent code rollback procedures. Full production restoration and release rollback remain pending.
+
+## Guild performance (2026-10-29; not deployed)
+
+- Seeds page: a read-only strip for the selected member (latest recorded round, pass/fail against the threshold, six newest rounds, every round on demand, latest cumulative donation with dated history). It loads separately, so its failure never blocks seeds.
+- Overview page: a "ดอกไม้ | สมาชิก" switch. The members view lists active members only, with search, filters, sorting, all rounds on demand and a detail panel (bottom sheet below 1100 px). ADMIN tools: create rounds, record scores, update cumulative donations, change the pass threshold.
+- No new navigation item and no new dependency. API contract and import: see the API repo `docs/performance.md`.

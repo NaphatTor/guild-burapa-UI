@@ -10,6 +10,7 @@
     "test:api": "node scripts/test-api.mjs",
     "test:member-seeds": "node scripts/test-member-seeds.mjs",
     "test:overview": "node scripts/test-overview.mjs",
+    "test:performance": "node scripts/test-performance.mjs",
     "test:admin": "node scripts/test-admin.mjs",
     "test:dom": "node scripts/test-dom.mjs",
     "test:migration": "node scripts/test-migration.mjs",

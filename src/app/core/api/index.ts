@@ -10,3 +10,4 @@ export * from './member-api.service';
 export * from './flower-api.service';
 export * from './inventory-api.service';
 export * from './admin-api.service';
+export * from './performance-api.service';
