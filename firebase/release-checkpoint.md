@@ -109,3 +109,9 @@ Readiness: all local gates now pass (API 123 tests with the real Emulator and on
 - Gates before deploy: `npm test` 97 passed / 0 failed (8 new), `npm run build` passed; production bundle contains the Render API URL and no localhost or Emulator URL. Real-browser check against the local Emulator at 390, 820 and 1280 px: no horizontal overflow, ADMIN flow (create round, scores incl. 0 and "no score", donation with lower-total confirmation), member strip, detail sheet, Escape to close.
 - Pre-release Hosting live release: 2026-10-29 09:06:13 (+07). Rollback: Firebase Console > Hosting > release history > the release before this one.
 - No production data is imported by this release. Sheet import waits for a confirmed mapping; see the API repo `docs/performance.md`.
+
+### Deployed 2026-10-29 (+07)
+
+- API: Manual Deploy on the existing Render Free service by the owner (intended commit a4137e0). After deploy: `/health` 200, `/health/ready` 503 once during cold start then 200, `/auth/me`, `/performance`, `/performance/rounds` 401 without a token, CORS preflight from `https://burapa-ed6dd.web.app` 200 with that origin and from an unrelated origin 403. An unauthenticated probe cannot tell the API revision apart, so the deployed commit is confirmed from the Render Events page, not from these probes.
+- UI: `firebase deploy --only hosting` of 70c21ee at about 11:16 (+07), message "UI 70c21ee guild performance". Fresh browser context: `/inventory/member`, `/inventory/overview` and `/admin` redirect to login with the return URL, no console error, no Emulator banner, only `burapa-ed6dd.web.app` requested, served bundle contains the new performance calls. Previous Hosting release for rollback: 2026-10-29 09:06:13 (+07).
+- Not done by tooling: signed-in smoke (ADMIN and MEMBER) because production passwords are entered only by the owner. No production data was written and no sheet data was imported.
