@@ -1,0 +1,70 @@
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, ViewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+
+let nextId = 0;
+
+/**
+ * Reusable dialog: a centred modal on desktop and a bottom sheet on a phone.
+ * Built on the native <dialog>, so focus stays inside, Escape closes it and focus returns to the opener.
+ * The parent owns the `open` state and listens to `closed` (Escape, the × button or a click on the backdrop).
+ */
+@Component({
+  selector: 'app-modal',
+  imports: [CommonModule],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <dialog #dialog class="modal" [attr.aria-labelledby]="titleId" (cancel)="requestClose($event)" (click)="onBackdropClick($event)">
+      <div class="modal-head">
+        <span class="eyebrow">{{ eyebrow }}</span>
+        <button type="button" class="close" aria-label="ปิดหน้าต่าง" (click)="requestClose()"><span aria-hidden="true">×</span></button>
+      </div>
+      <h2 [id]="titleId">{{ heading }}</h2>
+      <ng-container *ngIf="visible"><ng-content></ng-content></ng-container>
+    </dialog>`,
+  styleUrls: ['./app-modal.component.scss'],
+})
+export class AppModalComponent implements OnChanges, OnDestroy {
+  @Input() open = false;
+  @Input() heading = '';
+  @Input() eyebrow = 'GUILD BURAPA';
+  @Output() readonly closed = new EventEmitter<void>();
+  @ViewChild('dialog', { static: true }) private dialog!: ElementRef<HTMLDialogElement>;
+
+  readonly titleId = `modal-title-${++nextId}`;
+  visible = false;
+  private opener: HTMLElement | null = null;
+
+  ngOnChanges(): void {
+    const dialog = this.dialog.nativeElement;
+    if (this.open && !dialog.hasAttribute('open')) {
+      this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      this.visible = true;
+      if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+    } else if (!this.open && dialog.hasAttribute('open')) {
+      this.shut();
+    }
+  }
+
+  ngOnDestroy(): void { if (this.dialog.nativeElement.hasAttribute('open')) this.shut(); }
+
+  requestClose(event?: Event): void {
+    // Escape fires "cancel": let the parent decide, so the native dialog never closes behind its back.
+    event?.preventDefault();
+    this.closed.emit();
+  }
+
+  onBackdropClick(event: MouseEvent): void {
+    const dialog = this.dialog.nativeElement;
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) this.closed.emit();
+  }
+
+  private shut(): void {
+    const dialog = this.dialog.nativeElement;
+    if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute('open');
+    this.visible = false;
+    this.opener?.focus();
+    this.opener = null;
+  }
+}

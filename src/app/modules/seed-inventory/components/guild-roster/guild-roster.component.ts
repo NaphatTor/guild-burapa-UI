@@ -1,9 +1,8 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, HostListener, OnDestroy, OnInit, Output } from '@angular/core';
 import { Subscription, forkJoin } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
 import type { CompetitionRound, DonationHistory, MemberPerformance, PerformanceOverview } from '../../../../core/api/api.models';
-import { AuthService } from '../../../../core/auth/auth.service';
 import {
   STATE_LABEL, ScoreCell, cellFor, cellsFor, formatNumber, latestRecordedRound, thaiDate
 } from '../../../../shared/performance/performance-view';
@@ -18,7 +17,7 @@ export interface RosterRow {
   latest: ScoreCell | null;
 }
 
-/** "Members" view of the guild overview: active members only, newest six rounds by default. */
+/** "ภาพรวมคะแนน" tab of the guild league page: active members only, newest six rounds by default. */
 @Component({
   standalone: false,
   selector: 'app-guild-roster',
@@ -34,8 +33,6 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   filter: RosterFilter = 'all';
   sort: RosterSort = 'latest';
   showAllRounds = false;
-  isAdmin = false;
-  adminOpen = false;
 
   selectedId = '';
   detailCells: ScoreCell[] = [];
@@ -52,21 +49,14 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   ];
   private request = new Subscription();
   private detailRequest = new Subscription();
-  private readonly subscriptions = new Subscription();
+  /** Emits every complete overview so the score-recording tab always works from the same data. */
+  @Output() readonly overviewChange = new EventEmitter<PerformanceOverview>();
 
-  constructor(private readonly api: PerformanceApiService, private readonly auth: AuthService,
-    private readonly changeDetector: ChangeDetectorRef) {}
+  constructor(private readonly api: PerformanceApiService, private readonly changeDetector: ChangeDetectorRef) {}
 
-  ngOnInit(): void {
-    this.subscriptions.add(this.auth.state$.subscribe((state) => {
-      this.isAdmin = state.status === 'authenticated' && !!state.profile?.active && state.profile.role === 'ADMIN';
-      if (!this.isAdmin) this.adminOpen = false;
-      this.changeDetector.markForCheck();
-    }));
-    this.load();
-  }
+  ngOnInit(): void { this.load(); }
 
-  ngOnDestroy(): void { this.request.unsubscribe(); this.detailRequest.unsubscribe(); this.subscriptions.unsubscribe(); }
+  ngOnDestroy(): void { this.request.unsubscribe(); this.detailRequest.unsubscribe(); }
 
   /** Rounds shown as columns, oldest first. */
   get windowRounds(): CompetitionRound[] {
@@ -135,7 +125,7 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
         if (this.showAllRounds && (windowSize ?? 0) < overview.rounds.length) {
           this.overview = overview; this.load(); return;
         }
-        this.overview = overview; this.loading = false;
+        this.overview = overview; this.loading = false; this.overviewChange.emit(overview);
         if (this.selectedId && !overview.members.some((member) => member.memberId === this.selectedId)) this.closeDetail();
         this.changeDetector.markForCheck();
       },

@@ -1,10 +1,4 @@
-<section class="page-head rise" style="--i: 0"><div><div class="eyebrow">GUILD OVERVIEW</div><h1>ภาพรวมเมล็ดพันธุ์ในกิล</h1><p>ค้นหาดอกไม้จากเควสเรือ แล้วดูว่าสมาชิก Active คนไหนมีเมล็ดนั้น</p></div></section>
-<div class="view-switch" role="tablist" aria-label="มุมมองภาพรวม">
-  <button type="button" role="tab" [attr.aria-selected]="view === 'flowers'" [class.on]="view === 'flowers'" (click)="view = 'flowers'">ดอกไม้</button>
-  <button type="button" role="tab" [attr.aria-selected]="view === 'members'" [class.on]="view === 'members'" (click)="view = 'members'">สมาชิก</button>
-</div>
-<app-guild-roster *ngIf="view === 'members'"></app-guild-roster>
-<ng-container *ngIf="view === 'flowers'">
+<section class="page-head rise" style="--i: 0"><div><div class="eyebrow">GROWING TOGETHER</div><h1>ดอกไม้ในกิลด์</h1><p>ค้นหาดอกไม้จากเควสเรือ แล้วดูว่าสมาชิก Active คนไหนมีเมล็ดนั้น</p></div></section>
 <div class="message loading-line" role="status" *ngIf="loading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดภาพรวมเมล็ดพันธุ์…</div>
 <div class="skeletons" aria-hidden="true" *ngIf="loading"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton short"></div></div>
 <p class="hint wake-hint" *ngIf="loading">เซิร์ฟเวอร์แบบฟรีอาจใช้เวลาตื่นขึ้นมาครั้งแรกราวครึ่งนาที ไม่ต้องรีเฟรชหน้า</p>
@@ -17,7 +11,7 @@
   <div class="list" *ngIf="rows.length; else noRows">
     <article class="flower" *ngFor="let row of rows" [class.open]="expandedFlower === row.flowerId">
       <button type="button" class="flower-head" (click)="toggle(row.flowerId)" [attr.aria-expanded]="expandedFlower === row.flowerId" [attr.aria-controls]="'owners-' + row.flowerId">
-        <span class="flower-main"><strong>{{ row.name }}</strong><small>{{ row.owners.length ? 'มีสมาชิก ' + row.owners.length + ' คน' : 'ยังไม่พบคนที่มี' }}</small>
+        <app-flower-bloom class="mini" [seed]="row.flowerId"></app-flower-bloom><span class="flower-main"><strong>{{ row.name }}</strong><small>{{ row.owners.length ? 'มีสมาชิก ' + row.owners.length + ' คน' : 'ยังไม่พบคนที่มี' }}</small>
           <span class="bar" aria-hidden="true"><span class="fill" [style.width.%]="popularity(row)"></span></span></span>
         <svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
@@ -31,4 +25,3 @@
   </div>
   <ng-template #noRows><div class="empty">{{ query.trim() ? 'ไม่พบดอกไม้ที่ตรงกับคำค้นหา' : 'ยังไม่มีดอกไม้ในรายการระบบกลาง' }}</div></ng-template>
 </section>
-</ng-container>

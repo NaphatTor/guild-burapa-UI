@@ -4,9 +4,9 @@
 .skeleton.short { width: 60%; }
 
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
-.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 16px 18px; box-shadow: var(--shadow); }
+.stat { background: linear-gradient(135deg, rgba(33, 25, 45, .93), rgba(33, 25, 45, .4)); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 16px 18px; }
 .stat span { color: var(--muted); font-size: 13px; }
-.stat strong { display: block; font: 700 30px/1.2 var(--font-head); color: var(--accent); margin-top: 4px; }
+.stat strong { display: block; font-size: 30px; line-height: 1.4; color: var(--text); margin-top: 4px; }
 
 .section-bar { margin-top: 22px; }
 .list { display: flex; flex-direction: column; gap: 8px; }
@@ -39,9 +39,5 @@
 @media (prefers-reduced-motion: reduce) {
   .owners-wrap, .chev, .fill { transition: none; }
 }
-
-/* Flowers | Members switch. Same look as the tabs elsewhere; never adds a navigation item. */
-.view-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 320px; margin: 0 0 16px; padding: 4px; border-radius: var(--radius-m); background: #efe5ea; }
-.view-switch button { min-height: var(--tap); border: 0; border-radius: var(--radius-s); background: transparent; font-weight: 600; color: var(--muted); }
-.view-switch button.on { background: var(--surface); color: var(--accent-strong); box-shadow: 0 1px 3px rgba(42, 31, 45, .12); }
-@media (max-width: 680px) { .view-switch { max-width: none; } }
+.mini { flex: none; width: 56px; height: 48px; }
+.flower-head { gap: 14px; }

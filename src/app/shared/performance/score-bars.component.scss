@@ -6,9 +6,9 @@
 .value { font-size: 11px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .bar { display: block; width: 100%; max-width: 30px; box-sizing: border-box; border-radius: 8px 8px 3px 3px; background: var(--line-strong); }
 .mini .bar { border-radius: 3px; }
-.bar.pass { background: #c79ab5; }
-.bar.fail { background: #d98a8a; }
-.bar.noScore { background: #e0b25a; }
+.bar.pass { background: #a98ba3; }
+.bar.fail { background: #d7868f; }
+.bar.noScore { background: #cfb78e; }
 .bar.absent { background: var(--line); }
 .bar.pending { background: transparent; border: 1.5px dashed var(--line-strong); }
 .col:last-of-type .bar.pass { background: var(--accent); }

@@ -1,34 +1,70 @@
-/* Dark moonlit scene. The card stays light so the form keeps strong contrast. */
-.scene {
-  position: relative; overflow: hidden; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px;
-  background: radial-gradient(900px 520px at 78% -8%, rgba(122, 52, 96, .55), transparent 70%),
-    radial-gradient(700px 480px at 6% 108%, rgba(94, 37, 73, .5), transparent 70%), var(--ink);
+:host { display: block; }
+.login-scene { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; position: relative; }
+
+.login-form {
+  display: flex; flex-direction: column; justify-content: center; padding: 28px 12% 35px; position: relative;
+  background: radial-gradient(ellipse at 0% 20%, rgba(48, 32, 68, .38), transparent 60%), var(--bg);
 }
-.petals { position: absolute; inset: 0; pointer-events: none; }
-.petal {
-  position: absolute; top: 0; border-radius: 80% 0 80% 0; background: var(--moon); opacity: .28;
-  animation: drift linear infinite;
-}
-.auth-card {
-  position: relative; width: 100%; max-width: 440px; padding: 32px 28px; border-radius: 24px; background: var(--surface);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, .45); animation: rise var(--t-enter) var(--ease) both;
-}
-/* Keep the finished entrance in the list so removing .shake does not replay it. */
-.auth-card.shake { animation: rise var(--t-enter) var(--ease) both, shake 480ms var(--ease); }
-.mark {
-  width: 52px; height: 52px; display: grid; place-items: center; margin-bottom: 14px; border-radius: 16px;
-  background: var(--ink); color: var(--moon);
-}
-h1 { margin: 0 0 8px; font-size: 26px; }
-.intro { margin: 0 0 6px; color: var(--muted); }
-form { display: grid; gap: 8px; margin-top: 12px; }
-label { margin-top: 8px; }
-.wide { width: 100%; margin-top: 14px; }
-.primary { border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); }
+.login-brand { width: 180px; margin: 0 0 16px; }
+.login-brand .guild-wordmark { width: 180px; height: 180px; }
+h1 { font: 400 44px/1.2 var(--font-display); margin: 16px 0; }
+h1 em { color: #b99baf; font-style: italic; font-weight: 400; }
+.intro { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+form { display: block; }
+label { margin: 13px 0 6px; }
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 52px; }
+.reveal { position: absolute; right: 2px; top: 0; bottom: 0; min-width: var(--tap); min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); }
+.reveal:hover:not(:disabled) { background: none; transform: none; color: var(--text); }
+.wide { width: 100%; margin-top: 25px; }
+form.shake { animation: shake 480ms var(--ease); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-.spinner {
-  width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #fff;
-  animation: spin .8s linear infinite;
+.helper { margin-top: 16px; font-size: 12px; color: var(--muted); text-align: center; }
+.link { min-height: var(--tap); padding: 0 8px; border: 0; background: none; color: var(--gold); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
+.link:hover:not(:disabled) { background: none; transform: none; }
+
+/* Art side: the greenhouse picture, a slow moon glow and drifting petals (all hidden for reduced motion). */
+.login-art {
+  position: relative; min-height: 100vh; overflow: hidden; border-left: 1px solid rgba(143, 108, 134, .25);
+  background: linear-gradient(0deg, rgba(15, 11, 23, .91), transparent 65%), url('/assets/brand/moonlit-garden.webp') right center / auto 210%;
 }
-@media (prefers-reduced-motion: reduce) { .petals { display: none; } }
-@media (max-width: 480px) { .auth-card { padding: 26px 20px; } }
+.login-art::before {
+  content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 70% 25%, rgba(207, 183, 142, .09), transparent 60%);
+  animation: moon 9s ease-in-out infinite;
+}
+.petals { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.petal { position: absolute; top: 0; border-radius: 80% 0 80% 0; background: rgba(176, 145, 165, .67); animation: drift linear infinite; }
+.login-caption { position: absolute; bottom: 65px; left: 45px; right: 30px; }
+.login-caption small { font-size: 9px; letter-spacing: .3em; color: var(--gold); }
+.login-caption h2 { font: 400 38px/1.3 var(--font-display); margin: 14px 0; }
+.login-caption p { font-size: 13px; color: var(--muted); }
+
+/* Contact dialog */
+.contact-card { text-align: center; padding: 18px 0 8px; }
+.contact-card p { font-size: 13px; color: var(--muted); }
+.contact-number { display: block; font: 400 32px/1.5 var(--font-body); font-variant-numeric: lining-nums tabular-nums; color: var(--text); margin: 18px 0; text-decoration: none; }
+.contact-actions { display: flex; justify-content: center; gap: 12px; margin: 20px 0; }
+.contact-card small { font-size: 11px; color: var(--muted); }
+.contact-card .success { margin: 0 0 12px; }
+
+@media (max-width: 600px) {
+  .login-scene { display: flex; flex-direction: column; }
+  .login-form {
+    min-height: 100vh; padding: 24px 28px 40px;
+    background: linear-gradient(0deg, #0f0b17 42%, rgba(15, 11, 23, .85) 70%, rgba(15, 11, 23, .44)), url('/assets/brand/moonlit-garden.webp') right top / auto 150%;
+  }
+  .login-brand, .login-brand .guild-wordmark { width: 154px; }
+  .login-brand .guild-wordmark { height: 154px; }
+  h1 { font-size: 36px; }
+  .intro { max-width: 290px; }
+  .login-art { display: none; }
+  .contact-actions { flex-direction: column; }
+  .contact-number { font-size: 30px; }
+}
+@media (min-width: 601px) and (max-width: 1000px) {
+  .login-form { padding: 28px 8% 35px; }
+  h1 { font-size: 38px; }
+  .login-caption { left: 28px; bottom: 48px; }
+  .login-caption h2 { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) { .petals { display: none; } .login-art::before { animation: none; } }

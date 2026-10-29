@@ -1,6 +1,6 @@
-<section class="admin card" aria-label="เครื่องมือ ADMIN ผลงานกิลด์" [attr.aria-busy]="busy">
-  <div class="tabs" role="tablist" aria-label="เครื่องมือ ADMIN">
-    <button type="button" role="tab" [attr.aria-selected]="tab === 'scores'" [class.on]="tab === 'scores'" (click)="selectTab('scores')">บันทึกคะแนน</button>
+<section class="admin card" aria-label="บันทึกคะแนนลีกกิลด์" [attr.aria-busy]="busy">
+  <div class="tabs" role="tablist" aria-label="หมวดการบันทึก">
+    <button type="button" role="tab" [attr.aria-selected]="tab === 'scores'" [class.on]="tab === 'scores'" (click)="selectTab('scores')">คะแนนรายรอบ</button>
     <button type="button" role="tab" [attr.aria-selected]="tab === 'round'" [class.on]="tab === 'round'" (click)="selectTab('round')">สร้างรอบใหม่</button>
     <button type="button" role="tab" [attr.aria-selected]="tab === 'donation'" [class.on]="tab === 'donation'" (click)="selectTab('donation')">ยอดบริจาค</button>
     <button type="button" role="tab" [attr.aria-selected]="tab === 'threshold'" [class.on]="tab === 'threshold'" (click)="selectTab('threshold')">เกณฑ์ผ่าน</button>

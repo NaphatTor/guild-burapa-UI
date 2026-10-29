@@ -101,9 +101,22 @@ test('lost save response retains draft without reporting success or enabling dup
   } finally { f.page.ngOnDestroy(); }
 });
 
+test('ADMIN starts with no member selected and cannot edit; MEMBER opens the bound garden at once', () => {
+  const admin = setup('ADMIN');
+  try {
+    assert.equal(admin.page.currentMemberId, ''); assert.equal(admin.page.canEdit, false);
+    assert.equal(admin.reads.length, 0, 'no inventory is read before ADMIN chooses a member');
+    admin.page.onMemberChange('m2'); assert.equal(admin.page.currentMemberId, 'm2'); assert.equal(admin.page.canEdit, true);
+  } finally { admin.page.ngOnDestroy(); }
+  const member = setup('MEMBER');
+  try { assert.equal(member.page.currentMemberId, 'm1'); assert.equal(member.page.isAdmin, false); assert.equal(member.page.canEdit, true); }
+  finally { member.page.ngOnDestroy(); }
+});
+
 test('ADMIN can switch members, confirms dirty draft and ignores canceled/stale loads', () => {
   const f = setup('ADMIN'); const pending = new Subject<SeedInventory>();
   try {
+    f.page.onMemberChange('m1');
     f.page.addSeed(other); confirmResult = false; f.page.onMemberChange('m2');
     assert.equal(f.page.currentMemberId, 'm1');
     confirmResult = true; f.setLoad(() => pending); f.page.onMemberChange('m2');
@@ -193,6 +206,7 @@ test('a real write denial cannot be bypassed by profile refresh or another save'
 
 test('uncertain save locks writes and preserves draft while an unchanged read cannot exclude late success', () => {
   const f = setup('ADMIN'); const readback = new Subject<SeedInventory>();
+  f.page.onMemberChange('m1');
   f.setSave(() => throwError(() => new ApiError('TIMEOUT'))); f.setLoad(() => readback);
   try {
     f.page.addSeed(other); f.page.save();

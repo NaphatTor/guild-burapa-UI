@@ -1,44 +1,65 @@
-<div class="app-shell" *ngIf="auth.state$ | async as state" [class.auth-mode]="router.url.startsWith('/auth/')" [class.has-nav]="!!state.uid">
+<div class="app-shell" *ngIf="auth.state$ | async as state" [class.auth-mode]="router.url.startsWith('/auth/')" [class.has-nav]="!!state.uid" [class.menu-open]="menuOpen">
   <a class="skip-link" href="/" (click)="skipToMain($event, main)">ข้ามไปยังเนื้อหาหลัก</a>
-  <header class="topbar">
-    <div class="brand-wrap">
-      <div class="brand-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 15c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>
-      </div>
-      <div><div class="brand">วังบูรพา</div><div class="subtitle">รวมเมล็ดพันธุ์ที่คนในกิลด์มี</div></div>
-    </div>
-    <div class="account">
-      <ng-container *ngIf="state.profile">
-        <span class="user">{{ state.profile.username }}</span>
-        <span class="role" *ngIf="state.profile.role === 'ADMIN'">ADMIN</span>
-      </ng-container>
-      <button *ngIf="state.uid" type="button" (click)="logout()">ออกจากระบบ</button>
-    </div>
-  </header>
-  <p *ngIf="logoutError" class="error shell-error" role="alert">{{ logoutError }}</p>
 
-  <div class="workspace">
-    <nav class="sidebar" aria-label="เมนูหลัก" *ngIf="state.uid">
-      <div class="menu-title">เมนู</div>
-      <a routerLink="/inventory/member" routerLinkActive="active">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 16c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>
-        <span>เมล็ดพันธุ์ที่มี</span>
+  <div class="layout">
+    <aside class="side" id="app-menu" *ngIf="state.uid">
+      <a class="brand" routerLink="/inventory/member" aria-label="Guild Burapa กลับหน้าหลัก">
+        <img class="guild-wordmark" src="assets/brand/guild-full-emblem.webp" alt="Guild Burapa" width="164" height="164">
       </a>
-      <a routerLink="/inventory/overview" routerLinkActive="active">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-        <span>ภาพรวมกิลด์</span>
-      </a>
-      <a *ngIf="state.status === 'authenticated' && state.profile?.active && state.profile?.role === 'ADMIN'" routerLink="/admin" routerLinkActive="active" aria-label="จัดการบัญชีและสมาชิก">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>
-        <span class="long">จัดการบัญชีและสมาชิก</span><span class="short" aria-hidden="true">จัดการ</span>
-      </a>
-    </nav>
-    <main class="content" id="main" tabindex="-1" #main>
-      <p *ngIf="state.status === 'loadingProfile' && !router.url.startsWith('/auth/')" class="connecting" role="status" aria-live="polite">
-        <span class="spinner" aria-hidden="true"></span>
-        กำลังเชื่อมต่อระบบกลาง… เซิร์ฟเวอร์อาจกำลังเริ่มทำงาน กรุณารอสักครู่
-      </p>
-      <router-outlet></router-outlet>
-    </main>
+      <nav aria-label="เมนูหลัก">
+        <span class="nav-group" aria-hidden="true">THE GREENHOUSE</span>
+        <a class="nav-link" routerLink="/inventory/member" routerLinkActive="active" (click)="closeMenu()">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 16c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>
+          <span>คลังเมล็ดพันธุ์</span>
+        </a>
+        <a class="nav-link" routerLink="/inventory/overview" routerLinkActive="active" (click)="closeMenu()">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 9c-1.5-3-1-5 0-6 1 1 1.500 3 0 6zM15 12c3-1.500 5-1 6 0-1 1-3 1.500-6 0zM12 15c1.500 3 1 5 0 6-1-1-1.500-3 0-6zM9 12c-3 1.500-5 1-6 0 1-1 3-1.500 6 0z"/></svg>
+          <span>ดอกไม้ในกิลด์</span>
+        </a>
+        <a class="nav-link" *ngIf="isAdmin(state)" routerLink="/inventory/league" routerLinkActive="active" (click)="closeMenu()">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
+          <span>คะแนนลีกกิลด์</span>
+        </a>
+        <a class="nav-link" *ngIf="isAdmin(state)" routerLink="/admin" routerLinkActive="active" aria-label="จัดการบัญชีและสมาชิก" (click)="closeMenu()">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>
+          <span>จัดการบัญชีและสมาชิก</span>
+        </a>
+      </nav>
+      <div class="side-foot" aria-hidden="true"><div class="plant">❧</div>ทุกการดูแล คือการเติบโต<br>ที่งดงาม</div>
+    </aside>
+    <div class="menu-scrim" *ngIf="menuOpen" (click)="closeMenu()" aria-hidden="true"></div>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button type="button" class="menu-button" *ngIf="state.uid" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen" aria-controls="app-menu" aria-label="เมนู">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <span class="crumb" *ngIf="state.uid">สวนของเรา　/　<span class="crumb-page">{{ pageTitle }}</span></span>
+        <div class="account">
+          <ng-container *ngIf="state.profile">
+            <span class="role">{{ state.profile.role }}</span>
+            <span class="avatar" aria-hidden="true">{{ state.profile.username.slice(0, 1).toUpperCase() }}</span>
+            <span class="user">{{ state.profile.username }}</span>
+          </ng-container>
+          <button *ngIf="state.uid" type="button" (click)="logout()">ออกจากระบบ</button>
+        </div>
+      </header>
+      <p *ngIf="logoutError" class="error shell-error" role="alert">{{ logoutError }}</p>
+
+      <main class="content" id="main" tabindex="-1" #main>
+        <p *ngIf="state.status === 'loadingProfile' && !router.url.startsWith('/auth/')" class="connecting" role="status" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          กำลังเชื่อมต่อระบบกลาง… เซิร์ฟเวอร์อาจกำลังเริ่มทำงาน กรุณารอสักครู่
+        </p>
+        <router-outlet></router-outlet>
+      </main>
+    </div>
   </div>
+
+  <nav class="mobile-nav" *ngIf="state.uid" aria-label="เมนูบนมือถือ">
+    <a routerLink="/inventory/member" routerLinkActive="active"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 16c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>คลังเมล็ด</a>
+    <a routerLink="/inventory/overview" routerLinkActive="active"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 9c-1.5-3-1-5 0-6 1 1 1.500 3 0 6zM15 12c3-1.500 5-1 6 0-1 1-3 1.500-6 0zM12 15c1.500 3 1 5 0 6-1-1-1.500-3 0-6zM9 12c-3 1.500-5 1-6 0 1-1 3-1.500 6 0z"/></svg>ดอกไม้กิลด์</a>
+    <a *ngIf="isAdmin(state)" routerLink="/inventory/league" routerLinkActive="active"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>คะแนนลีก</a>
+    <a *ngIf="isAdmin(state)" routerLink="/admin" routerLinkActive="active"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>จัดการ</a>
+  </nav>
 </div>

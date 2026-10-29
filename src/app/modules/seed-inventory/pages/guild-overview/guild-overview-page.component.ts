@@ -15,8 +15,6 @@ import { AuthService } from '../../../../core/auth/auth.service';
   styleUrls: ['./guild-overview-page.component.scss'],
 })
 export class GuildOverviewPageComponent implements OnInit, OnDestroy {
-  /** Which half of the overview is shown. The flower view and its loading are unchanged. */
-  view: 'flowers' | 'members' = 'flowers';
   query = '';
   inventory: InventoryRow[] = [];
   expandedFlower = '';

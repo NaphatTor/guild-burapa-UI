@@ -4,11 +4,17 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from './auth.service';
-import { authErrorMessage } from './auth.errors';
+import { authErrorMessage, isCredentialError } from './auth.errors';
+import { AppModalComponent } from '../../shared/modal/app-modal.component';
+
+const USERNAME_RULE = /^[A-Za-z0-9._-]{3,50}$/;
+const ADMIN_PHONE = '0910039370';
+const ADMIN_PHONE_TEXT = '091 003 9370';
+const CREDENTIAL_MESSAGE = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
 
 @Component({
   selector: 'app-login-page',
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, AppModalComponent],
   templateUrl: './login-page.component.html',
   styleUrls: ['./login-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager
@@ -21,8 +27,17 @@ export class LoginPageComponent {
   private returnAfterRetry = false;
   username = '';
   password = '';
+  showPassword = false;
   submitting = false;
   errorMessage = '';
+  usernameError = '';
+  passwordError = '';
+  /** Firebase rejected the pair: both fields get the red frame, the message sits under the password field. */
+  credentialsRejected = false;
+  /** Validation messages only appear after the first submit, then follow what the user types. */
+  private attempted = false;
+  contactOpen = false;
+  copyMessage = '';
   shaking = false;
   /** The access-denied route reuses this page; say why the user landed here. */
   readonly deniedPage = this.route.snapshot.routeConfig?.path === 'auth/access-denied';
@@ -55,21 +70,64 @@ export class LoginPageComponent {
     });
   }
 
+  onFieldInput(field: 'username' | 'password'): void {
+    this.credentialsRejected = false;
+    if (this.passwordError === CREDENTIAL_MESSAGE) this.passwordError = '';
+    if (this.attempted) this.validate(field);
+  }
+
+  /** Field rules, kept equal to AuthService.login so the same text never fails twice. */
+  private validate(only?: 'username' | 'password'): boolean {
+    const name = this.username.trim();
+    if (!only || only === 'username') {
+      this.usernameError = !name ? 'กรุณากรอกชื่อผู้ใช้'
+        : !USERNAME_RULE.test(name) ? 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, จุด, ขีดกลาง หรือขีดล่าง' : '';
+    }
+    if (!only || only === 'password') {
+      this.passwordError = !this.password ? 'กรุณากรอกรหัสผ่าน'
+        : this.password.length < 6 || this.password.length > 20 ? 'รหัสผ่านต้องยาว 6–20 ตัวอักษร' : '';
+    }
+    return !this.usernameError && !this.passwordError;
+  }
+
   async login(): Promise<void> {
     if (this.submitting) return;
+    this.attempted = true; this.errorMessage = ''; this.credentialsRejected = false;
+    if (!this.validate()) {
+      this.shake();
+      setTimeout(() => document.getElementById(this.usernameError ? 'username' : 'password')?.focus());
+      return;
+    }
     this.submitting = true;
-    this.errorMessage = '';
     const password = this.password;
     this.password = '';
     try {
       await this.auth.login(this.username, password);
     } catch (error) {
-      this.errorMessage = authErrorMessage(error);
+      if (isCredentialError(error)) {
+        this.credentialsRejected = true; this.passwordError = CREDENTIAL_MESSAGE;
+      } else {
+        this.errorMessage = authErrorMessage(error);
+      }
       this.shake();
     } finally {
       this.submitting = false;
       this.cdr.markForCheck();
     }
+  }
+
+  openContact(): void { this.copyMessage = ''; this.contactOpen = true; }
+  closeContact(): void { this.contactOpen = false; }
+
+  /** Copies the number only. Nothing here dials, and the call button is an ordinary tel: link. */
+  async copyPhone(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(ADMIN_PHONE);
+      this.copyMessage = 'คัดลอกเบอร์โทรแล้ว';
+    } catch {
+      this.copyMessage = `คัดลอกอัตโนมัติไม่ได้ เบอร์ผู้ดูแลคือ ${ADMIN_PHONE_TEXT}`;
+    }
+    this.cdr.markForCheck();
   }
 
   private shake(): void {

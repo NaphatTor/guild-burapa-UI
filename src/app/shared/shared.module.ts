@@ -3,10 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ScoreBarsComponent } from './performance/score-bars.component';
+import { AppModalComponent } from './modal/app-modal.component';
+import { FlowerBloomComponent } from './flower/flower-bloom.component';
 
 @NgModule({
   declarations: [ScoreBarsComponent],
-  imports: [CommonModule, FormsModule, RouterModule],
-  exports: [CommonModule, FormsModule, RouterModule, ScoreBarsComponent],
+  imports: [CommonModule, FormsModule, RouterModule, AppModalComponent, FlowerBloomComponent],
+  exports: [CommonModule, FormsModule, RouterModule, ScoreBarsComponent, AppModalComponent, FlowerBloomComponent],
 })
 export class SharedModule {}

@@ -4,14 +4,6 @@
 <div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }} <button class="outline" type="button" (click)="load()">ลองโหลดใหม่</button></div>
 
 <ng-container *ngIf="overview">
-  <div class="admin-bar" *ngIf="isAdmin">
-    <span class="admin-title">เครื่องมือ ADMIN</span>
-    <button type="button" class="admin-toggle" (click)="adminOpen = !adminOpen" [attr.aria-expanded]="adminOpen" aria-controls="perf-admin">
-      {{ adminOpen ? 'ปิดเครื่องมือ' : 'เปิดเครื่องมือ' }}
-    </button>
-  </div>
-  <app-performance-admin id="perf-admin" *ngIf="isAdmin && adminOpen" [overview]="overview" (changed)="onAdminChanged()"></app-performance-admin>
-
   <div class="stats">
     <div class="stat"><span>สมาชิกที่ยังอยู่</span><strong>{{ overview.members.length }}</strong></div>
     <div class="stat"><span>ไม่ผ่านเกณฑ์{{ latestRound ? ' รอบ ' + latestRound.roundNo : '' }}</span><strong class="fail">{{ count('fail') }}</strong></div>

@@ -1,9 +1,9 @@
 <div class="notice" role="status" *ngIf="authorizationPending">ยังยืนยันสิทธิ์ไม่ได้ รายการที่แก้ไว้ยังอยู่ แต่ยังบันทึกไม่ได้ <button type="button" class="outline" (click)="retryAuthorization()">ลองยืนยันสิทธิ์อีกครั้ง</button></div>
 <section class="page-head rise" style="--i: 0">
   <div>
-    <div class="eyebrow">MEMBER</div>
-    <h1>เมล็ดพันธุ์ที่มี</h1>
-    <p>เลือกชื่อของคุณและใส่ดอกไม้ที่คุณมี</p>
+    <div class="eyebrow">A LITTLE COLLECTION</div>
+    <h1>{{ isAdmin ? 'คลังเมล็ดพันธุ์สมาชิก' : 'คลังเมล็ดพันธุ์ของฉัน' }}</h1>
+    <p>เก็บสิ่งเล็ก ๆ ที่มี แล้วแบ่งปันการเติบโตไปด้วยกัน</p>
   </div>
 </section>
 <app-member-performance-strip *ngIf="loaded && currentMemberId" [memberId]="currentMemberId" [memberName]="currentMemberName"></app-member-performance-strip>
@@ -21,40 +21,53 @@
   <button class="outline" type="button" *ngIf="saveOutcome === 'conflict'" [disabled]="!canCheckSave" (click)="reloadMember()">โหลดข้อมูลล่าสุดและเลือกใหม่</button>
 </div>
 <div class="empty" *ngIf="loaded && !loading && !members.length">ไม่พบสมาชิกที่เปิดใช้งานและผูกกับบัญชีนี้ กรุณาติดต่อผู้ดูแล</div>
-<section class="card two-col rise" style="--i: 1" *ngIf="loaded && members.length" [attr.aria-busy]="busy">
-  <div>
-    <label for="member-select">ชื่อสมาชิก</label>
-    <select id="member-select" #memberSelect [ngModel]="currentMemberId" (ngModelChange)="onMemberChange($event); memberSelect.value = currentMemberId" [disabled]="saveVerificationPending || authorizationPending || busy || members.length === 1">
+<section class="card garden rise" style="--i: 1" *ngIf="loaded && members.length" [attr.aria-busy]="busy">
+  <div class="garden-head">
+    <h2>{{ currentMemberId ? 'สวนของ ' + currentMemberName : 'เลือกสวนของสมาชิก' }}</h2>
+    <span class="count" *ngIf="currentMemberId && seedVersion !== null">เลือกแล้ว <strong>{{ selectedSeeds.length }}</strong> / 400 ชนิด</span>
+  </div>
+
+  <div class="member-field" *ngIf="isAdmin">
+    <label for="member-select">สมาชิก</label>
+    <select id="member-select" #memberSelect [ngModel]="currentMemberId" (ngModelChange)="onMemberChange($event); memberSelect.value = currentMemberId" [disabled]="saveVerificationPending || authorizationPending || busy">
+      <option value="" disabled>เลือกสมาชิก</option>
       <option *ngFor="let member of members" [value]="member.memberId">{{ memberName(member) }}</option>
     </select>
+  </div>
 
-    <label class="field-gap" for="seed-search">ค้นหาแล้วเพิ่มเมล็ดพันธุ์</label>
-    <input id="seed-search" [(ngModel)]="searchTerm" [disabled]="!canEdit || busy" autocomplete="off" placeholder="พิมพ์ชื่อเมล็ดพันธุ์ที่นี่">
+  <div class="empty garden-empty" *ngIf="!currentMemberId"><span aria-hidden="true">❧</span><p>เลือกสมาชิกเพื่อดูและจัดการเมล็ดพันธุ์</p></div>
 
-    <div class="suggestions" *ngIf="searchTerm.trim()">
-      <button type="button" *ngFor="let flower of suggestions" [disabled]="!canEdit || busy || selectedSeeds.length >= 400" (click)="addSeed(flower)"><span class="plus" aria-hidden="true">＋</span> {{ flower.name }}</button>
-      <button type="button" class="new-flower" *ngIf="canCreateFlower"
-        [disabled]="!canEdit || busy || selectedSeeds.length >= 400" (click)="createFlower()">เพิ่มชื่อดอกไม้ใหม่: <strong>{{ searchTerm.trim() }}</strong></button>
-      <div class="empty-small" *ngIf="!suggestions.length && !canCreateFlower">รายการที่ตรงกันถูกเลือกไว้แล้ว</div>
+  <ng-container *ngIf="currentMemberId">
+    <div class="search-field">
+      <label for="seed-search">ค้นหาเมล็ดพันธุ์</label>
+      <input id="seed-search" type="search" [ngModel]="searchTerm" (ngModelChange)="onSearch($event)" [disabled]="!canEdit || busy" autocomplete="off" placeholder="ค้นหาชื่อเมล็ดพันธุ์…">
     </div>
+    <div class="filters" role="group" aria-label="กรองรายการ">
+      <button type="button" [class.active]="filter === 'all'" [attr.aria-pressed]="filter === 'all'" (click)="setFilter('all')">ทั้งหมด</button>
+      <button type="button" [class.active]="filter === 'selected'" [attr.aria-pressed]="filter === 'selected'" (click)="setFilter('selected')">เลือกแล้ว</button>
+    </div>
+
+    <div class="flowers" *ngIf="visibleFlowers.length">
+      <button type="button" class="flower-card" *ngFor="let flower of visibleFlowers; trackBy: trackFlower" [class.on]="isSelected(flower.flowerId)"
+        [attr.aria-pressed]="isSelected(flower.flowerId)" [disabled]="!canEdit || busy || (!isSelected(flower.flowerId) && selectedSeeds.length >= 400)" (click)="toggleSeed(flower)">
+        <span class="add-mark" aria-hidden="true">{{ isSelected(flower.flowerId) ? '✓' : '＋' }}</span>
+        <app-flower-bloom class="art" [seed]="flower.flowerId"></app-flower-bloom>
+        <strong>{{ flower.name }}</strong>
+        <small>{{ isSelected(flower.flowerId) ? 'เลือกแล้ว' : 'แตะเพื่อเลือก' }}</small>
+      </button>
+    </div>
+    <button class="outline more" type="button" *ngIf="hiddenFlowerCount" (click)="showMore()">แสดงเพิ่มอีก {{ hiddenFlowerCount }} ชนิด</button>
+    <div class="empty" *ngIf="!visibleFlowers.length && !loading && seedVersion !== null">
+      {{ filter === 'selected' && !searchTerm.trim() ? 'ยังไม่มีเมล็ดพันธุ์ที่เลือก' : 'ไม่พบเมล็ดพันธุ์ที่ตรงกัน' }}
+    </div>
+    <button type="button" class="new-flower" *ngIf="canCreateFlower" [disabled]="!canEdit || busy || selectedSeeds.length >= 400" (click)="createFlower()">＋ เพิ่มชื่อดอกไม้ใหม่: <strong>{{ searchTerm.trim() }}</strong></button>
     <div class="message" role="status" *ngIf="creatingFlower">กำลังปรับปรุงรายชื่อดอกไม้…</div>
     <div class="message" role="alert" *ngIf="flowerMessage">{{ flowerMessage }}
       <button class="outline" type="button" [disabled]="!canEdit || busy" (click)="refreshFlowers()">โหลดรายชื่อดอกไม้ล่าสุด</button>
     </div>
 
-    <button class="primary save" type="button" [class.is-saved]="justSaved" [disabled]="!canEdit || busy || conflict || !dirty" (click)="save()">
-      <span class="spinner" *ngIf="saving" aria-hidden="true"></span>
-      <svg *ngIf="justSaved" class="tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7"/></svg>
-      <svg *ngIf="!saving && !justSaved" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>
-      {{ saving ? 'กำลังบันทึก…' : (justSaved ? 'บันทึกแล้ว' : 'บันทึกข้อมูล') }}
-    </button>
-    <div class="message" *ngIf="dirty && !saving && !saveVerificationPending">มีรายการที่ยังไม่ได้บันทึก</div>
-    <div class="success" role="status" *ngIf="savedMessage">{{ savedMessage }}</div>
-  </div>
-
-  <div>
-    <div class="section-bar">
-      <h2>ดอกไม้ที่เลือก <span>({{ selectedSeeds.length }} ชนิด)</span></h2><button class="outline" type="button"
+    <div class="section-bar chosen-bar">
+      <h3>ดอกไม้ที่เลือก <span>({{ selectedSeeds.length }}/400 ชนิด)</span></h3><button class="outline" type="button"
         [disabled]="!canEdit || busy" (click)="clearSeeds()">ล้างรายการ</button>
     </div>
     <div class="notice undo" role="status" *ngIf="clearedSeeds">ล้างรายการแล้ว ยังไม่ได้บันทึก <button class="outline" type="button" [disabled]="!canEdit || busy" (click)="undoClear()">เลิกทำ</button></div>
@@ -63,8 +76,21 @@
           [disabled]="!canEdit || busy" (click)="removeSeed(i)" [attr.aria-label]="'ลบ ' + flowerName(seed)"><span aria-hidden="true">×</span></button></span>
     </div>
     <ng-template #emptySeeds>
-      <div class="empty" *ngIf="!loading && seedVersion !== null">ยังไม่มีเมล็ดพันธุ์ที่เลือก</div>
+      <p class="hint" *ngIf="!loading && seedVersion !== null">ยังไม่ได้เลือกเมล็ดพันธุ์</p>
     </ng-template>
     <p class="hint">ถ้าไม่พบชื่อ สามารถเพิ่มดอกไม้ใหม่ได้ เลือกได้สูงสุด 400 ชนิด</p>
-  </div>
+
+    <div class="sticky-save">
+      <small [class.pending]="dirty && !saving && !saveVerificationPending">
+        {{ saving ? 'กำลังบันทึก…' : (dirty && !saveVerificationPending ? '● มีรายการที่ยังไม่ได้บันทึก' : '✓ ไม่มีรายการค้างบันทึก') }}
+      </small>
+      <button class="primary save" type="button" [class.is-saved]="justSaved" [disabled]="!canEdit || busy || conflict || !dirty" (click)="save()">
+        <span class="spinner" *ngIf="saving" aria-hidden="true"></span>
+        <svg *ngIf="justSaved" class="tick" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7"/></svg>
+        <svg *ngIf="!saving && !justSaved" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>
+        {{ saving ? 'กำลังบันทึก…' : (justSaved ? 'บันทึกแล้ว' : 'บันทึกคลังเมล็ดพันธุ์') }}
+      </button>
+    </div>
+    <div class="success" role="status" *ngIf="savedMessage">{{ savedMessage }}</div>
+  </ng-container>
 </section>

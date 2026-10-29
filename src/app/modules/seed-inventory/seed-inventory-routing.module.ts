@@ -2,11 +2,14 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { MemberSeedsPageComponent } from './pages/member-seeds/member-seeds-page.component';
 import { GuildOverviewPageComponent } from './pages/guild-overview/guild-overview-page.component';
+import { GuildLeaguePageComponent } from './pages/guild-league/guild-league-page.component';
+import { adminGuard } from '../../core/auth/auth.guards';
 
 const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'member' },
   { path: 'member', component: MemberSeedsPageComponent, data: { pageTitle: 'เมล็ดพันธุ์ของฉัน' } },
-  { path: 'overview', component: GuildOverviewPageComponent, data: { pageTitle: 'ภาพรวมเมล็ดพันธุ์ในกิล' } },
+  { path: 'overview', component: GuildOverviewPageComponent, data: { pageTitle: 'ดอกไม้ในกิลด์' } },
+  { path: 'league', component: GuildLeaguePageComponent, canActivate: [adminGuard], data: { pageTitle: 'คะแนนลีกกิลด์' } },
 ];
 
 @NgModule({ imports: [RouterModule.forChild(routes)], exports: [RouterModule] })

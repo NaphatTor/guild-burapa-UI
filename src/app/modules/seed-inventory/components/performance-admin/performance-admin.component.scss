@@ -1,21 +1,21 @@
 :host { display: block; margin-bottom: 14px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .admin { border-color: var(--accent); display: grid; gap: 12px; }
-.tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px; border-radius: var(--radius-m); background: #efe5ea; scrollbar-width: none; }
+.tabs { margin-bottom: 0; display: flex; gap: 6px; overflow-x: auto; padding: 4px; border-radius: var(--radius-m); background: rgba(255, 255, 255, .03); border: 1px solid var(--line); scrollbar-width: none; }
 .tabs button { flex: 1 0 auto; min-height: var(--tap); padding: 0 12px; border: 0; border-radius: var(--radius-s); background: transparent; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.tabs button.on { background: var(--surface); color: var(--accent-strong); box-shadow: 0 1px 3px rgba(42, 31, 45, .12); }
+.tabs button.on { background: rgba(110, 90, 138, .28); color: var(--text); }
 .pane { display: grid; gap: 8px; }
 .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
 .wide { grid-column: 1 / -1; }
 .hint { margin: 0; }
 .score-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; }
 .score-rows li { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
-.score-rows li.below { border-color: #e6b5b5; background: var(--danger-soft); }
+.score-rows li.below { border-color: rgba(232, 143, 143, .55); background: var(--danger-soft); }
 .who { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .score-rows input { text-align: right; font-weight: 600; }
 .kinds { display: grid; grid-template-columns: repeat(3, auto); gap: 4px; }
 .kinds button { min-height: var(--tap); padding: 0 8px; border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 600; }
-.kinds button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.kinds button.on { background: rgba(110, 90, 138, .32); border-color: var(--rose); color: var(--text); }
 .note { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--danger); }
 .note.muted { color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

@@ -1,3 +1,9 @@
+/** True when Firebase rejected the username or password themselves (not a network or account problem). */
+export function isCredentialError(error: unknown): boolean {
+  const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
+  return code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password';
+}
+
 export function authErrorMessage(error: unknown): string {
   const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
   switch (code) {

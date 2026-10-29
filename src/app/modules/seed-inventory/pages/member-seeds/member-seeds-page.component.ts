@@ -20,7 +20,10 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   flowers: FlowerSummary[] = [];
   currentMemberId = '';
   selectedSeeds: string[] = [];
+  static readonly PAGE = 24;
   searchTerm = '';
+  filter: 'all' | 'selected' = 'all';
+  shown = MemberSeedsPageComponent.PAGE;
   savedMessage = '';
   flowerMessage = '';
 
@@ -73,7 +76,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
       }
       this.requests.unsubscribe(); this.seedRequest.unsubscribe();
       this.requests = new Subscription(); this.profile = next; this.accessRejected = false;
-      this.members = []; this.flowers = []; this.currentMemberId = '';
+      this.members = []; this.flowers = []; this.currentMemberId = ''; this.filter = 'all'; this.shown = MemberSeedsPageComponent.PAGE;
       this.selectedSeeds = []; this.originalSeeds = []; this.seedVersion = null; this.searchTerm = '';
       this.loaded = false; this.loading = false; this.saving = false; this.creatingFlower = false;
       this.clearSaveVerification(); this.clearedSeeds = null;
@@ -110,10 +113,31 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     return [...this.selectedSeeds].sort().join('\n') !== [...this.originalSeeds].sort().join('\n');
   }
 
-  get suggestions(): FlowerSummary[] {
+  get isAdmin(): boolean { return this.profile?.role === 'ADMIN'; }
+
+  /** Flowers matching the search box and the "all / selected" filter. */
+  get filteredFlowers(): FlowerSummary[] {
     const q = this.normalize(this.searchTerm);
-    return q ? this.flowers.filter((flower) => this.normalize(flower.name).includes(q)
-      && !this.selectedSeeds.includes(flower.flowerId)).slice(0, 12) : [];
+    return this.flowers.filter((flower) => (!q || this.normalize(flower.name).includes(q))
+      && (this.filter === 'all' || this.selectedSeeds.includes(flower.flowerId)));
+  }
+  get visibleFlowers(): FlowerSummary[] { return this.filteredFlowers.slice(0, this.shown); }
+  get hiddenFlowerCount(): number { return Math.max(0, this.filteredFlowers.length - this.shown); }
+  isSelected(flowerId: string): boolean { return this.selectedSeeds.includes(flowerId); }
+  trackFlower(_: number, flower: FlowerSummary): string { return flower.flowerId; }
+  onSearch(value: string): void { this.searchTerm = value; this.shown = MemberSeedsPageComponent.PAGE; }
+  setFilter(filter: 'all' | 'selected'): void { this.filter = filter; this.shown = MemberSeedsPageComponent.PAGE; }
+  showMore(): void { this.shown += MemberSeedsPageComponent.PAGE; }
+
+  /** Card tap: add the flower, or take it out when it is already selected. Keeps the search so several flowers can be picked in a row. */
+  toggleSeed(flower: FlowerSummary): void {
+    if (!this.canEdit || this.busy) return;
+    if (this.isSelected(flower.flowerId)) {
+      this.selectedSeeds = this.selectedSeeds.filter((id) => id !== flower.flowerId);
+    } else if (this.selectedSeeds.length < 400) {
+      this.selectedSeeds = [...this.selectedSeeds, flower.flowerId];
+    } else return;
+    this.savedMessage = ''; this.flowerMessage = ''; this.clearedSeeds = null;
   }
 
   get canCreateFlower(): boolean {
@@ -129,8 +153,9 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
         this.members = members.filter((member) => member.active
           && (this.profile?.role === 'ADMIN' || member.memberId === this.profile?.memberId));
         this.flowers = flowers.filter((flower) => flower.active);
+        // A MEMBER opens the one garden bound to the account. An ADMIN always chooses; nobody is picked for them.
         this.currentMemberId = this.members.find((m) => m.memberId === this.currentMemberId)?.memberId
-          ?? this.members[0]?.memberId ?? '';
+          ?? (this.isAdmin ? '' : this.members[0]?.memberId ?? '');
         this.loading = false; this.loaded = true;
         if (this.currentMemberId) this.loadMember();
         this.changeDetector.markForCheck();
@@ -144,6 +169,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     if (this.dirty && !window.confirm('มีรายการที่ยังไม่ได้บันทึก ต้องการเปลี่ยนสมาชิกและทิ้งรายการที่แก้ไว้หรือไม่?')) return;
     this.currentMemberId = memberId;
     this.selectedSeeds = []; this.originalSeeds = []; this.conflict = false; this.clearedSeeds = null;
+    this.filter = 'all'; this.shown = MemberSeedsPageComponent.PAGE;
     this.loadMember();
   }
 

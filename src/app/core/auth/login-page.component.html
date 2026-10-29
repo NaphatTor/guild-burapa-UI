@@ -1,33 +1,45 @@
-<div class="scene on-dark" *ngIf="auth.state$ | async as state">
-  <div class="petals" aria-hidden="true">
-    <span class="petal" *ngFor="let petal of petals"
-      [style.left]="petal.x" [style.width.px]="petal.size" [style.height.px]="petal.size"
-      [style.animation-duration]="petal.duration" [style.animation-delay]="petal.delay" [style.--dx]="petal.dx"></span>
-  </div>
-
-  <section class="auth-card" [class.shake]="shaking" aria-labelledby="auth-title">
-    <div class="mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9"/><path d="M12 12c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 15c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>
+<main class="login-scene" *ngIf="auth.state$ | async as state">
+  <section class="login-form" aria-labelledby="auth-title">
+    <div class="login-brand">
+      <img class="guild-wordmark" src="assets/brand/guild-full-emblem.webp" alt="Guild Burapa" width="180" height="180">
     </div>
-    <h1 id="auth-title">เข้าสู่ระบบวังบูรพา</h1>
-    <p class="intro">ใช้ชื่อผู้ใช้และรหัสผ่านที่ได้รับจากผู้ดูแล</p>
-    <p *ngIf="deniedPage && state.status === 'authenticated'" class="error" role="alert">บัญชีนี้ไม่มีสิทธิ์เข้าหน้าที่ขอ</p>
+    <span class="eyebrow">WELCOME TO THE MOONLIT GREENHOUSE</span>
+    <h1 id="auth-title">Come in.<br><em>Let yourself bloom.</em></h1>
+    <p class="intro">ยินดีต้อนรับกลับสู่สวนเล็ก ๆ ของเรา<br>พื้นที่แห่งเมล็ดพันธุ์ มิตรภาพ และความฝัน</p>
 
+    <p *ngIf="deniedPage && state.status === 'authenticated'" class="error" role="alert">บัญชีนี้ไม่มีสิทธิ์เข้าหน้าที่ขอ</p>
     <p *ngIf="state.status === 'initializing'" class="notice" role="status">กำลังตรวจสอบสถานะการเข้าสู่ระบบ…</p>
     <p *ngIf="state.status === 'loadingProfile'" class="notice" role="status" aria-live="polite">
       กำลังเชื่อมต่อระบบกลาง… เซิร์ฟเวอร์อาจกำลังเริ่มทำงาน กรุณารอสักครู่
     </p>
 
-    <form *ngIf="!state.uid && state.status !== 'initializing'" #loginForm="ngForm" (ngSubmit)="login()">
+    <form *ngIf="!state.uid && state.status !== 'initializing'" #loginForm="ngForm" (ngSubmit)="login()" novalidate [class.shake]="shaking">
       <label for="username">ชื่อผู้ใช้</label>
-      <input id="username" name="username" [(ngModel)]="username" required minlength="3" maxlength="50"
-        pattern="[A-Za-z0-9._-]+" autocomplete="username" autocapitalize="none" [disabled]="submitting">
+      <input id="username" name="username" [(ngModel)]="username" (ngModelChange)="onFieldInput('username')" maxlength="50"
+        autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ชื่อผู้ใช้ของคุณ" [disabled]="submitting"
+        [class.is-invalid]="!!usernameError || credentialsRejected" [attr.aria-invalid]="usernameError || credentialsRejected ? 'true' : null"
+        [attr.aria-describedby]="usernameError ? 'username-error' : null">
+      <span class="field-error" id="username-error" role="alert" *ngIf="usernameError">{{ usernameError }}</span>
+
       <label for="password">รหัสผ่าน</label>
-      <input id="password" name="password" type="password" [(ngModel)]="password" required minlength="6"
-        maxlength="20" autocomplete="current-password" [disabled]="submitting">
-      <button type="submit" class="primary wide" [disabled]="submitting || loginForm.invalid">
+      <div class="password-wrap">
+        <input id="password" name="password" [type]="showPassword ? 'text' : 'password'" [(ngModel)]="password" (ngModelChange)="onFieldInput('password')"
+          maxlength="20" autocomplete="current-password" placeholder="รหัสผ่าน" [disabled]="submitting"
+          [class.is-invalid]="!!passwordError || credentialsRejected" [attr.aria-invalid]="passwordError || credentialsRejected ? 'true' : null"
+          [attr.aria-describedby]="passwordError ? 'password-error' : null">
+        <button type="button" class="reveal" (click)="showPassword = !showPassword" [attr.aria-pressed]="showPassword"
+          [attr.aria-label]="showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+            <path *ngIf="showPassword" d="M4 4l16 16"/>
+          </svg>
+        </button>
+      </div>
+      <span class="field-error" id="password-error" role="alert" *ngIf="passwordError">{{ passwordError }}</span>
+
+      <button type="submit" class="primary wide" [disabled]="submitting">
         <span class="spinner" *ngIf="submitting" aria-hidden="true"></span>
-        {{ submitting ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ' }}
+        {{ submitting ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่สวนของเรา' }}
       </button>
     </form>
 
@@ -40,5 +52,33 @@
       </button>
       <button type="button" class="secondary" (click)="logout()">ออกจากระบบ</button>
     </div>
+
+    <div class="helper">ต้องการความช่วยเหลือ? <button type="button" class="link" (click)="openContact()">ติดต่อผู้ดูแล</button></div>
   </section>
-</div>
+
+  <section class="login-art" aria-hidden="true">
+    <div class="petals">
+      <i class="petal" *ngFor="let petal of petals"
+        [style.left]="petal.x" [style.width.px]="petal.size" [style.height.px]="petal.size / 2"
+        [style.animation-duration]="petal.duration" [style.animation-delay]="petal.delay" [style.--dx]="petal.dx"></i>
+    </div>
+    <div class="login-caption">
+      <small>A PLACE TO GROW, TOGETHER</small>
+      <h2>Under the same moon.</h2>
+      <p>“ทุกการดูแล… คือการเติบโตที่งดงาม”</p>
+    </div>
+  </section>
+
+  <app-modal [open]="contactOpen" heading="ติดต่อผู้ดูแล" (closed)="closeContact()">
+    <div class="contact-card">
+      <p>มีปัญหาเข้าสู่ระบบ หรือต้องการความช่วยเหลือ<br>ติดต่อผู้ดูแลกิลด์ได้ที่</p>
+      <a class="contact-number" href="tel:0910039370">091 003 9370</a>
+      <div class="contact-actions">
+        <a class="btn primary" href="tel:0910039370">โทรหาผู้ดูแล</a>
+        <button type="button" (click)="copyPhone()">คัดลอกเบอร์โทร</button>
+      </div>
+      <p class="success" role="status" aria-live="polite" *ngIf="copyMessage">{{ copyMessage }}</p>
+      <small>ปุ่มโทรจะเปิดแอปโทรศัพท์บนอุปกรณ์ของคุณ ระบบไม่เริ่มโทรให้เอง</small>
+    </div>
+  </app-modal>
+</main>

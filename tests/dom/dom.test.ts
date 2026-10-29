@@ -16,6 +16,7 @@ import { GuildRosterComponent } from '../../src/app/modules/seed-inventory/compo
 import { PerformanceAdminComponent } from '../../src/app/modules/seed-inventory/components/performance-admin/performance-admin.component';
 import { ApiError } from '../../src/app/core/api/api-error';
 import { MemberSeedsPageComponent } from '../../src/app/modules/seed-inventory/pages/member-seeds/member-seeds-page.component';
+import { GuildLeaguePageComponent } from '../../src/app/modules/seed-inventory/pages/guild-league/guild-league-page.component';
 import { GuildOverviewPageComponent } from '../../src/app/modules/seed-inventory/pages/guild-overview/guild-overview-page.component';
 import { AdminPageComponent } from '../../src/app/modules/admin/admin-page.component';
 import { LoginPageComponent } from '../../src/app/core/auth/login-page.component';
@@ -35,7 +36,7 @@ const emptyPerformance = {
   donations: () => of({ memberId: 'm1', latest: null, updates: [] })
 };
 @NgModule({
-  declarations: [MemberSeedsPageComponent, GuildOverviewPageComponent, MemberPerformanceStripComponent,
+  declarations: [MemberSeedsPageComponent, GuildOverviewPageComponent, GuildLeaguePageComponent, MemberPerformanceStripComponent,
     GuildRosterComponent, PerformanceAdminComponent],
   imports: [SharedModule],
   exports: [MemberSeedsPageComponent, GuildOverviewPageComponent],
@@ -54,6 +55,9 @@ const rows: InventoryRow[] = flowers.map((flower) => ({ flowerId: flower.flowerI
   owners: flower.flowerId === 'red' ? [member] : [] }));
 const auth = () => ({ state$: new BehaviorSubject<AuthState>({ status: 'authenticated', uid: 'admin', message: '',
   profile: { uid: 'admin', username: 'admin', role: 'ADMIN', memberId: null, active: true } }), retryProfile() {} });
+/** Session of a MEMBER bound to member m1. The uid stays 'admin' only so existing session-switch assertions keep their ids. */
+const memberAuth = () => ({ state$: new BehaviorSubject<AuthState>({ status: 'authenticated', uid: 'admin', message: '',
+  profile: { uid: 'admin', username: 'member1', role: 'MEMBER', memberId: 'm1', active: true } }), retryProfile() {} });
 const later = async (action: () => void) => { await new Promise<void>((resolve) => setTimeout(() => { action(); resolve(); }, 0)); };
 function input(root: HTMLElement, selector: string, value: string): void {
   const element = root.querySelector<HTMLInputElement>(selector)!;
@@ -62,7 +66,7 @@ function input(root: HTMLElement, selector: string, value: string): void {
 
 async function memberFixture() {
   const seeds = new Subject<SeedInventory>(), save = new Subject<SeedInventory>();
-  const session = auth();
+  const session = memberAuth();
   await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
     provideZonelessChangeDetection(), { provide: AuthService, useValue: session },
     { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => seeds, saveSeeds: () => save } },
@@ -80,6 +84,31 @@ test('Member Seeds DOM exits loading after an async API response without another
   await fixture.whenStable(); // No detectChanges() after API responses: regression must detect missing render notification.
   assert.doesNotMatch(root.textContent!, /กำลังโหลดข้อมูล/);
   assert.match(root.querySelector('.chips')!.textContent!, /กุหลาบแดง/);
+});
+
+test('ADMIN opens the inventory page with no member chosen and no edit tools', async () => {
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => { throw new Error('no inventory read before a member is chosen'); }, saveSeeds: () => new Subject() } },
+    { provide: FlowerApiService, useValue: { list: () => of(flowers) } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(MemberSeedsPageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  const select = root.querySelector<HTMLSelectElement>('#member-select')!;
+  assert.ok(select, 'ADMIN picks a member');
+  assert.equal(select.value, '', 'nobody is preselected');
+  assert.match(root.textContent!, /เลือกสมาชิกเพื่อดูและจัดการเมล็ดพันธุ์/);
+  assert.equal(root.querySelector('#seed-search'), null); assert.equal(root.querySelector('.flower-card'), null); assert.equal(root.querySelector('.save'), null);
+  assert.doesNotMatch(root.textContent!, /บัญชี MEMBER แก้ไขได้เฉพาะ/);
+});
+
+test('MEMBER opens their own garden without a member select', async () => {
+  const { fixture, root, seeds } = await memberFixture();
+  seeds.next({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }); seeds.complete(); await fixture.whenStable();
+  assert.equal(root.querySelector('#member-select'), null);
+  assert.match(root.querySelector('.garden-head h2')!.textContent!, /สวนของ DOM Player/);
+  assert.equal(root.querySelector('.flower-card.on')!.getAttribute('aria-pressed'), 'true');
 });
 
 test('Member Seeds DOM shows async save success and unlocks controls', async () => {
@@ -411,7 +440,7 @@ test('Member DOM shows uncertain save, retains selected chips, checks late succe
   const { fixture, root, seeds, save } = await memberFixture();
   seeds.next({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }); await fixture.whenStable();
   input(root, 'input', 'Lily'); await fixture.whenStable();
-  root.querySelector<HTMLButtonElement>('.suggestions button')!.click(); await fixture.whenStable();
+  root.querySelector<HTMLButtonElement>('.flower-card:not(.on)')!.click(); await fixture.whenStable();
   root.querySelector<HTMLButtonElement>('.save')!.click(); await fixture.whenStable();
   await later(() => save.error(new ApiError('TIMEOUT'))); await fixture.whenStable();
   assert.equal(root.querySelector<HTMLButtonElement>('.save')!.disabled, true);
@@ -449,7 +478,7 @@ function perfOverview(): PerformanceOverview {
 
 test('Member strip shows latest recorded round, pending round and cumulative donation without round labels', async () => {
   await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
-    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: memberAuth() },
     { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => of({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }), saveSeeds: () => new Subject() } },
     { provide: FlowerApiService, useValue: { list: () => of(flowers) } },
     { provide: PerformanceApiService, useValue: { ...emptyPerformance,
@@ -476,7 +505,7 @@ test('Member strip shows latest recorded round, pending round and cumulative don
 
 test('Member strip failure stays inside the strip and never blocks seeds', async () => {
   await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
-    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: memberAuth() },
     { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => of({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }), saveSeeds: () => new Subject() } },
     { provide: FlowerApiService, useValue: { list: () => of(flowers) } },
     { provide: PerformanceApiService, useValue: { ...emptyPerformance, rounds: () => throwError(() => new ApiError('DATA_UNAVAILABLE', 503)) } }
@@ -500,21 +529,20 @@ async function rosterFixture(role: 'ADMIN' | 'MEMBER', saves: { round: number; e
     { provide: PerformanceApiService, useValue: { ...emptyPerformance, overview: () => of(perfOverview()),
       saveScores: (round: number, entries: ScoreWrite[]) => { saves.push({ round, entries }); return of(undefined); } } }
   ] }).compileComponents();
-  const fixture = TestBed.createComponent(GuildOverviewPageComponent);
+  const fixture = TestBed.createComponent(GuildLeaguePageComponent);
   fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
-  [...root.querySelectorAll<HTMLButtonElement>('.view-switch button')].find((b) => b.textContent!.includes('สมาชิก'))!.click();
-  await fixture.whenStable();
   return { fixture, root };
 }
 
-test('Members view keeps the flower view intact, shows the latest recorded round and filters failures', async () => {
+test('League overview tab shows the latest recorded round and filters failures', async () => {
   const { fixture, root } = await rosterFixture('MEMBER');
-  assert.equal(root.querySelectorAll('.flower').length, 0, 'flower list is hidden, not removed from the page logic');
+  assert.equal(root.querySelectorAll('.flower').length, 0, 'the league page has no flower list');
+  assert.equal(root.querySelector('#league-tab-overview')!.getAttribute('aria-selected'), 'true');
+  assert.equal(root.querySelector('#league-panel-record')!.hasAttribute('hidden'), true, 'score recording stays behind its own tab');
   assert.match(root.textContent!, /รอบ 7 \(1 พ\.ย\. 69\) สร้างแล้ว ยังไม่มีคะแนนที่บันทึก/);
   assert.match(root.querySelector('.meta')!.textContent!, /คะแนนล่าสุด = รอบ 6/);
   assert.equal(root.querySelectorAll('tbody tr').length, 3);
-  assert.equal(root.querySelector('.admin-bar'), null, 'MEMBER never sees ADMIN tools');
   [...root.querySelectorAll<HTMLButtonElement>('.filter')].find((b) => b.textContent!.includes('ไม่ผ่านเกณฑ์'))!.click();
   await fixture.whenStable();
   const filtered = [...root.querySelectorAll('tbody tr')];
@@ -528,7 +556,7 @@ test('Members view keeps the flower view intact, shows the latest recorded round
 test('ADMIN saves only changed score entries and clears back to not recorded', async () => {
   const saves: { round: number; entries: ScoreWrite[] }[] = [];
   const { fixture, root } = await rosterFixture('ADMIN', saves);
-  root.querySelector<HTMLButtonElement>('.admin-toggle')!.click(); await fixture.whenStable();
+  root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
   const admin = root.querySelector('app-performance-admin')!;
   assert.match(admin.querySelector('#admin-round')!.textContent!, /รอบ 7/);
   // Round 7 has nothing stored. Enter 0 for DOM Player and mark Board Missing as absent.
