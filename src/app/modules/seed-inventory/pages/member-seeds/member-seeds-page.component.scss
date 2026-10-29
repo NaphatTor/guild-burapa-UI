@@ -47,8 +47,8 @@
 /* Finder: search and add in one panel (approved mock). The add button is always visible; it creates a flower once the
    typed name is new, otherwise it takes the user to the search box. Corner leaves sway gently. */
 .finder { position: relative; margin: 4px 0 22px; padding: 22px 26px 20px; border-radius: var(--radius-l); overflow: hidden;
-  border: 1px solid rgba(var(--rgb-rose), .3); background: radial-gradient(ellipse at 15% 0%, rgba(var(--rgb-purple), .16), transparent 60%), rgba(var(--rgb-card), .7); }
-.finder.ready { border-color: rgba(var(--rgb-gold), .55); box-shadow: 0 0 0 4px rgba(var(--rgb-gold), .07); }
+  border: 1px solid var(--line); background: radial-gradient(ellipse at 15% 0%, rgba(var(--rgb-purple), .12), transparent 60%), rgba(var(--rgb-card), .7); }
+.finder.ready { border-color: rgba(var(--rgb-gold), .32); }
 .finder-leaf { position: absolute; width: 96px; height: 190px; pointer-events: none; opacity: .8;
   background: url('/assets/brand/side-plant.webp') center / contain no-repeat; animation: leaf-sway 6s ease-in-out infinite alternate; }
 .finder-leaf.left { left: -10px; bottom: -60px; transform-origin: 30% 100%; }
@@ -65,12 +65,12 @@
 .finder-input { position: relative; flex: 1 1 auto; min-width: 0; }
 .finder-input .search-ico { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .finder-input::after { content: ""; position: absolute; left: 54px; top: 14px; bottom: 14px; width: 1px; background: rgba(var(--rgb-rose), .35); pointer-events: none; }
-.finder-input input { width: 100%; min-height: 60px; padding-left: 70px; font-size: 16px; border-radius: 16px; border-color: rgba(var(--rgb-gold), .4); }
-.finder-input input:focus { border-color: rgba(var(--rgb-gold), .75); box-shadow: 0 0 0 4px rgba(var(--rgb-gold), .1); }
+.finder-input input { width: 100%; min-height: 60px; padding-left: 70px; font-size: 16px; border-radius: 16px; }
+.finder-input input:focus { border-color: rgba(var(--rgb-gold), .55); box-shadow: 0 0 0 3px rgba(var(--rgb-gold), .08); }
 .finder-add { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; padding: 0 26px; border-radius: 16px; font-size: 16px; font-weight: 600; white-space: nowrap; }
 .finder-add .plus { font-size: 20px; line-height: 1; }
 .finder.ready .finder-add { animation: add-pulse 1.8s ease-in-out infinite; }
-@keyframes add-pulse { 50% { box-shadow: 0 0 0 6px rgba(var(--rgb-gold), .18); } }
+@keyframes add-pulse { 50% { box-shadow: 0 0 0 5px rgba(var(--rgb-gold), .12); } }
 .finder-status { position: relative; margin: 12px 0 0; font-size: 14px; color: var(--muted); }
 .finder-status.ready { color: var(--gold); animation: add-in 320ms var(--ease) both; }
 @keyframes add-in { from { transform: translateY(-4px); opacity: 0; } to { transform: none; opacity: 1; } }

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostListener } from '@angular/core';
 import { Subscription, forkJoin, take } from 'rxjs';
 import { MemberApiService } from '../../../../core/api/member-api.service';
 import { FlowerApiService } from '../../../../core/api/flower-api.service';
@@ -144,6 +144,23 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     return this.flowers.filter((flower) => (!q || this.normalize(flower.name).includes(q))
       && (this.filter === 'all' || this.selectedSeeds.includes(flower.flowerId)));
   }
+  /** จำนวนดอกไม้ทั้งหมดที่ชื่อมีคำค้นอยู่ (ไม่สนตัวกรองเลือกแล้ว) ใช้บอกว่าพบชื่อใกล้เคียงหรือไม่พบเลย */
+  get nameMatchCount(): number {
+    const q = this.normalize(this.searchTerm);
+    return q ? this.flowers.filter((flower) => this.normalize(flower.name).includes(q)).length : 0;
+  }
+
+  /** ถามก่อนออกจากหน้าเมื่อยังมีรายการที่ยังไม่ได้บันทึก (เรียกจาก canDeactivate ของ route) */
+  confirmLeave(): boolean {
+    return !this.dirty || window.confirm('มีรายการที่ยังไม่ได้บันทึก ถ้าออกจากหน้านี้ รายการที่แก้จะหายไป ต้องการออกใช่ไหม?');
+  }
+
+  /** ปิดแท็บหรือรีเฟรชระหว่างที่ยังไม่บันทึก ให้เบราว์เซอร์ถามก่อน */
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.dirty) { event.preventDefault(); event.returnValue = ''; }
+  }
+
   /** ดอกไม้ที่แสดงตอนนี้ (ตัดตามจำนวนหน้า shown) */
   get visibleFlowers(): FlowerSummary[] { return this.filteredFlowers.slice(0, this.shown); }
   /** จำนวนดอกไม้ที่ยังซ่อนอยู่ ใช้ปุ่ม 'แสดงเพิ่ม' */

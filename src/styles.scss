@@ -421,32 +421,39 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
    Dark art is pre-blended to 70% strength over the night background; the light art is used as delivered. */
 :root {
   --side-art-left: url('/assets/brand/moonlit-side-left.webp'); --side-art-right: url('/assets/brand/moonlit-side-right.webp');
-  --side-solid: #140f1d; --plant-opacity: .7; --art-glow: 1.14;
+  --side-solid: #140f1d; --plant-opacity: .7; --art-glow: 1.14; --art-soft: .45;
 }
 :root[data-theme="light"] {
   --side-art-left: url('/assets/brand/sunlit-side-left.webp'); --side-art-right: url('/assets/brand/sunlit-side-right.webp');
-  --side-solid: linear-gradient(180deg, #ffffff, #f7eef7); --plant-opacity: .9; --art-glow: 1.05;
+  --side-solid: linear-gradient(180deg, #ffffff, #f7eef7); --plant-opacity: .9; --art-glow: 1.05; --art-soft: .55;
 }
 .app-shell { position: relative; z-index: 1; }
 /* The art fills only the gutters beside the 1180px content column and fades into it, so it never sits under a card.
    Gutter = (viewport - sidebar - content) / 2 + the content side padding (36px). Too narrow (laptops) = hidden. */
 :root { --side-w: 216px; --content-max: 1180px; --gutter: max(0px, calc((100vw - var(--side-w) - var(--content-max)) / 2 + 36px)); }
 body::before, body::after {
-  content: ''; position: fixed; top: 0; bottom: 0; z-index: 0; pointer-events: none; width: calc(var(--gutter) + 40px);
+  content: ''; position: fixed; top: 0; bottom: 0; z-index: 0; pointer-events: none; width: max(0px, calc(var(--gutter) - 10px));
   background: var(--side-art-left) right center / cover no-repeat; transform-origin: 50% 100%;
   animation: art-breathe 22s ease-in-out infinite alternate;
-  -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent); mask-image: linear-gradient(90deg, #000 55%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent); mask-image: linear-gradient(90deg, #000 70%, transparent);
 }
 body::before { left: var(--side-w); }
 body::after { right: 0; background-image: var(--side-art-right); background-position: left center; animation-delay: -11s;
-  -webkit-mask-image: linear-gradient(270deg, #000 55%, transparent); mask-image: linear-gradient(270deg, #000 55%, transparent); }
+  -webkit-mask-image: linear-gradient(270deg, #000 70%, transparent); mask-image: linear-gradient(270deg, #000 70%, transparent); }
 @keyframes art-breathe {
   0% { transform: scale(1) translateY(0); filter: brightness(1); }
   50% { filter: brightness(var(--art-glow)); }
   100% { transform: scale(1.035) translateY(-6px); filter: brightness(1); }
 }
 @media (max-width: 1000px) { :root { --side-w: 186px; } }
-@media (max-width: 1439px) { body::before, body::after { display: none; } }
+/* Narrower screens (laptops, tablets, phones): no room for gutters, so the art becomes a soft full background,
+   split in two halves that fade into the middle and keep breathing, at low strength so cards stay readable. */
+@media (max-width: 1439px) {
+  body::before, body::after { width: calc((100vw - var(--side-w)) / 2); opacity: var(--art-soft); }
+  body::before { -webkit-mask-image: linear-gradient(90deg, #000 20%, transparent); mask-image: linear-gradient(90deg, #000 20%, transparent); }
+  body::after { -webkit-mask-image: linear-gradient(270deg, #000 20%, transparent); mask-image: linear-gradient(270deg, #000 20%, transparent); }
+}
+@media (max-width: 600px) { :root { --side-w: 0px; } body::before, body::after { width: 50vw; } }
 
 /* The sidebar is solid in both themes, with the same hand-drawn plant at its foot swaying gently. */
 :root body .side { z-index: 2; background: var(--side-solid); }
@@ -457,10 +464,10 @@ body .side-foot { position: relative; }
 body .side-foot::before {
   content: ''; position: absolute; left: -14px; bottom: calc(100% + 4px); width: 118px; height: 292px; pointer-events: none;
   background: url('/assets/brand/side-plant.webp') left bottom / contain no-repeat; opacity: var(--plant-opacity);
-  transform-origin: 10% 100%; animation: plant-sway 7s ease-in-out infinite alternate;
+  transform-origin: 10% 100%; animation: plant-sway 7s ease-in-out infinite alternate; z-index: -1;
 }
 @keyframes plant-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.8deg) translateY(-2px); } }
-@media (max-height: 760px) { body .side-foot::before { display: none; } }
+@media (max-height: 860px) { body .side-foot::before { display: none; } }
 
 
 @media (prefers-reduced-motion: reduce) {

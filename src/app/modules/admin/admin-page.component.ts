@@ -155,11 +155,18 @@ export class AdminPageComponent implements OnInit, OnDestroy {
     if (!this.canManage || this.busy) return;
     this.patchAccountForm = { ...accountPatch(), uid: account.uid };
     this.resetPasswordForm = { ...resetForm(), uid: account.uid };
+    setTimeout(() => { if (typeof document !== 'undefined') document.getElementById('edit-uid')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   }
   /** เติม memberId ที่เลือกลงฟอร์มแก้สมาชิก */
   useMember(id: string): void {
     if (!this.canManage || this.busy) return;
     this.patchMemberForm = { ...memberPatch(), memberId: id };
+    // The edit form sits far below the list: bring it into view so the click visibly does something.
+    setTimeout(() => {
+      if (typeof document === 'undefined') return;
+      const field = document.getElementById('edit-game');
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' }); (field as HTMLInputElement | null)?.focus({ preventScroll: true });
+    });
   }
 
   /**

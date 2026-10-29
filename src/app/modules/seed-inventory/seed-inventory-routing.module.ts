@@ -7,7 +7,9 @@ import { adminGuard } from '../../core/auth/auth.guards';
 
 const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'member' },
-  { path: 'member', component: MemberSeedsPageComponent, data: { pageTitle: 'เมล็ดพันธุ์ของฉัน' } },
+  { path: 'member', component: MemberSeedsPageComponent, data: { pageTitle: 'คลังดอกไม้' },
+    // Leaving with unsaved picks asks first; signing out (navigation to /auth/...) always proceeds.
+    canDeactivate: [(page: MemberSeedsPageComponent, _route: unknown, _state: unknown, next?: { url: string }) => !!next?.url.startsWith('/auth/') || page.confirmLeave()] },
   { path: 'overview', component: GuildOverviewPageComponent, data: { pageTitle: 'ดอกไม้ในกิลด์' } },
   { path: 'league', component: GuildLeaguePageComponent, canActivate: [adminGuard], data: { pageTitle: 'คะแนนลีกกิลด์' } },
 ];

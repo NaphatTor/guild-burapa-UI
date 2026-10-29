@@ -613,3 +613,22 @@ test('Member Seeds DOM always shows where to add a flower and counts unsaved cha
   assert.equal(root.querySelector('.sticky-save .badge')!.textContent!.trim(), '1');
   assert.ok(root.querySelector('.sticky-save')!.classList.contains('dirty'));
 });
+
+test('Member Seeds finder tells partial matches, no match and exact match apart, and asks before leaving unsaved picks', async () => {
+  const { fixture, root, seeds } = await memberFixture();
+  await later(() => { seeds.next({ memberId: 'm1', seedVersion: 1, flowerIds: [] }); seeds.complete(); });
+  await fixture.whenStable();
+  input(root, '#seed-search', 'กุหลาบ'); await fixture.whenStable();
+  assert.match(root.querySelector('.finder')!.textContent!, /พบ 1 ชื่อที่มีคำว่า “กุหลาบ”/);
+  assert.ok(!root.querySelector('.finder')!.classList.contains('ready'), 'a partial match is not "not found"');
+  assert.doesNotMatch(root.querySelector('.finder')!.textContent!, /ไม่พบ/);
+  input(root, '#seed-search', 'lily'); await fixture.whenStable();
+  assert.match(root.querySelector('.finder')!.textContent!, /มี “lily” ในรายการแล้ว/);
+  const page = fixture.componentInstance as MemberSeedsPageComponent;
+  assert.equal(page.confirmLeave(), true, 'nothing to lose, leave without asking');
+  input(root, '#seed-search', ''); await fixture.whenStable();
+  root.querySelector<HTMLButtonElement>('.flower-card')!.click(); await fixture.whenStable();
+  const asked: string[] = []; const original = window.confirm;
+  (window as unknown as { confirm: (m: string) => boolean }).confirm = (m: string) => { asked.push(m); return false; };
+  try { assert.equal(page.confirmLeave(), false); assert.match(asked[0], /ยังไม่ได้บันทึก/); } finally { window.confirm = original; }
+});
