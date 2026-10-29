@@ -82,3 +82,13 @@ After final logout, exact-ID cleanup verified and removed only the new Auth user
 Firebase Console still showed Spark and Render showed Free ($0 / 0.1 CPU / 512 MB). No runtime bug/code change or additional deploy was required. Broader sustained RAM/load, two-device conflict, post-redeploy persistence, full-production restore and actual release rollback remain pending. Synthetic Emulator snapshot restoration was tested separately in the API repo; scoped cleanup here is not a production disaster-recovery rehearsal. Earlier pending MEMBER/access-denied observations in this document are historical and are superseded by this section. See the [API recovery guide](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/backup-restore-rollback.md).
 
 Post-acceptance checks reran successfully: Angular 71/71 and production build; API Java 25.0.5 clean verify with Emulator import/restore opt-ins, 69 passed / one live credential smoke skipped. No new runtime deployment was needed because only evidence/docs changed.
+
+## Night-garden UI release (published 2026-10-29)
+
+Hosting-only deploy of source commit `d737f3a` (branch `feat/night-garden-ui`, not yet merged to main) to `burapa-ed6dd`, run from an authenticated CLI session after the owner asked for it. No Backend, Firestore, Auth or billing change.
+
+- Before: live main chunk `main-BUEGUR4S.js`. After: `main-HGUMGDWM.js`.
+- Before publishing: `npm test` passed (all suites, including DOM); production build had the HTTPS API URL and no 8082, 9098 or 127.0.0.1 strings (`http://localhost` appears only as a constant inside the Firebase Auth SDK).
+- After publishing, from outside, signed out: site returned 200; the main chunk SHA-256 matched the local build; both logo assets returned 200 with the local byte sizes; the deep link `/inventory/league` returned 200 through the SPA fallback; `X-Frame-Options: DENY` and `nosniff` were present.
+- Not verified: ADMIN and MEMBER login on the live site, and any run against the real API. Earlier browser checks used the Auth Emulator with mocked API responses only. The Spark plan could not be read from the CLI; it was not changed.
+- Rollback: Firebase Console, project `burapa-ed6dd`, Hosting, select the previous release (the one serving `main-BUEGUR4S.js`), Rollback. This restores site files only.
