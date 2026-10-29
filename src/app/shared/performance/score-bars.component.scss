@@ -2,10 +2,10 @@
 .bars { position: relative; display: flex; align-items: flex-end; gap: 8px; height: 128px; padding: 0 2px; border-bottom: 1px solid var(--line); }
 .bars.mini { height: 28px; gap: 3px; border-bottom: 0; }
 .col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
-.mini .col { flex: none; width: 6px; }
+.mini .col { flex: none; width: 8px; }
 .value { font-size: 14px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
-.bar { display: block; width: 100%; max-width: 30px; box-sizing: border-box; border-radius: 8px 8px 3px 3px; background: var(--line-strong); }
-.mini .bar { border-radius: 3px; }
+.bar { display: block; width: 64%; min-width: 26px; max-width: 76px; box-sizing: border-box; border-radius: 12px 12px 4px 4px; background: var(--line-strong); }
+.mini .bar { width: 100%; min-width: 0; border-radius: 3px; }
 .bar.pass { background: var(--bar-pass); }
 .bar.fail { background: var(--bar-fail); }
 .bar.noScore { background: var(--bar-noscore); }

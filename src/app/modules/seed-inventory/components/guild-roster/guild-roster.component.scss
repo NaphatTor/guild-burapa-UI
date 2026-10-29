@@ -87,7 +87,7 @@ td.latest-col.fail strong, td.latest-col.fail small { color: var(--danger); }
   .stat span { font-size: 14px; }
   .stat strong { font-size: 22px; }
   .round-col { display: none; }
-  .mini-col { display: table-cell; width: 60px; }
+  .mini-col { display: table-cell; width: 72px; }
   .don-col { display: none; }
   .rounds-col { display: block; grid-column: 1 / -1; }
   .round-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -100,11 +100,14 @@ td.latest-col.fail strong, td.latest-col.fail small { color: var(--danger); }
   .round-chips li.absent span, .round-chips li.pending span { color: var(--muted); font-weight: 500; }
   .table-wrap { border: 0; }
   thead { display: none; }
-  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(52px, max-content); align-items: center; gap: 12px;
     margin-bottom: 8px; border: 1px solid var(--line); border-radius: var(--radius-m); padding: 6px 10px; }
   tbody tr.flag { border-color: rgba(var(--rgb-error), .55); }
   tbody th, tbody td { padding: 0; }
-  .name-btn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .name-btn { display: block; width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; padding: 4px 0; }
+  tbody .name-col { min-width: 0; overflow: hidden; }
+  .mini-col { overflow: hidden; }
+  td.latest-col { text-align: right; white-space: nowrap; }
 }
 /* Below wide desktop the side panel would wrap under a long table, so details open as a bottom sheet instead. */
 @media (max-width: 1100px) {
