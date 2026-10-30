@@ -30,7 +30,7 @@ and path boundary, including `/auth/me`. ApiTokenService reads FirebaseAuthClien
 profile does not wait on AuthService's own profile-loading state. Signed-out users and account changes during token
 retrieval fail before transport. External requests do not receive a token from this interceptor.
 
-Reads have a 30-second per-attempt deadline and at most two bounded retries for transient failures; writes have a 10-second deadline and no automatic retry. Requests return ApiError with a safe code, status and Thai message.
+Reads have a 30-second per-attempt deadline and at most two bounded retries for transient failures; writes have a 25-second deadline and no automatic retry. Requests return ApiError with a safe code, status and Thai message.
 Raw payloads, passwords, tokens, SDK details and backend error bodies are not retained or logged by this layer.
 There is no automatic retry of writes. A timeout does not establish whether a server-side write committed.
 

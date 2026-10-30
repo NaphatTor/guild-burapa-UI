@@ -41,7 +41,7 @@ See [migration/README.md](migration/README.md) for the browser export helper, of
 
 ## Backend cold start
 
-Login and initial guarded navigation show connection progress. Network/timeout failures preserve the signed-in UID and offer manual retry; they do not become incorrect-password messages. Only backend GET/HEAD retry automatically for network/timeout/502/503/504 failures: at most two retries, 30 seconds per attempt and delays of 1 then 2 seconds. All writes, including account creation, reset password and seed saves, retain a 10-second timeout and are never automatically retried. Backend now targets Java 25 LTS; container build/start passed on Render Free; sustained RAM/load acceptance remains pending in the API repo. Firebase Hosting remains Spark; the production API URL now points to the deployed Render Free Backend.
+Login and initial guarded navigation show connection progress. Network/timeout failures preserve the signed-in UID and offer manual retry; they do not become incorrect-password messages. Only backend GET/HEAD retry automatically for network/timeout/502/503/504 failures: at most two retries, 30 seconds per attempt and delays of 1 then 2 seconds. All writes, including account creation, reset password and seed saves, retain a 25-second timeout (longer than the API's 20-second seed-save transaction wait, changed from 10 seconds in commit 06f0a79) and are never automatically retried. Backend now targets Java 25 LTS; container build/start passed on Render Free; sustained RAM/load acceptance remains pending in the API repo. Firebase Hosting remains Spark; the production API URL now points to the deployed Render Free Backend.
 
 ## Experimental release verified (2026-10-28)
 

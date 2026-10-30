@@ -18,7 +18,7 @@ The existing API has no per-operation receipt/idempotency key. Matching data/ver
 
 Drafts/recovery context are **in memory on the current page**, not durable browser storage. Navigating away, browser refresh/closure or logout discards them; the server request may still finish. Stay on the page and use verification first. No legacy localStorage is read, changed or cleared. In-memory account cleanup is not cancellation/rollback of an already accepted server transaction.
 
-The 10-second write deadline remains a client wait limit, not server cancellation. Backend SeedDao can await a transaction for 20 seconds and does not claim that a timeout cancels the underlying SDK transaction. Raising either timeout would not prove the outcome, so neither policy was changed.
+The write deadline remains a client wait limit, not server cancellation. It was 10 seconds when this note was written and is 25 seconds since commit 06f0a79, so the client now waits longer than Backend SeedDao, which can await a transaction for 20 seconds and does not claim that a timeout cancels the underlying SDK transaction. A longer client wait still does not prove the outcome, so the uncertain-write read-back is unchanged.
 
 ## Evidence
 
