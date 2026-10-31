@@ -1,4 +1,5 @@
 import '@angular/compiler';
+import { ApiUnauthorizedEvents } from '../src/app/core/api/api-unauthorized-events';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EnvironmentInjector, Injector, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
@@ -14,7 +15,7 @@ import { API_BASE_URL, AdminApiService, ApiClient, ApiError, ApiTokenService, Au
 
 const base = 'http://localhost:8081/api/v1';
 const injector = (providers: Parameters<typeof createEnvironmentInjector>[0]) =>
-  createEnvironmentInjector([{ provide: BACKEND_HTTP_POLICY, useValue: { ...DEFAULT_BACKEND_HTTP_POLICY, retryDelayMs: 0 } }, ...providers], Injector.create({ providers: [] }) as EnvironmentInjector);
+  createEnvironmentInjector([ApiUnauthorizedEvents, { provide: BACKEND_HTTP_POLICY, useValue: { ...DEFAULT_BACKEND_HTTP_POLICY, retryDelayMs: 0 } }, ...providers], Injector.create({ providers: [] }) as EnvironmentInjector);
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 test('API services send exact backend methods, paths and DTO bodies only when subscribed', async () => {

@@ -140,7 +140,9 @@ test('409/400/503 errors are safe, preserve non-secret form values, and never re
     try {
       f.page.ngOnInit(); f.page.createAccountForm = { username: 'testuser', password: 'valid123', role: 'MEMBER', memberId: 'm1' };
       f.page.createAccount();
-      assert.equal(f.calls.length, 1); assert.equal(f.page.states.createAccount.error, error.message);
+      // 409 on create-account names the duplicate username; every create-account error asks for the cleared password again.
+      const expected = (error.status === 409 ? 'ชื่อผู้ใช้นี้ถูกใช้แล้ว เลือกชื่ออื่น' : error.message) + ' กรุณากรอกรหัสผ่านอีกครั้ง';
+      assert.equal(f.calls.length, 1); assert.equal(f.page.states.createAccount.error, expected);
       assert.equal(f.page.states.createAccount.success, ''); assert.equal(f.page.createAccountForm.username, 'testuser');
       assert.equal(f.page.createAccountForm.password, ''); assert.equal(f.page.busy, false);
     } finally { f.page.ngOnDestroy(); }

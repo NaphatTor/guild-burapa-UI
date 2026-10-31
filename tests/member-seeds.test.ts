@@ -97,7 +97,9 @@ test('lost save response retains draft without reporting success or enabling dup
   try {
     f.page.clearSeeds(); f.page.save();
     assert.deepEqual(f.page.selectedSeeds, []); assert.equal(f.page.dirty, true);
-    assert.equal(f.page.savedMessage, ''); assert.equal(f.page.saveOutcome, 'unconfirmed'); assert.equal(f.page.canEdit, false); assert.equal(f.page.saving, false);
+    // The readback still shows version 7: the write did not commit, so an explicit resend is offered (never automatic).
+    assert.equal(f.page.savedMessage, ''); assert.equal(f.page.saveOutcome, 'notCommitted'); assert.equal(f.page.canEdit, false); assert.equal(f.page.saving, false);
+    assert.equal(f.saves.length, 1);
   } finally { f.page.ngOnDestroy(); }
 });
 
@@ -215,7 +217,8 @@ test('uncertain save locks writes and preserves draft while an unchanged read ca
     assert.equal(f.saves.length, 1); assert.equal(f.page.currentMemberId, 'm1');
     assert.deepEqual(f.page.selectedSeeds, ['f1', 'f2']);
     readback.next(inventory()); readback.complete();
-    assert.equal(f.page.saveOutcome, 'unconfirmed'); assert.equal(f.page.canEdit, false);
+    // Unchanged version: not committed yet. Writes stay locked; only an explicit resend with the same expectedVersion is offered.
+    assert.equal(f.page.saveOutcome, 'notCommitted'); assert.equal(f.page.canEdit, false);
     assert.equal(f.page.savedMessage, ''); assert.equal(f.page.seedVersion, 7);
     // The original transaction commits after the first read. Verification never resubmits PUT.
     f.setLoad(() => of(inventory('m1', 8, ['f2', 'f1']))); f.page.checkSaveResult();
@@ -273,7 +276,9 @@ test('definitive rejection does not enter uncertain verification; verification d
 
 test('readback never guesses success from unchanged, stale, wrong-member or malformed snapshots', () => {
   const attempt = { memberId: 'm1', expectedVersion: 7, flowerIds: ['f1', 'f2'] };
-  for (const latest of [inventory('m1', 7, ['f1', 'f2']), inventory('m1', 6), inventory('m2', 8, ['f1', 'f2']),
+  // Same version as the attempt: the write has not committed (a resend with this expectedVersion cannot double-write).
+  assert.equal(compareSeedReadback(attempt, inventory('m1', 7, ['f1', 'f2'])), 'notCommitted');
+  for (const latest of [inventory('m1', 6), inventory('m2', 8, ['f1', 'f2']),
     inventory('m1', 8, ['f1', 'f1']), { memberId: 'm1', seedVersion: 8, flowerIds: null } as unknown as SeedInventory]) {
     assert.equal(compareSeedReadback(attempt, latest), 'unconfirmed');
   }

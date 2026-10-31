@@ -122,7 +122,8 @@ test('Member Seeds DOM shows async save success and unlocks controls', async () 
   assert.match(root.textContent!, /กำลังบันทึก/);
   await later(() => { save.next({ memberId: 'm1', seedVersion: 2, flowerIds: [] }); save.complete(); });
   await fixture.whenStable();
-  assert.match(root.querySelector('.success')!.textContent!, /บันทึกข้อมูลแล้ว/);
+  // The confirmation lives in the sticky save bar (and a screen-reader status), not a separate success box.
+  assert.match(root.querySelector('.sticky-save')!.textContent!, /บันทึกข้อมูลแล้ว/);
   assert.equal(root.querySelector<HTMLInputElement>('input')!.disabled, false);
 });
 
@@ -305,10 +306,11 @@ test('Shell DOM keeps the same verified account on its page during a profile dep
 
 test('Shell DOM still leaves protected pages for real denial, non-dependency errors, other accounts and sign-out (U1)', async () => {
   const cases: [AuthState, string][] = [
-    [{ status: 'accessDenied', uid: 'fixture', profile: null, message: '' }, '/auth/access-denied'],
-    [{ status: 'error', uid: 'fixture', profile: null, message: 'invalid profile' }, '/auth/access-denied'],
-    [shellOutage('someone-else'), '/auth/access-denied'],
-    [{ status: 'signedOut', uid: null, profile: null, message: '' }, '/auth/login']
+    // Auth-driven redirects carry returnUrl so signing in again returns to the page (K42).
+    [{ status: 'accessDenied', uid: 'fixture', profile: null, message: '' }, '/auth/access-denied?returnUrl=%2Finventory%2Fmember'],
+    [{ status: 'error', uid: 'fixture', profile: null, message: 'invalid profile' }, '/auth/access-denied?returnUrl=%2Finventory%2Fmember'],
+    [shellOutage('someone-else'), '/auth/access-denied?returnUrl=%2Finventory%2Fmember'],
+    [{ status: 'signedOut', uid: null, profile: null, message: '' }, '/auth/login?returnUrl=%2Finventory%2Fmember']
   ];
   for (const [next, destination] of cases) {
     const t = await shellRouteFixture('/inventory/member', shellMember);
@@ -318,7 +320,7 @@ test('Shell DOM still leaves protected pages for real denial, non-dependency err
   }
   const fresh = await shellRouteFixture('/inventory/member', { status: 'loadingProfile', uid: 'fixture', profile: null, message: '' });
   await later(() => fresh.state.next(shellOutage('fixture'))); await fresh.fixture.whenStable();
-  assert.equal(fresh.router.url, '/auth/access-denied', 'an outage without a previously verified account must not keep the page');
+  assert.equal(fresh.router.url, '/auth/access-denied?returnUrl=%2Finventory%2Fmember', 'an outage without a previously verified account must not keep the page');
 });
 
 const retryAuthorizedState: AuthState = { status: 'authenticated', uid: 'fixture', message: '',
@@ -449,7 +451,9 @@ test('Member DOM shows uncertain save, retains selected chips, checks late succe
   assert.match(root.querySelector('.chips')!.textContent!, /กุหลาบแดง/);
   assert.match(root.querySelector('.chips')!.textContent!, /Lily/);
   seeds.next({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }); await fixture.whenStable();
-  assert.match(root.querySelector('.save-verification')!.textContent!, /ยังยืนยันไม่ได้/);
+  // Unchanged version after the lost response: the notice says the save did not happen and offers an explicit resend.
+  assert.match(root.querySelector('.save-verification')!.textContent!, /ยังไม่เกิดขึ้น/);
+  assert.ok(root.querySelector('.save-verification .resend-save'));
   root.querySelector<HTMLButtonElement>('.check-save')!.click(); await fixture.whenStable();
   seeds.next({ memberId: 'm1', seedVersion: 2, flowerIds: ['red', 'lily'] }); await fixture.whenStable();
   assert.match(root.querySelector('.save-verification')!.textContent!, /ข้อมูลล่าสุดตรง/);

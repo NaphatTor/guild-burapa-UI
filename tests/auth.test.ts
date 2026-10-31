@@ -1,4 +1,5 @@
 import '@angular/compiler';
+import { ApiUnauthorizedEvents } from '../src/app/core/api/api-unauthorized-events';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EnvironmentInjector, Injector, NgZone, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
@@ -22,7 +23,7 @@ function setup() {
   const requests: { url: string; options: { headers: { Authorization: string } }; response: Subject<unknown> }[] = [];
   const signIns: string[][] = [];
   const injector = createEnvironmentInjector([
-    AuthService,
+    AuthService, ApiUnauthorizedEvents,
     { provide: NgZone, useValue: { run: (fn: () => unknown) => fn() } },
     { provide: FirebaseAuthClient, useValue: {
       user$: users.asObservable(),

@@ -89,12 +89,10 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
         this.changeDetector.markForCheck();
         return;
       }
-      const reverified = this.authorizationPending;
       this.authorizationPending = false;
       const next = state.status === 'authenticated' && state.profile?.active ? state.profile : null;
       if (JSON.stringify(next) === JSON.stringify(this.profile)) {
         // The same account passed a fresh profile check, so an earlier 401/403 no longer blocks editing.
-        if (next && reverified) this.accessRejected = false;
         if (next && !this.busy && (!this.loaded || this.seedVersion === null)) this.loadPage();
         this.changeDetector.markForCheck();
         return;
@@ -134,7 +132,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     const flower = this.flowers.find((item) => item.flowerId === id);
     if (flower) return flower.name ?? '';
     const inactiveName = this.inactiveFlowerNames.get(id);
-    return inactiveName ? `${inactiveName} (ปิดใช้งานแล้ว)` : 'ดอกไม้ที่ถูกปิดใช้งาน';
+    return inactiveName ? `${inactiveName} (ปิดใช้งานแล้ว)` : `ดอกไม้ที่ไม่อยู่ในรายการ (${id})`;
   }
 
   /** จำนวนดอกไม้ที่เลือกไว้แต่ไม่อยู่ในรายการที่เปิดใช้งาน (ไม่มีการ์ดให้แสดง แต่ยังนับและยังส่งไปตอนบันทึก) */

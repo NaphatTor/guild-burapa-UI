@@ -192,7 +192,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
     const uid = this.patchAccountForm.uid.trim();
     // Taking away your own ADMIN role or active flag locks this page at once and cannot be undone from here: ask first.
     if (uid === this.uid && (this.patchAccountForm.role === 'MEMBER' || this.patchAccountForm.active === 'false')
-        && !window.confirm('UID นี้คือบัญชีที่คุณใช้อยู่ ถ้าบันทึก คุณจะเสียสิทธิ์ ADMIN ทันทีและแก้คืนเองจากหน้านี้ไม่ได้ ต้องการบันทึกใช่ไหม?')) return;
+        && typeof window !== 'undefined' && !window.confirm('UID นี้คือบัญชีที่คุณใช้อยู่ ถ้าบันทึก คุณจะเสียสิทธิ์ ADMIN ทันทีและแก้คืนเองจากหน้านี้ไม่ได้ ต้องการบันทึกใช่ไหม?')) return;
     let payload: PatchAccountRequest | undefined;
     this.perform('patchAccount', () => this.adminApi.patchAccount(accountUid(uid), payload = patchAccountPayload(this.patchAccountForm, this.memberIds)), (account) => {
       this.rememberAccount(account); this.patchAccountForm = { ...accountPatch(), uid: account.uid };

@@ -112,8 +112,7 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
 
   /** โหลด inventory สมาชิก และดอกไม้พร้อมกัน บันทึกผลเมื่อได้ครบทุกอย่างเท่านั้น เพื่อไม่ให้การอ่านที่พลาดดูเหมือน 'ไม่มีเจ้าของ' restoreFocus = กดจากปุ่ม จึงคืน focus หลังโหลดเสร็จ (การ์ดถูกซ่อนระหว่างโหลด) */
   refresh(restoreFocus = false): void {
-    // A load is already running: a second click must not cancel and restart it.
-    if (!this.uid || this.loading) return;
+    if (!this.uid) return;
     this.request.unsubscribe();
     this.resetData();
     this.loading = true;
