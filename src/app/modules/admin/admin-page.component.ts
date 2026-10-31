@@ -113,7 +113,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
     this.perform('createAccount', () => this.adminApi.createAccount(createAccountPayload(this.createAccountForm)), (account) => {
       this.rememberAccount(account);
       this.createAccountForm = accountForm();
-      this.states.createAccount.success = `สร้างบัญชี ${account.username} สำเร็จ — UID: ${account.uid}`;
+      this.states.createAccount.success = `สร้างบัญชี ${account.username} สำเร็จ (UID: ${account.uid})`;
     });
   }
   /** แก้บัญชีตาม UID ถ้าแก้บัญชีของตัวเองและสิทธิ์หลุดจะปฏิเสธทันที ไม่งั้นโหลดโปรไฟล์ใหม่ */
@@ -139,7 +139,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   createMember(): void {
     this.perform('createMember', () => this.adminApi.createMember(createMemberPayload(this.createMemberForm)), (member) => {
       this.rememberMember(member); this.createMemberForm = memberForm();
-      this.states.createMember.success = `สร้างสมาชิก ${member.gameName} สำเร็จ — memberId: ${member.memberId}`;
+      this.states.createMember.success = `สร้างสมาชิก ${member.gameName} สำเร็จ (memberId: ${member.memberId})`;
     });
   }
   /** แก้ข้อมูลสมาชิกตาม memberId */
@@ -155,7 +155,11 @@ export class AdminPageComponent implements OnInit, OnDestroy {
     if (!this.canManage || this.busy) return;
     this.patchAccountForm = { ...accountPatch(), uid: account.uid };
     this.resetPasswordForm = { ...resetForm(), uid: account.uid };
-    setTimeout(() => { if (typeof document !== 'undefined') document.getElementById('edit-uid')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    setTimeout(() => {
+      if (typeof document === 'undefined') return;
+      const field = document.getElementById('edit-uid');
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' }); (field as HTMLInputElement | null)?.focus({ preventScroll: true });
+    });
   }
   /** เติม memberId ที่เลือกลงฟอร์มแก้สมาชิก */
   useMember(id: string): void {
