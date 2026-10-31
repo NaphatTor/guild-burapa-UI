@@ -1,11 +1,12 @@
 import { DestroyRef, Injectable, NgZone, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { User } from 'firebase/auth';
-import { BehaviorSubject, Observable, Subject, catchError, defer, filter, firstValueFrom, map, of, startWith, switchMap, take, timeout, TimeoutError } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, catchError, defer, filter, firstValueFrom, map, of, startWith, switchMap, take, throttleTime, timeout, TimeoutError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { FirebaseAuthClient } from './firebase-auth.client';
 import { AuthState, readAuthProfile } from './auth.models';
 import { ApiError } from '../api/api-error';
+import { ApiUnauthorizedEvents } from '../api/api-unauthorized-events';
 
 const initialState: AuthState = { status: 'initializing', uid: null, profile: null, message: '' };
 
@@ -32,6 +33,12 @@ export class AuthService {
         status: 'error', uid: null, profile: null, message: 'ตรวจสอบสถานะการเข้าสู่ระบบไม่ได้ กรุณาโหลดหน้าใหม่'
       }))
     ).subscribe((state) => this.zone.run(() => this.stateSubject.next(state)));
+    // A data request answered 401 mid-session: re-check the profile so the shell can route to login or access-denied.
+    // Only from 'authenticated' (the /auth/me check itself runs while 'loadingProfile'), at most once per 30 s to avoid a loop.
+    subscription.add(inject(ApiUnauthorizedEvents).unauthorized$.pipe(
+      filter(() => this.stateSubject.value.status === 'authenticated'),
+      throttleTime(30_000)
+    ).subscribe(() => this.retryProfile()));
     inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
   }
 
@@ -80,6 +87,12 @@ export class AuthService {
    * เครือข่ายล่ม/เซิร์ฟเวอร์ตื่นช้า = error พร้อม profileUnavailable เพื่อให้หน้าเก็บร่างไว้ได้
    */
   private loadProfile(user: User): Observable<AuthState> {
+    // A re-check of the same, already verified uid keeps that profile for display; any other uid starts blank.
+    const previous = this.stateSubject.value;
+    const lastVerifiedProfile = previous.uid !== user.uid ? null
+      : previous.status === 'authenticated' && previous.profile?.active && previous.profile.uid === user.uid ? previous.profile
+      : previous.status === 'loadingProfile' && previous.lastVerifiedProfile?.uid === user.uid ? previous.lastVerifiedProfile
+      : null;
     return defer(() => {
       if (environment.apiBaseUrl.includes('REPLACE_WITH_')) {
         throw new Error('BACKEND_NOT_CONFIGURED');
@@ -99,6 +112,7 @@ export class AuthService {
       }),
       catchError((error: unknown) => {
         const denied = (error instanceof HttpErrorResponse || error instanceof ApiError) && (error.status === 401 || error.status === 403);
+        const forbidden = (error instanceof HttpErrorResponse || error instanceof ApiError) && error.status === 403;
         const firebaseCode = error && typeof error === 'object' && 'code' in error ? error.code : null;
         const unavailable = error instanceof TimeoutError
           || (error instanceof HttpErrorResponse && error.status === 0)
@@ -108,12 +122,13 @@ export class AuthService {
         return of<AuthState>({
           profileUnavailable: !denied && unavailable,
           status: denied ? 'accessDenied' : 'error', uid: user.uid, profile: null,
+          // 403 (inactive or not allowed: the API does not say which) is not fixed by signing in again; 401 (token rejected) is.
           message: denied
-            ? 'ไม่สามารถยืนยันสิทธิ์บัญชีนี้ได้ กรุณาเข้าสู่ระบบอีกครั้ง'
+            ? (forbidden ? 'บัญชีนี้ถูกปิดใช้งานหรือยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแล' : 'การเข้าสู่ระบบหมดอายุหรือใช้ไม่ได้ กรุณาออกจากระบบแล้วเข้าสู่ระบบอีกครั้ง')
             : 'เข้าสู่ Firebase แล้ว แต่ยังเชื่อมต่อระบบกลางไม่ได้ เซิร์ฟเวอร์อาจกำลังเริ่มทำงานหรือเครือข่ายขัดข้อง กรุณาลองเชื่อมต่อใหม่'
         });
       }),
-      startWith<AuthState>({ status: 'loadingProfile', uid: user.uid, profile: null, message: '' })
+      startWith<AuthState>({ status: 'loadingProfile', uid: user.uid, profile: null, message: '', lastVerifiedProfile })
     );
   }
 }

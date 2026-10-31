@@ -18,6 +18,9 @@ export interface AuthState {
   message: string;
   // Only network/dependency failures may retain an existing same-account draft.
   profileUnavailable?: boolean;
+  // Set only with status 'loadingProfile' when the same uid was already verified (a silent re-check such as a token refresh).
+  // Display only (shell name, role and menu links): it never grants access; guards and pages still wait for 'authenticated'.
+  lastVerifiedProfile?: AuthProfile | null;
 }
 
 /** ตรวจรูปแบบโปรไฟล์จาก /auth/me อย่างเข้มงวด (uid ตรงกัน, ชื่อผู้ใช้, role, MEMBER ต้องมี memberId) ผิดรูปแบบโยน error */

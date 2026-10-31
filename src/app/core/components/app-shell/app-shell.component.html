@@ -38,10 +38,10 @@
         <span class="crumb" *ngIf="state.uid">สวนของเรา　/　<span class="crumb-page">{{ pageTitle }}</span></span>
         <div class="account">
           <app-theme-toggle></app-theme-toggle>
-          <ng-container *ngIf="state.profile">
-            <span class="role">{{ state.profile.role }}</span>
-            <span class="avatar" aria-hidden="true">{{ state.profile.username.slice(0, 1).toUpperCase() }}</span>
-            <span class="user">{{ state.profile.username }}</span>
+          <ng-container *ngIf="shownProfile(state) as profile">
+            <span class="role">{{ profile.role }}</span>
+            <span class="avatar" aria-hidden="true">{{ profile.username.slice(0, 1).toUpperCase() }}</span>
+            <span class="user">{{ profile.username }}</span>
           </ng-container>
           <button *ngIf="state.uid" type="button" (click)="logout()">ออกจากระบบ</button>
         </div>
@@ -49,7 +49,7 @@
       <p *ngIf="logoutError" class="error shell-error" role="alert">{{ logoutError }}</p>
 
       <main class="content" id="main" tabindex="-1" #main>
-        <p *ngIf="state.status === 'loadingProfile' && !router.url.startsWith('/auth/')" class="connecting" role="status" aria-live="polite">
+        <p *ngIf="state.status === 'loadingProfile' && !shownProfile(state) && !router.url.startsWith('/auth/')" class="connecting" role="status" aria-live="polite">
           <span class="spinner" aria-hidden="true"></span>
           กำลังเชื่อมต่อระบบกลาง… เซิร์ฟเวอร์อาจกำลังเริ่มทำงาน กรุณารอสักครู่
         </p>

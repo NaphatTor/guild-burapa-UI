@@ -94,15 +94,17 @@ export class LoginPageComponent {
     this.attempted = true; this.errorMessage = ''; this.credentialsRejected = false;
     if (!this.validate()) {
       this.shake();
-      setTimeout(() => document.getElementById(this.usernameError ? 'username' : 'password')?.focus());
+      this.focusField(this.usernameError ? 'username' : 'password');
       return;
     }
     this.submitting = true;
     const password = this.password;
     this.password = '';
+    let failed = false;
     try {
       await this.auth.login(this.username, password);
     } catch (error) {
+      failed = true;
       if (isCredentialError(error)) {
         this.credentialsRejected = true; this.passwordError = CREDENTIAL_MESSAGE;
       } else {
@@ -113,6 +115,17 @@ export class LoginPageComponent {
       this.submitting = false;
       this.cdr.markForCheck();
     }
+    // The fields were disabled while submitting, so focus fell to <body>; return it to the field to retype.
+    if (failed) this.focusField(this.usernameError ? 'username' : 'password');
+  }
+
+  /** ย้าย focus ไปช่องที่ระบุหลังหน้าจออัปเดต ถ้าช่องยังถูกปิดอยู่ (กำลังเปิดกลับหลังส่งฟอร์ม) จะลองอีกครั้งในรอบถัดไป */
+  private focusField(id: 'username' | 'password', retry = true): void {
+    setTimeout(() => {
+      const field = document.getElementById(id) as HTMLInputElement | null;
+      if (field?.disabled && retry) this.focusField(id, false);
+      else field?.focus();
+    });
   }
 
   /** เล่นแอนิเมชันสั่นของฟอร์มเมื่อกรอกผิด รีสตาร์ทได้ทุกครั้งที่ล้มเหลว */

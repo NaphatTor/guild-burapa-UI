@@ -71,6 +71,16 @@
   .shell-error { margin: 12px 24px 0; }
 }
 
+/* Narrow tablet: the sidebar is still shown, so the top bar drops the username and only the crumb may shrink.
+   Without this the account group shrank below its content and pushed the logout button off screen. */
+@media (min-width: 601px) and (max-width: 860px) {
+  .topbar { gap: 12px; }
+  .crumb { flex: 1 1 auto; }
+  .account { flex-shrink: 0; gap: 8px; }
+  .account button { padding: 6px 10px; }
+  .user { display: none; }
+}
+
 /* Phone: the menu becomes a drawer, with the main pages repeated in a bottom bar. */
 @media (max-width: 600px) {
   .has-nav .layout { display: block; }

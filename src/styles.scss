@@ -264,7 +264,9 @@ select { appearance: none; -webkit-appearance: none; padding-right: 48px; backgr
 select:hover:not(:disabled), select:focus-visible { background-position: right 18px top calc(50% + 2px); }
 select[multiple], select[size] { background-image: none; padding-right: 13px; }
 input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--rose); }
+/* The native calendar icon follows the active theme (a fixed dark scheme hid it on the light field). */
 input[type='date'] { color-scheme: dark; }
+:root[data-theme="light"] input[type='date'] { color-scheme: light; }
 .check { display: flex; align-items: center; gap: 10px; min-height: var(--tap); font-weight: 400; font-size: 14px; color: var(--text); }
 .field-gap { margin-top: 18px; }
 .is-invalid, input[aria-invalid='true'], select[aria-invalid='true'] { border-color: var(--error) !important; background-color: rgba(var(--rgb-error), .04) !important; }

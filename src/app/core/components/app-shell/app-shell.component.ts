@@ -5,7 +5,7 @@ import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../auth/auth.service';
 import { authErrorMessage } from '../../auth/auth.errors';
-import { AuthState } from '../../auth/auth.models';
+import { AuthProfile, AuthState } from '../../auth/auth.models';
 
 /** Routes that only an ADMIN may open. The guards decide; this list only keeps a rejected session off them. */
 const ADMIN_ONLY_PATHS = ['/admin', '/inventory/league'];
@@ -26,6 +26,8 @@ export class AppShellComponent {
   menuOpen = false;
   // UID whose profile was last verified as active. Only that account may stay on a page during an outage.
   private verifiedUid: string | null = null;
+  // Latest auth state, so the tab title can follow it on the auth pages.
+  private authState: AuthState | null = null;
 
   /**
    * ปิดเมนูเมื่อเปลี่ยนหน้า และเฝ้าสถานะ auth: ถ้าออกจากระบบหรือสิทธิ์หายขณะอยู่หน้าที่ต้องมีสิทธิ์ จะพาไปหน้า login/access-denied
@@ -35,11 +37,14 @@ export class AppShellComponent {
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => {
         this.menuOpen = false;
-        this.title.setTitle(`${this.documentPageName} | วังบูรพา`);
+        this.updateTitle();
         // Move focus to <main> after the first in-app navigation so keyboard and screen reader users land on the new page.
         if (++this.navigations > 1 && !this.router.url.startsWith('/auth/')) setTimeout(() => document.getElementById('main')?.focus({ preventScroll: true }));
       });
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
+      this.authState = state;
+      // The URL can stay the same while the state changes (outage, retry, sign-out), so refresh the title here too.
+      if (this.navigations > 0) this.updateTitle();
       if (state.status === 'authenticated' && state.profile?.active) this.verifiedUid = state.uid;
       else if (state.status !== 'loadingProfile' && !(state.status === 'error' && state.profileUnavailable)) this.verifiedUid = null;
       // A dependency outage for the same account keeps the page mounted so it can retain its draft.
@@ -56,7 +61,20 @@ export class AppShellComponent {
 
   /** true เมื่อเป็น ADMIN ที่ active และยืนยันแล้ว ใช้ซ่อนเมนูของ ADMIN (ไม่ใช่การตรวจสิทธิ์จริง) */
   isAdmin(state: AuthState): boolean {
-    return state.status === 'authenticated' && !!state.profile?.active && state.profile.role === 'ADMIN';
+    const profile = this.shownProfile(state);
+    return !!profile?.active && profile.role === 'ADMIN';
+  }
+
+  /**
+   * โปรไฟล์ที่แสดงในแถบบนและเมนู: โปรไฟล์ที่ยืนยันแล้ว หรือระหว่างตรวจซ้ำแบบเงียบของ uid เดิม (เช่น refresh token) ใช้โปรไฟล์ล่าสุดที่ยืนยันแล้ว
+   * ใช้แสดงผลเท่านั้น ไม่ใช่การตรวจสิทธิ์
+   */
+  shownProfile(state: AuthState): AuthProfile | null {
+    if (state.status === 'authenticated') return state.profile;
+    if (state.status === 'loadingProfile' && state.lastVerifiedProfile && state.lastVerifiedProfile.uid === state.uid) {
+      return state.lastVerifiedProfile;
+    }
+    return null;
   }
 
   /** Name of the current page for the header trail. */
@@ -68,12 +86,25 @@ export class AppShellComponent {
     return 'คลังดอกไม้';
   }
 
-  /** Name used in the browser tab: the login pages have no entry in the header trail. */
+  /** ตั้งชื่อแท็บของเบราว์เซอร์ตามหน้าและสถานะ auth ปัจจุบัน */
+  private updateTitle(): void {
+    this.title.setTitle(`${this.documentPageName} | วังบูรพา`);
+  }
+
+  /**
+   * Name used in the browser tab: the auth pages have no entry in the header trail.
+   * /auth/access-denied also serves signed-out users (login form) and backend outages, so the name follows the auth state.
+   */
   private get documentPageName(): string {
     const path = this.router.url.split(/[?#]/u)[0];
+    if (!path.startsWith('/auth/')) return this.pageTitle;
+    const state = this.authState;
+    if (!state?.uid) return 'เข้าสู่ระบบ';
+    if (state.status === 'error') return 'เชื่อมต่อระบบไม่ได้';
+    if (state.status === 'accessDenied') return 'ไม่มีสิทธิ์เข้าใช้งาน';
     if (path === '/auth/login') return 'เข้าสู่ระบบ';
-    if (path.startsWith('/auth/')) return 'ไม่มีสิทธิ์เข้าใช้งาน';
-    return this.pageTitle;
+    if (state.status === 'loadingProfile') return 'กำลังตรวจสอบสิทธิ์';
+    return 'ไม่มีสิทธิ์เข้าใช้งาน';
   }
 
   /** สลับเปิด/ปิดเมนูข้างบนมือถือ */
