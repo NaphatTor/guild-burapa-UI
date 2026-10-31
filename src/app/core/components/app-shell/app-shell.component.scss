@@ -17,7 +17,7 @@
 }
 .brand { display: flex; justify-content: center; padding: 0 0 14px; border-radius: var(--radius-m); }
 .brand .guild-wordmark { width: 164px; height: 164px; }
-.nav-group { display: block; padding: 14px 14px 8px; font-size: 14px; letter-spacing: .1em; white-space: nowrap; color: rgba(var(--rgb-muted), .5); }
+.nav-group { display: block; padding: 14px 14px 8px; font-size: 14px; letter-spacing: .1em; white-space: nowrap; color: var(--muted); }
 .nav-link {
   display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 14px; margin: 3px 0; border: 1px solid transparent;
   border-radius: var(--radius-s); color: var(--muted); font-size: 14px; text-decoration: none;

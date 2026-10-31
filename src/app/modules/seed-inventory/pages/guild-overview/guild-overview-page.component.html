@@ -7,7 +7,7 @@
 <section class="card rise" style="--i: 4" *ngIf="loaded">
   <label for="overview-search">ค้นหาชื่อดอกไม้ / เควสเรือ</label>
   <input id="overview-search" type="search" autocomplete="off" [ngModel]="query" (ngModelChange)="onQueryChange($event)" placeholder="พิมพ์บางส่วนของชื่อดอกไม้...">
-  <div class="section-bar"><h2>{{ query.trim() ? 'ผลการค้นหา' : 'ดอกไม้ทั้งหมดในกิล' }} <span>({{ rows.length }} ชนิด)</span></h2><button class="outline refresh" type="button" (click)="refresh()">โหลดข้อมูลล่าสุด</button></div>
+  <div class="section-bar"><h2>{{ query.trim() ? 'ผลการค้นหา' : 'ดอกไม้ทั้งหมดในกิลด์' }} <span>({{ rows.length }} ชนิด)</span></h2><button class="outline refresh" type="button" (click)="refresh()">โหลดข้อมูลล่าสุด</button></div>
   <div class="list" *ngIf="rows.length; else noRows">
     <article class="flower" *ngFor="let row of rows" [class.open]="expandedFlower === row.flowerId">
       <button type="button" class="flower-head" (click)="toggle(row.flowerId)" [attr.aria-expanded]="expandedFlower === row.flowerId" [attr.aria-controls]="'owners-' + row.flowerId">

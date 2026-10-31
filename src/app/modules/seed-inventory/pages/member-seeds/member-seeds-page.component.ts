@@ -26,6 +26,8 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   shown = MemberSeedsPageComponent.PAGE;
   savedMessage = '';
   flowerMessage = '';
+  /** ข้อความสำเร็จหลังเพิ่มดอกไม้ใหม่ (แยกจาก flowerMessage ที่ใช้กับข้อผิดพลาด) */
+  flowerNotice = '';
 
   errorMessage = '';
   loading = false;
@@ -87,7 +89,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
       this.selectedSeeds = []; this.originalSeeds = []; this.seedVersion = null; this.searchTerm = '';
       this.loaded = false; this.loading = false; this.saving = false; this.creatingFlower = false;
       this.clearSaveVerification(); this.clearedSeeds = null;
-      this.conflict = false; this.savedMessage = ''; this.flowerMessage = ''; this.errorMessage = '';
+      this.conflict = false; this.savedMessage = ''; this.flowerMessage = ''; this.flowerNotice = ''; this.errorMessage = '';
       if (next) this.loadPage();
       this.changeDetector.markForCheck();
     });
@@ -145,6 +147,9 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
       && (this.filter === 'all' || this.selectedSeeds.includes(flower.flowerId)));
   }
   /** จำนวนดอกไม้ทั้งหมดที่ชื่อมีคำค้นอยู่ (ไม่สนตัวกรองเลือกแล้ว) ใช้บอกว่าพบชื่อใกล้เคียงหรือไม่พบเลย */
+  /** ตัวกรอง 'เลือกแล้ว' ซ่อนการ์ดที่ตรงกับคำค้น ทั้งที่ชื่อมีอยู่ในรายการ */
+  get hiddenByFilter(): boolean { return this.filter === 'selected' && this.nameMatchCount > 0 && !this.filteredFlowers.length; }
+
   get nameMatchCount(): number {
     const q = this.normalize(this.searchTerm);
     return q ? this.flowers.filter((flower) => this.normalize(flower.name).includes(q)).length : 0;
@@ -184,7 +189,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     } else if (this.selectedSeeds.length < 400) {
       this.selectedSeeds = [...this.selectedSeeds, flower.flowerId];
     } else return;
-    this.savedMessage = ''; this.flowerMessage = ''; this.clearedSeeds = null;
+    this.savedMessage = ''; this.flowerMessage = ''; this.flowerNotice = ''; this.clearedSeeds = null;
   }
 
   /** ปุ่ม 'เพิ่มชื่อดอกไม้ใหม่' แสดงเมื่อมีคำค้นและยังไม่มีดอกไม้ชื่อเดียวกัน */
@@ -237,7 +242,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     if (!this.selectedSeeds.includes(flower.flowerId)) this.selectedSeeds = [...this.selectedSeeds, flower.flowerId];
     this.searchTerm = '';
     this.savedMessage = '';
-    this.flowerMessage = '';
+    this.flowerMessage = ''; this.flowerNotice = '';
     this.clearedSeeds = null;
   }
 
@@ -247,11 +252,11 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     const name = this.searchTerm.normalize('NFC').trim().replace(/\s+/gu, ' ');
     if (!name || name.length > 100) { this.flowerMessage = 'ชื่อดอกไม้ต้องยาว 1–100 ตัวอักษร'; return; }
     if (!window.confirm(`เพิ่ม “${name}” เป็นดอกไม้ใหม่ใช่ไหม?\nตรวจสอบการสะกดก่อนเพิ่มนะคะ`)) return;
-    this.creatingFlower = true; this.flowerMessage = '';
+    this.creatingFlower = true; this.flowerMessage = ''; this.flowerNotice = '';
     this.requests.add(this.flowerApi.create({ name }).subscribe({
       next: (flower) => {
         this.flowers = [...this.flowers, flower]; this.creatingFlower = false;
-        this.addSeed(flower); this.flowerMessage = `เพิ่ม “${flower.name}” ลงรายการดอกไม้แล้ว ✓`;
+        this.addSeed(flower); this.flowerMessage = ''; this.flowerNotice = `เพิ่ม “${flower.name}” ลงรายการดอกไม้แล้ว ✓`;
         this.changeDetector.markForCheck();
       },
       error: (error: unknown) => {
@@ -272,7 +277,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     if (!this.canEdit || this.busy) return;
     this.creatingFlower = true;
     this.requests.add(this.flowerApi.list().subscribe({
-      next: (flowers) => { this.flowers = flowers.filter((f) => f.active); this.creatingFlower = false; this.flowerMessage = ''; this.changeDetector.markForCheck(); },
+      next: (flowers) => { this.flowers = flowers.filter((f) => f.active); this.creatingFlower = false; this.flowerMessage = ''; this.flowerNotice = ''; this.changeDetector.markForCheck(); },
       error: (error: unknown) => { this.creatingFlower = false; this.flowerMessage = toApiError(error).message; this.changeDetector.markForCheck(); }
     }));
   }
@@ -366,7 +371,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   private loadMember(): void {
     if (this.authorizationPending || !this.currentMemberId || !this.profile) return;
     this.seedRequest.unsubscribe(); this.loading = true; this.seedVersion = null; this.clearedSeeds = null;
-    this.errorMessage = ''; this.savedMessage = ''; this.flowerMessage = ''; this.searchTerm = '';
+    this.errorMessage = ''; this.savedMessage = ''; this.flowerMessage = ''; this.flowerNotice = ''; this.searchTerm = '';
     this.seedRequest = this.memberApi.getSeeds(this.currentMemberId).subscribe({
       next: (inventory) => { this.applyInventory(inventory); this.loading = false; this.conflict = false; this.changeDetector.markForCheck(); },
       error: (error: unknown) => { this.loading = false; this.errorMessage = toApiError(error).message; this.changeDetector.markForCheck(); }

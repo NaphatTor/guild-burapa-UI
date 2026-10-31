@@ -58,9 +58,15 @@
       </div>
       <ng-container *ngIf="searchTerm.trim()">
         <p class="finder-status ready" role="status" *ngIf="canCreateFlower && !nameMatchCount">ไม่พบ “{{ searchTerm.trim() }}” ในรายการ กด <strong>เพิ่มดอกไม้</strong> เพื่อเพิ่มชื่อใหม่ แล้วระบบจะเลือกให้สวนนี้ทันที</p>
-        <p class="finder-status" role="status" *ngIf="canCreateFlower && nameMatchCount">พบ {{ nameMatchCount }} ชื่อที่มีคำว่า “{{ searchTerm.trim() }}” แตะการ์ดด้านล่างเพื่อเลือก ถ้ายังไม่ใช่ดอกไม้ที่ต้องการ กด <strong>เพิ่มดอกไม้</strong> เพื่อเพิ่มเป็นชื่อใหม่</p>
-        <p class="finder-status" role="status" *ngIf="!canCreateFlower">มี “{{ searchTerm.trim() }}” ในรายการแล้ว แตะการ์ดด้านล่างเพื่อเลือก</p>
+        <p class="finder-status" role="status" *ngIf="canCreateFlower && nameMatchCount && !hiddenByFilter">พบ {{ nameMatchCount }} ชื่อที่มีคำว่า “{{ searchTerm.trim() }}” แตะการ์ดด้านล่างเพื่อเลือก ถ้ายังไม่ใช่ดอกไม้ที่ต้องการ กด <strong>เพิ่มดอกไม้</strong> เพื่อเพิ่มเป็นชื่อใหม่</p>
+        <p class="finder-status" role="status" *ngIf="!canCreateFlower && !hiddenByFilter">มี “{{ searchTerm.trim() }}” ในรายการแล้ว แตะการ์ดด้านล่างเพื่อเลือก</p>
+        <p class="finder-status" role="status" *ngIf="hiddenByFilter">มีชื่อที่ตรงกับ “{{ searchTerm.trim() }}” ในรายการ แต่ยังไม่ได้เลือก กดปุ่ม <strong>ทั้งหมด</strong> เพื่อดูการ์ดแล้วเลือก</p>
       </ng-container>
+      <div class="message" role="status" *ngIf="creatingFlower">กำลังปรับปรุงรายชื่อดอกไม้…</div>
+      <div class="success" role="status" *ngIf="flowerNotice">{{ flowerNotice }}</div>
+      <div class="error" role="alert" *ngIf="flowerMessage">{{ flowerMessage }}
+        <button class="outline" type="button" [disabled]="!canEdit || busy" (click)="refreshFlowers()">โหลดรายชื่อดอกไม้ล่าสุด</button>
+      </div>
     </section>
     <div class="filters" role="group" aria-label="กรองรายการ">
       <button type="button" [class.active]="filter === 'all'" [attr.aria-pressed]="filter === 'all'" (click)="setFilter('all')">ทั้งหมด</button>
@@ -78,12 +84,9 @@
     </div>
     <button class="outline more" type="button" *ngIf="hiddenFlowerCount" (click)="showMore()">แสดงเพิ่มอีก {{ hiddenFlowerCount }} ชนิด</button>
     <div class="empty" *ngIf="!visibleFlowers.length && !loading && seedVersion !== null">
-      {{ filter === 'selected' && !searchTerm.trim() ? 'ยังไม่มีดอกไม้ที่เลือก' : 'ไม่พบดอกไม้ที่ตรงกัน ดูปุ่มเพิ่มดอกไม้ใหม่ด้านบน' }}
+      {{ hiddenByFilter ? 'ดอกไม้ชื่อนี้ยังไม่ได้เลือก กดปุ่ม ทั้งหมด เพื่อดูและเลือก' : (filter === 'selected' && !searchTerm.trim() ? 'ยังไม่มีดอกไม้ที่เลือก' : 'ไม่พบดอกไม้ที่ตรงกัน ดูปุ่มเพิ่มดอกไม้ใหม่ด้านบน') }}
     </div>
-    <div class="message" role="status" *ngIf="creatingFlower">กำลังปรับปรุงรายชื่อดอกไม้…</div>
-    <div class="message" role="alert" *ngIf="flowerMessage">{{ flowerMessage }}
-      <button class="outline" type="button" [disabled]="!canEdit || busy" (click)="refreshFlowers()">โหลดรายชื่อดอกไม้ล่าสุด</button>
-    </div>
+    <p class="finder-status" role="status" *ngIf="selectedSeeds.length >= 400">เลือกครบ 400 ชนิดแล้ว เอาดอกไม้ออกก่อนจึงจะเลือกเพิ่มได้</p>
 
     <div class="section-bar chosen-bar">
       <h3>ดอกไม้ที่เลือก <span>({{ selectedSeeds.length }}/400 ชนิด)</span></h3><button class="outline" type="button"
@@ -101,7 +104,7 @@
 
     <div class="sticky-save" [class.dirty]="dirty && !saving && !saveVerificationPending">
       <small [class.pending]="dirty && !saving && !saveVerificationPending">
-        {{ saving ? 'กำลังบันทึก…' : (dirty && !saveVerificationPending ? '● มีรายการที่ยังไม่ได้บันทึก' : '✓ ไม่มีรายการค้างบันทึก') }}
+        {{ saving ? 'กำลังบันทึก…' : (dirty && !saveVerificationPending ? '● มีรายการที่ยังไม่ได้บันทึก' : (justSaved ? savedMessage : '✓ ไม่มีรายการค้างบันทึก')) }}
       </small>
       <button class="primary save" type="button" [class.is-saved]="justSaved" [disabled]="!canEdit || busy || conflict || !dirty" (click)="save()">
         <span class="spinner" *ngIf="saving" aria-hidden="true"></span>
@@ -111,6 +114,6 @@
         <span class="badge" *ngIf="dirty && !saving && !saveVerificationPending" [attr.aria-label]="pendingCount + ' รายการรอบันทึก'">{{ pendingCount }}</span>
       </button>
     </div>
-    <div class="success" role="status" *ngIf="savedMessage">{{ savedMessage }}</div>
+    <div class="sr-only" role="status" *ngIf="savedMessage">{{ savedMessage }}</div>
   </ng-container>
 </section>
