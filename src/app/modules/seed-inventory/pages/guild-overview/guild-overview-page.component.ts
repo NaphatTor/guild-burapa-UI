@@ -30,7 +30,6 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   errorMessage = '';
   private uid: string | null = null;
   private appliedQuery = '';
-  private flowerNames = new Map<string, string>();
   private readonly queryChanges = new Subject<string>();
   private readonly subscriptions = new Subscription();
   private request = new Subscription();
@@ -66,13 +65,13 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
     this.request.unsubscribe(); this.subscriptions.unsubscribe(); this.queryChanges.complete();
   }
 
-  /** จำนวนดอกไม้ที่มีเจ้าของอย่างน้อยหนึ่งคน */
+  /** จำนวนดอกไม้ (ที่เปิดใช้งาน) ที่มีสมาชิก Active ถืออย่างน้อยหนึ่งคน */
   get ownedCount(): number { return this.inventory.filter((row) => row.owners.length > 0).length; }
 
-  /** รายการดอกไม้ตามคำค้นที่ผ่าน debounce แล้ว (ยังไม่แสดงอะไรจนกว่าโหลดครบ) */
+  /** รายการดอกไม้ตามคำค้นที่ผ่าน debounce แล้ว ค้นจากชื่อที่แสดงในแถว (ยังไม่แสดงอะไรจนกว่าโหลดครบ) */
   get rows(): InventoryRow[] {
     if (!this.loaded) return [];
-    return this.inventory.filter((row) => (this.flowerNames.get(row.flowerId) ?? this.normalize(row.name)).includes(this.appliedQuery));
+    return this.inventory.filter((row) => this.normalize(row.name).includes(this.appliedQuery));
   }
 
   /** ดอกไม้ที่วาดจริงในหน้านี้ (ตัดจากผลค้นหาตาม visibleLimit) */
@@ -113,17 +112,23 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
 
   /** โหลด inventory สมาชิก และดอกไม้พร้อมกัน บันทึกผลเมื่อได้ครบทุกอย่างเท่านั้น เพื่อไม่ให้การอ่านที่พลาดดูเหมือน 'ไม่มีเจ้าของ' restoreFocus = กดจากปุ่ม จึงคืน focus หลังโหลดเสร็จ (การ์ดถูกซ่อนระหว่างโหลด) */
   refresh(restoreFocus = false): void {
-    if (!this.uid) return;
+    // A load is already running: a second click must not cancel and restart it.
+    if (!this.uid || this.loading) return;
     this.request.unsubscribe();
     this.resetData();
     this.loading = true;
     // Commit a complete result only. A failed read must not look like "no owners".
     this.request = forkJoin({ inventory: this.inventoryApi.list(), members: this.memberApi.list(), flowers: this.flowerApi.list() }).subscribe({
       next: ({ inventory, members, flowers }) => {
-        this.inventory = inventory;
+        // One rule for the stats and the list ("สมาชิก Active คนไหนมีเมล็ดนั้น"): only flowers not switched off in the flower list,
+        // each flowerId once, and only active owners. A row whose flower is missing from the flower list is kept (cannot tell).
+        const flowerActive = new Map<string, boolean>(flowers.map((flower) => [flower.flowerId, flower.active]));
+        const seen = new Set<string>();
+        this.inventory = inventory
+          .filter((row) => flowerActive.get(row.flowerId) !== false && !seen.has(row.flowerId) && !!seen.add(row.flowerId))
+          .map((row) => ({ ...row, owners: (row.owners ?? []).filter((owner) => owner.active !== false) }));
         this.activeCount = members.filter((member) => member.active).length;
-        this.masterCount = flowers.filter((flower) => flower.active).length;
-        this.flowerNames = new Map(flowers.map((flower) => [flower.flowerId, this.normalize(flower.name)]));
+        this.masterCount = new Set(flowers.filter((flower) => flower.active).map((flower) => flower.flowerId)).size;
         this.appliedQuery = this.normalize(this.query);
         this.loading = false; this.loaded = true;
         this.changeDetector.markForCheck();
@@ -150,9 +155,9 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
 
   /** ล้างข้อมูลที่โหลดไว้ทั้งหมดกลับสถานะเริ่มต้น */
   private resetData(): void {
-    this.inventory = []; this.flowerNames.clear(); this.activeCount = 0; this.masterCount = 0;
+    this.inventory = []; this.activeCount = 0; this.masterCount = 0;
     this.loading = false; this.loaded = false; this.errorMessage = ''; this.expandedFlower = ''; this.visibleLimit = PAGE_SIZE;
   }
-  /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก */
-  private normalize(value: string): string { return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
+  /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก (null/undefined จาก API ถือเป็นข้อความว่าง) */
+  private normalize(value: string | null | undefined): string { return (value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
 }

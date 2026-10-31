@@ -104,10 +104,15 @@
 .sticky-save small { font-size: 14px; color: var(--muted); }
 .sticky-save small.pending { color: var(--gold); }
 .sticky-save .save { margin-top: 0; }
+/* Save failure shown inside the floating bar, so it is next to the button on every screen size. */
+.sticky-save.has-error { flex-wrap: wrap; }
+.sticky-save .save-error { flex: 1 0 100%; order: -1; margin: 0; font-size: 14px; color: var(--danger); overflow-wrap: anywhere; }
 @media (max-width: 600px) {
   .sticky-save { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); padding: 6px; border-radius: 999px; }
   .sticky-save::before, .sticky-save small { display: none; }
   .sticky-save .save { flex: 1 1 auto; justify-content: center; }
+  .sticky-save.has-error { border-radius: 22px; gap: 6px; }
+  .sticky-save .save-error { padding: 4px 10px 0; }
 }
 @media (max-width: 600px) {
   .flowers { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }

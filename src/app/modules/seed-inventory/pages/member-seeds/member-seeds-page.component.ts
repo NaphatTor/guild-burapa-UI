@@ -28,6 +28,12 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   flowerMessage = '';
   /** ข้อความสำเร็จหลังเพิ่มดอกไม้ใหม่ (แยกจาก flowerMessage ที่ใช้กับข้อผิดพลาด) */
   flowerNotice = '';
+  /** flowerMessage มาจากเซิร์ฟเวอร์ (โหลดรายชื่อล่าสุดอาจช่วยได้) ไม่ใช่การตรวจชื่อในหน้า */
+  flowerReloadOffered = false;
+  /** ข้อความบันทึกไม่สำเร็จแบบสั้น แสดงในแถบบันทึกลอย ให้เห็นบนมือถือที่ข้อความด้านบนอยู่นอกจอ */
+  saveError = '';
+  /** แบบร่างถูกทิ้งเพราะสิทธิ์ของบัญชีเดิมเปลี่ยน (role หรือสมาชิกที่ผูก) แสดงแจ้งจนกว่าผู้ใช้กดรับทราบ */
+  draftDiscarded = false;
 
   errorMessage = '';
   loading = false;
@@ -61,6 +67,8 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     return (this.saveOutcome === 'unconfirmed' || this.saveOutcome === 'notCommitted') && !!this.profile && !this.authorizationPending && !this.busy;
   }
   private originalSeeds: string[] = [];
+  /** ชื่อของดอกไม้ที่ถูกปิดใช้งาน (ไม่อยู่ใน flowers) ใช้แสดงชิปของดอกไม้ที่เลือกไว้ก่อนถูกปิด */
+  private inactiveFlowerNames = new Map<string, string>();
   private profile: AuthProfile | null = null;
   private authSubscription = new Subscription();
   private requests = new Subscription();
@@ -91,9 +99,11 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
         this.changeDetector.markForCheck();
         return;
       }
+      // Same account, different access (role or bound member): the draft may belong to another owner, so it is wiped, but say so.
+      this.draftDiscarded = !!this.profile && state.uid === this.profile.uid && (this.dirty || this.saveVerificationPending);
       this.requests.unsubscribe(); this.seedRequest.unsubscribe();
       this.requests = new Subscription(); this.profile = next; this.accessRejected = false;
-      this.members = []; this.flowers = []; this.currentMemberId = ''; this.filter = 'all'; this.shown = MemberSeedsPageComponent.PAGE;
+      this.members = []; this.flowers = []; this.inactiveFlowerNames = new Map(); this.saveError = ''; this.flowerReloadOffered = false; this.currentMemberId = ''; this.filter = 'all'; this.shown = MemberSeedsPageComponent.PAGE;
       this.selectedSeeds = []; this.originalSeeds = []; this.seedVersion = null; this.searchTerm = '';
       this.loaded = false; this.loading = false; this.saving = false; this.creatingFlower = false;
       this.clearSaveVerification(); this.clearedSeeds = null;
@@ -119,9 +129,17 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     return member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName;
   }
 
-  /** ชื่อดอกไม้จาก id ถ้าไม่อยู่ในรายการ (เช่นถูกปิด) แสดงเป็น 'ดอกไม้ที่ไม่อยู่ในรายการ' แทนที่จะซ่อน */
+  /** ชื่อดอกไม้จาก id ถ้าไม่อยู่ในรายการที่เปิดใช้งาน แสดงชื่อเดิมพร้อม '(ปิดใช้งานแล้ว)' หรือ 'ดอกไม้ที่ถูกปิดใช้งาน' แทนที่จะซ่อนหรือแสดง id */
   flowerName(id: string): string {
-    return this.flowers.find((flower) => flower.flowerId === id)?.name ?? `ดอกไม้ที่ไม่อยู่ในรายการ (${id})`;
+    const flower = this.flowers.find((item) => item.flowerId === id);
+    if (flower) return flower.name ?? '';
+    const inactiveName = this.inactiveFlowerNames.get(id);
+    return inactiveName ? `${inactiveName} (ปิดใช้งานแล้ว)` : 'ดอกไม้ที่ถูกปิดใช้งาน';
+  }
+
+  /** จำนวนดอกไม้ที่เลือกไว้แต่ไม่อยู่ในรายการที่เปิดใช้งาน (ไม่มีการ์ดให้แสดง แต่ยังนับและยังส่งไปตอนบันทึก) */
+  get inactiveSelectedCount(): number {
+    return this.selectedSeeds.filter((id) => !this.flowers.some((flower) => flower.flowerId === id)).length;
   }
 
   /** แก้ไขได้หรือไม่: ต้องโหลดครบ มี version มีสมาชิกที่เลือก ไม่ติดการตรวจผลบันทึก และเป็น ADMIN หรือเจ้าของสวนที่ผูกกับบัญชีเท่านั้น (เป็นด่านสิทธิ์ฝั่งหน้า ไม่แทนการตรวจของ API) */
@@ -205,6 +223,9 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.savedMessage = ''; this.flowerMessage = ''; this.flowerNotice = ''; this.clearedSeeds = null;
   }
 
+  /** จำนวนตัวอักษรของชื่อที่จะใช้สร้างดอกไม้ใหม่ (ตัดช่องว่างแบบเดียวกับ createFlower) ใช้เตือนก่อนกดเมื่อเกิน 100 */
+  get newNameLength(): number { return this.charCount(this.searchTerm.normalize('NFC').trim().replace(/\s+/gu, ' ')); }
+
   /** ปุ่ม 'เพิ่มชื่อดอกไม้ใหม่' แสดงเมื่อมีคำค้นและยังไม่มีดอกไม้ชื่อเดียวกัน */
   get canCreateFlower(): boolean {
     const q = this.normalize(this.searchTerm);
@@ -219,7 +240,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
       next: ({ members, flowers }) => {
         this.members = members.filter((member) => member.active
           && (this.profile?.role === 'ADMIN' || member.memberId === this.profile?.memberId));
-        this.flowers = flowers.filter((flower) => flower.active);
+        this.setFlowers(flowers);
         // A MEMBER opens the one garden bound to the account. An ADMIN always chooses; nobody is picked for them.
         this.currentMemberId = this.members.find((m) => m.memberId === this.currentMemberId)?.memberId
           ?? (this.isAdmin ? '' : this.members[0]?.memberId ?? '');
@@ -263,12 +284,14 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   createFlower(): void {
     if (!this.canEdit || this.busy || !this.canCreateFlower || this.selectedSeeds.length >= 400) return;
     const name = this.searchTerm.normalize('NFC').trim().replace(/\s+/gu, ' ');
-    if (!name || name.length > 100) { this.flowerMessage = 'ชื่อดอกไม้ต้องยาว 1–100 ตัวอักษร'; return; }
+    // Local check: reloading the flower list cannot fix it, so no reload button with this message.
+    if (!name || this.charCount(name) > 100) { this.flowerMessage = 'ชื่อดอกไม้ต้องยาว 1–100 ตัวอักษร'; this.flowerReloadOffered = false; return; }
     if (!window.confirm(`เพิ่ม “${name}” เป็นดอกไม้ใหม่ใช่ไหม?\nตรวจสอบการสะกดก่อนเพิ่มนะคะ`)) return;
     this.creatingFlower = true; this.flowerMessage = ''; this.flowerNotice = '';
     this.requests.add(this.flowerApi.create({ name }).subscribe({
       next: (flower) => {
-        this.flowers = [...this.flowers, flower]; this.creatingFlower = false;
+        // The response may name a flower already in the list (for example added by someone else meanwhile): never a second card.
+        this.flowers = [...this.flowers.filter((item) => item.flowerId !== flower.flowerId), flower]; this.creatingFlower = false;
         this.addSeed(flower); this.flowerMessage = ''; this.flowerNotice = `เพิ่ม “${flower.name}” ลงรายการดอกไม้แล้ว ✓`;
         this.changeDetector.markForCheck();
       },
@@ -280,6 +303,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
         this.flowerMessage = failure.code === 'CONFLICT'
           ? 'ชื่อดอกไม้นี้มีอยู่ในระบบแล้ว โหลดรายชื่อล่าสุดแล้วค้นหาอีกครั้ง หากยังไม่พบ แปลว่าผู้ดูแลปิดชื่อนี้ไว้'
           : failure.message;
+        this.flowerReloadOffered = true;
         this.changeDetector.markForCheck();
       }
     }));
@@ -290,8 +314,8 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     if (!this.canEdit || this.busy) return;
     this.creatingFlower = true;
     this.requests.add(this.flowerApi.list().subscribe({
-      next: (flowers) => { this.flowers = flowers.filter((f) => f.active); this.creatingFlower = false; this.flowerMessage = ''; this.flowerNotice = ''; this.changeDetector.markForCheck(); },
-      error: (error: unknown) => { this.creatingFlower = false; this.flowerMessage = toApiError(error).message; this.changeDetector.markForCheck(); }
+      next: (flowers) => { this.setFlowers(flowers); this.creatingFlower = false; this.flowerMessage = ''; this.flowerNotice = ''; this.changeDetector.markForCheck(); },
+      error: (error: unknown) => { this.creatingFlower = false; this.flowerMessage = toApiError(error).message; this.flowerReloadOffered = true; this.changeDetector.markForCheck(); }
     }));
   }
 
@@ -340,7 +364,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
 
   /** ส่งคำขอบันทึกของ attempt: สำเร็จก็ใช้ข้อมูลที่ตอบกลับ ผลไม่ชัดก็เข้าสู่การตรวจย้อนหลัง CONFLICT ก็ให้โหลดใหม่ */
   private sendSave(attempt: SeedSaveAttempt): void {
-    this.saving = true; this.errorMessage = ''; this.savedMessage = ''; this.clearedSeeds = null;
+    this.saving = true; this.errorMessage = ''; this.saveError = ''; this.savedMessage = ''; this.clearedSeeds = null;
     this.requests.add(this.memberApi.saveSeeds(attempt.memberId, {
       expectedVersion: attempt.expectedVersion, flowerIds: [...attempt.flowerIds]
     }).subscribe({
@@ -360,6 +384,8 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
         this.conflict = failure.code === 'CONFLICT' || failure.status === 409;
         this.errorMessage = this.conflict
           ? 'ข้อมูลถูกแก้จากที่อื่น รายการที่คุณเลือกยังอยู่ กรุณาโหลดข้อมูลล่าสุดแล้วเลือกใหม่ก่อนบันทึก' : failure.message;
+        // Repeat it next to the save button: on a phone the alert at the top of the page is off screen.
+        this.saveError = this.conflict ? 'บันทึกไม่สำเร็จ: ข้อมูลถูกแก้จากที่อื่น กรุณาโหลดข้อมูลล่าสุดแล้วเลือกใหม่' : `บันทึกไม่สำเร็จ: ${failure.message}`;
         this.changeDetector.markForCheck();
       }
     }));
@@ -392,7 +418,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   useVerifiedInventory(): void {
     if (!this.canCheckSave || this.saveOutcome !== 'matched' || !this.verifiedInventory) return;
     this.applyInventory(this.verifiedInventory);
-    this.clearSaveVerification(); this.conflict = false; this.errorMessage = '';
+    this.clearSaveVerification(); this.conflict = false; this.errorMessage = ''; this.saveError = '';
     this.savedMessage = 'ตรวจข้อมูลล่าสุดแล้ว รายการตรงกับที่ส่ง ✓';
   }
 
@@ -405,7 +431,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   private loadMember(): void {
     if (this.authorizationPending || !this.currentMemberId || !this.profile) return;
     this.seedRequest.unsubscribe(); this.loading = true; this.seedVersion = null; this.clearedSeeds = null;
-    this.errorMessage = ''; this.savedMessage = ''; this.flowerMessage = ''; this.flowerNotice = ''; this.searchTerm = '';
+    this.errorMessage = ''; this.saveError = ''; this.savedMessage = ''; this.flowerMessage = ''; this.flowerNotice = ''; this.searchTerm = '';
     this.seedRequest = this.memberApi.getSeeds(this.currentMemberId).subscribe({
       // A fresh read of this garden succeeded, so an earlier 401/403 no longer blocks editing.
       next: (inventory) => { this.applyInventory(inventory); this.loading = false; this.conflict = false; this.accessRejected = false; this.changeDetector.markForCheck(); },
@@ -416,8 +442,22 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   /** ตั้งรายการที่เลือกและค่า original จากข้อมูลเซิร์ฟเวอร์ พร้อมจำ seedVersion สำหรับตอนบันทึกครั้งต่อไป */
   private applyInventory(inventory: SeedInventory): void {
     this.seedVersion = inventory.seedVersion;
-    this.selectedSeeds = [...inventory.flowerIds]; this.originalSeeds = [...inventory.flowerIds]; this.clearedSeeds = null;
+    // The UI works on a set: a duplicated id from the server is kept once in both lists, so loading never looks dirty.
+    const flowerIds = [...new Set(inventory.flowerIds)];
+    this.selectedSeeds = [...flowerIds]; this.originalSeeds = [...flowerIds]; this.clearedSeeds = null;
   }
-  /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก */
-  private normalize(value: string): string { return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
+  /** เก็บดอกไม้ที่เปิดใช้งานไว้ใน flowers (ไม่ซ้ำ flowerId) และจำชื่อของดอกที่ถูกปิดไว้แสดงในชิป */
+  private setFlowers(flowers: FlowerSummary[]): void {
+    const seen = new Set<string>();
+    this.flowers = flowers.filter((flower) => flower.active && !seen.has(flower.flowerId) && !!seen.add(flower.flowerId));
+    this.inactiveFlowerNames = new Map<string, string>(flowers.filter((flower) => !flower.active && !seen.has(flower.flowerId))
+      .map((flower) => [flower.flowerId, flower.name ?? '']));
+  }
+  /** จำนวนตัวอักษรที่ผู้ใช้เห็น (grapheme) ไม่ใช่ UTF-16 code unit ถ้าเบราว์เซอร์ไม่มี Intl.Segmenter นับเป็น code point */
+  charCount(value: string): number {
+    const Segmenter = (Intl as unknown as { Segmenter?: new (locale?: string, options?: { granularity: 'grapheme' }) => { segment(input: string): Iterable<unknown> } }).Segmenter;
+    return Segmenter ? Array.from(new Segmenter('th', { granularity: 'grapheme' }).segment(value)).length : Array.from(value).length;
+  }
+  /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก (null/undefined จาก API ถือเป็นข้อความว่าง) */
+  private normalize(value: string | null | undefined): string { return (value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
 }

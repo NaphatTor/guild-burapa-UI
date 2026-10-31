@@ -1,4 +1,5 @@
 <div class="notice" role="status" *ngIf="authorizationPending">ยังยืนยันสิทธิ์ไม่ได้ รายการที่แก้ไว้ยังอยู่ แต่ยังบันทึกไม่ได้ <button type="button" class="outline" (click)="retryAuthorization()">ลองยืนยันสิทธิ์อีกครั้ง</button></div>
+<div class="notice" role="status" *ngIf="draftDiscarded">สิทธิ์ของบัญชีนี้เปลี่ยนไป จึงทิ้งรายการที่ยังไม่ได้บันทึกแล้วโหลดข้อมูลใหม่ <button type="button" class="outline" (click)="draftDiscarded = false">รับทราบ</button></div>
 <section class="page-head rise" style="--i: 0">
   <div>
     <div class="eyebrow">A LITTLE COLLECTION</div>
@@ -26,7 +27,7 @@
 <section class="card garden rise" style="--i: 1" *ngIf="loaded && members.length" [attr.aria-busy]="busy">
   <div class="garden-head">
     <h2>{{ currentMemberId ? 'สวนของ ' + currentMemberName : 'เลือกสวนของสมาชิก' }}</h2>
-    <span class="count" *ngIf="currentMemberId && seedVersion !== null">เลือกแล้ว <strong>{{ selectedSeeds.length }}</strong> / 400 ชนิด</span>
+    <span class="count" *ngIf="currentMemberId && seedVersion !== null">เลือกแล้ว <strong>{{ selectedSeeds.length }}</strong> / 400 ชนิด<ng-container *ngIf="inactiveSelectedCount"> (ปิดใช้งานแล้ว {{ inactiveSelectedCount }})</ng-container></span>
   </div>
 
   <div class="member-field" *ngIf="isAdmin">
@@ -65,18 +66,20 @@
         <p class="finder-status ready" role="status" *ngIf="canCreateFlower && !nameMatchCount">ไม่พบ “{{ searchTerm.trim() }}” ในรายการ กด <strong>เพิ่มดอกไม้</strong> เพื่อเพิ่มชื่อใหม่ แล้วระบบจะเลือกให้สวนนี้ทันที</p>
         <p class="finder-status" role="status" *ngIf="canCreateFlower && nameMatchCount && !hiddenByFilter">พบ {{ nameMatchCount }} ชื่อที่มีคำว่า “{{ searchTerm.trim() }}” แตะการ์ดด้านล่างเพื่อเลือก ถ้ายังไม่ใช่ดอกไม้ที่ต้องการ กด <strong>เพิ่มดอกไม้</strong> เพื่อเพิ่มเป็นชื่อใหม่</p>
         <p class="finder-status" role="status" *ngIf="!canCreateFlower && !hiddenByFilter">มี “{{ searchTerm.trim() }}” ในรายการแล้ว แตะการ์ดด้านล่างเพื่อเลือก</p>
+        <p class="finder-status" role="status" *ngIf="canCreateFlower && newNameLength > 100">ชื่อยาว {{ newNameLength }} ตัวอักษร ชื่อดอกไม้ใหม่ยาวได้ไม่เกิน 100 ตัวอักษร</p>
         <p class="finder-status" role="status" *ngIf="hiddenByFilter">มีชื่อที่ตรงกับ “{{ searchTerm.trim() }}” ในรายการ แต่ยังไม่ได้เลือก กดปุ่ม <strong>ทั้งหมด</strong> เพื่อดูการ์ดแล้วเลือก</p>
       </ng-container>
       <div class="message" role="status" *ngIf="creatingFlower">กำลังปรับปรุงรายชื่อดอกไม้…</div>
       <div class="success" role="status" *ngIf="flowerNotice">{{ flowerNotice }}</div>
       <div class="error" role="alert" *ngIf="flowerMessage">{{ flowerMessage }}
-        <button class="outline" type="button" [disabled]="!canEdit || busy" (click)="refreshFlowers()">โหลดรายชื่อดอกไม้ล่าสุด</button>
+        <button class="outline" type="button" *ngIf="flowerReloadOffered" [disabled]="!canEdit || busy" (click)="refreshFlowers()">โหลดรายชื่อดอกไม้ล่าสุด</button>
       </div>
     </section>
     <div class="filters" role="group" aria-label="กรองรายการ">
       <button type="button" [class.active]="filter === 'all'" [attr.aria-pressed]="filter === 'all'" (click)="setFilter('all')">ทั้งหมด</button>
       <button type="button" [class.active]="filter === 'selected'" [attr.aria-pressed]="filter === 'selected'" (click)="setFilter('selected')">เลือกแล้ว</button>
     </div>
+    <p class="hint" *ngIf="filter === 'selected' && inactiveSelectedCount">ดอกไม้ที่เลือกไว้ {{ inactiveSelectedCount }} ชนิดถูกปิดใช้งานแล้ว จึงไม่มีการ์ดให้แสดง ดูหรือเอาออกได้ในรายการดอกไม้ที่เลือกด้านล่าง</p>
 
     <div class="flowers" *ngIf="visibleFlowers.length">
       <button type="button" class="flower-card" *ngFor="let flower of visibleFlowers; trackBy: trackFlower" [class.on]="isSelected(flower.flowerId)"
@@ -89,7 +92,7 @@
     </div>
     <button class="outline more" type="button" *ngIf="hiddenFlowerCount" (click)="showMore()">แสดงเพิ่ม (เหลืออีก {{ hiddenFlowerCount }} ชนิด)</button>
     <div class="empty" *ngIf="!visibleFlowers.length && !loading && seedVersion !== null">
-      {{ hiddenByFilter ? 'ดอกไม้ชื่อนี้ยังไม่ได้เลือก กดปุ่ม ทั้งหมด เพื่อดูและเลือก' : (filter === 'selected' && !searchTerm.trim() ? 'ยังไม่มีดอกไม้ที่เลือก' : 'ไม่พบดอกไม้ที่ตรงกัน ดูปุ่มเพิ่มดอกไม้ใหม่ด้านบน') }}
+      {{ hiddenByFilter ? 'ดอกไม้ชื่อนี้ยังไม่ได้เลือก กดปุ่ม ทั้งหมด เพื่อดูและเลือก' : (filter === 'selected' && !searchTerm.trim() ? (selectedSeeds.length ? 'ไม่มีการ์ดให้แสดง ดอกไม้ที่เลือกไว้ถูกปิดใช้งานทั้งหมด' : 'ยังไม่มีดอกไม้ที่เลือก') : 'ไม่พบดอกไม้ที่ตรงกัน ดูปุ่มเพิ่มดอกไม้ใหม่ด้านบน') }}
     </div>
     <p class="finder-status" role="status" *ngIf="selectedSeeds.length >= 400">เลือกครบ 400 ชนิดแล้ว เอาดอกไม้ออกก่อนจึงจะเลือกเพิ่มได้</p>
 
@@ -107,7 +110,8 @@
     </ng-template>
     <p class="hint">เลือกได้สูงสุด 400 ชนิด</p>
 
-    <div class="sticky-save" [class.dirty]="dirty && !saving && !saveVerificationPending">
+    <div class="sticky-save" [class.dirty]="dirty && !saving && !saveVerificationPending" [class.has-error]="!!saveError">
+      <p class="save-error" role="alert" *ngIf="saveError">{{ saveError }}</p>
       <small [class.pending]="(dirty || saveVerificationPending) && !saving">
         {{ saving ? 'กำลังบันทึก…' : (saveVerificationPending ? '● ยังไม่ยืนยันผลการบันทึก' : (dirty ? '● มีรายการที่ยังไม่ได้บันทึก' : (justSaved ? savedMessage : '✓ ไม่มีรายการค้างบันทึก'))) }}
       </small>
