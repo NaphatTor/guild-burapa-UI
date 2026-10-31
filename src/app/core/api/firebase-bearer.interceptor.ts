@@ -21,8 +21,9 @@ export const firebaseBearerInterceptor: HttpInterceptorFn = (request, next) => {
     backendHttpPolicy(request.method, policy),
     catchError((error: unknown) => {
       const apiError = toApiError(error);
-      // Let AuthService re-check the session; it ignores this while it is already checking /auth/me.
-      if (apiError.status === 401) unauthorized.notify();
+      // 401 (token rejected) or 403 (deactivated or role changed): let AuthService re-check the session.
+      // It ignores this while it is already checking /auth/me and throttles it to once per 30 s.
+      if (apiError.status === 401 || apiError.status === 403) unauthorized.notify();
       return throwError(() => apiError);
     })
   );

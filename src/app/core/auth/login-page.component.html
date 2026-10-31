@@ -26,7 +26,7 @@
       <label for="password">รหัสผ่าน</label>
       <div class="password-wrap">
         <input id="password" name="password" [type]="showPassword ? 'text' : 'password'" [(ngModel)]="password" (ngModelChange)="onFieldInput('password')"
-          maxlength="20" autocomplete="current-password" placeholder="รหัสผ่าน" [disabled]="submitting"
+          autocomplete="current-password" placeholder="รหัสผ่าน" [disabled]="submitting"
           [class.is-invalid]="!!passwordError || credentialsRejected" [attr.aria-invalid]="passwordError || credentialsRejected ? 'true' : null"
           [attr.aria-describedby]="passwordError ? 'password-error' : null">
         <button type="button" class="reveal" (click)="showPassword = !showPassword" [attr.aria-pressed]="showPassword"
@@ -47,7 +47,8 @@
 
     <p *ngIf="state.message" class="error" role="alert">{{ state.message }}</p>
     <p *ngIf="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
-    <div *ngIf="state.uid && state.status !== 'loadingProfile'" class="actions">
+    <!-- Shown during a slow profile check too, so the user can always sign out instead of waiting. -->
+    <div *ngIf="state.uid" class="actions">
       <a *ngIf="state.status === 'authenticated'" class="btn primary" routerLink="/inventory/member">กลับไปยังคลังดอกไม้</a>
       <button *ngIf="state.status === 'error' || state.status === 'accessDenied'" type="button" class="primary" (click)="retryProfile()">
         {{ state.status === 'error' ? 'ลองเชื่อมต่อใหม่' : 'ตรวจสอบสิทธิ์อีกครั้ง' }}

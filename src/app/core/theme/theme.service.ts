@@ -19,8 +19,18 @@ export class ThemeService {
   private readonly state = new BehaviorSubject<Theme>(this.read());
   readonly theme$ = this.state.asObservable();
 
-  /** ใส่ธีมที่อ่านได้ลงหน้าทันทีที่ service ถูกสร้าง */
-  constructor() { this.apply(this.state.value); }
+  /** ใส่ธีมที่อ่านได้ลงหน้าทันทีที่ service ถูกสร้าง และตามธีมที่เปลี่ยนจากแท็บอื่นของเบราว์เซอร์นี้ */
+  constructor() {
+    this.apply(this.state.value);
+    // 'storage' fires only in the other tabs; apply their choice without saving it again or animating.
+    this.doc.defaultView?.addEventListener('storage', (event: StorageEvent) => {
+      try {
+        if (event.key !== THEME_STORAGE_KEY) return;
+        const next = event.newValue;
+        if ((next === 'light' || next === 'dark') && next !== this.theme) { this.apply(next); this.state.next(next); }
+      } catch { /* storage blocked: keep the current theme */ }
+    });
+  }
 
   /** ธีมปัจจุบัน */
   get theme(): Theme { return this.state.value; }

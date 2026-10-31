@@ -1,6 +1,6 @@
 <div class="app-shell" *ngIf="auth.state$ | async as state" [class.auth-mode]="router.url.startsWith('/auth/')" [class.has-nav]="!!state.uid" [class.menu-open]="menuOpen">
   <app-ambient></app-ambient>
-  <a class="skip-link" href="/" (click)="skipToMain($event, main)">ข้ามไปยังเนื้อหาหลัก</a>
+  <a class="skip-link" href="/" (click)="skipToMain($event, main)" [attr.inert]="menuOpen ? '' : null">ข้ามไปยังเนื้อหาหลัก</a>
 
   <div class="layout">
     <aside class="side" id="app-menu" *ngIf="state.uid">
@@ -30,7 +30,8 @@
     </aside>
     <div class="menu-scrim" *ngIf="menuOpen" (click)="closeMenu()" aria-hidden="true"></div>
 
-    <div class="workspace">
+    <!-- While the phone drawer is open the rest of the page is inert, so Tab stays inside the drawer. -->
+    <div class="workspace" [attr.inert]="menuOpen ? '' : null">
       <header class="topbar">
         <button type="button" class="menu-button" *ngIf="state.uid" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen" aria-controls="app-menu" aria-label="เมนู">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -58,7 +59,7 @@
     </div>
   </div>
 
-  <nav class="mobile-nav" *ngIf="state.uid" aria-label="เมนูบนมือถือ">
+  <nav class="mobile-nav" *ngIf="state.uid" aria-label="เมนูบนมือถือ" [attr.inert]="menuOpen ? '' : null">
     <a routerLink="/inventory/member" routerLinkActive="active" ariaCurrentWhenActive="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 16c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>คลังดอกไม้</a>
     <a routerLink="/inventory/overview" routerLinkActive="active" ariaCurrentWhenActive="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 9c-1.5-3-1-5 0-6 1 1 1.500 3 0 6zM15 12c3-1.500 5-1 6 0-1 1-3 1.500-6 0zM12 15c1.500 3 1 5 0 6-1-1-1.500-3 0-6zM9 12c-3 1.500-5 1-6 0 1-1 3-1.500 6 0z"/></svg>ดอกไม้กิลด์</a>
     <a *ngIf="isAdmin(state)" routerLink="/inventory/league" routerLinkActive="active" ariaCurrentWhenActive="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>คะแนนลีก</a>

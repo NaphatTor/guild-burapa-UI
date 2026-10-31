@@ -21,6 +21,10 @@ export function authErrorMessage(error: unknown): string {
     case 'auth/network-request-failed':
     case 'auth/timeout': return 'เชื่อมต่อระบบเข้าสู่ระบบไม่ได้ กรุณาตรวจสอบเครือข่ายแล้วลองใหม่';
     case 'auth/operation-not-allowed': return 'ยังไม่ได้เปิดใช้งานการเข้าสู่ระบบด้วยรหัสผ่าน';
+    // Wrong Firebase web config (API key or project): say so instead of the generic failure.
+    case 'auth/invalid-api-key':
+    case 'auth/api-key-not-valid.-please-pass-a-valid-api-key.':
+    case 'auth/configuration-not-found': return 'ยังไม่ได้ตั้งค่าระบบเข้าสู่ระบบให้ถูกต้อง กรุณาติดต่อผู้ดูแล';
     default: return 'ดำเนินการไม่สำเร็จ กรุณาลองอีกครั้ง';
   }
 }

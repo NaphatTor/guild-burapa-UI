@@ -484,3 +484,13 @@ body .side-foot::before {
   .ambient { display: none; }
   body::before, body::after, body .side-foot::before { animation: none !important; }
 }
+
+/* Windows High Contrast (forced colors) drops backgrounds and custom colors, so invalid and selected states get a shape too. */
+@media (forced-colors: active) {
+  .is-invalid, input[aria-invalid='true'], select[aria-invalid='true'], textarea[aria-invalid='true'] { border: 2px dashed CanvasText !important; }
+  [aria-pressed='true'], [aria-selected='true'], [aria-current='page'], .nav-link.active, .tabs button.on, tbody tr.selected {
+    outline: 2px solid Highlight; outline-offset: 2px;
+  }
+  /* Focus stays distinct from the selected outline (other color, thicker, further out). */
+  :focus-visible { outline: 3px solid CanvasText; outline-offset: 4px; }
+}

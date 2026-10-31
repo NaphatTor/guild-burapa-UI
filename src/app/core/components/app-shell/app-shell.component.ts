@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, DestroyRef, HostListener, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef, HostListener, inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { filter } from 'rxjs';
@@ -21,6 +21,7 @@ export class AppShellComponent {
   readonly auth = inject(AuthService);
   readonly router = inject(Router);
   private readonly title = inject(Title);
+  private readonly cdr = inject(ChangeDetectorRef);
   private navigations = 0;
   logoutError = '';
   menuOpen = false;
@@ -54,9 +55,21 @@ export class AppShellComponent {
       if (((this.router.url.startsWith('/inventory') || adminPage) &&
           (state.status === 'signedOut' || state.status === 'accessDenied' || state.status === 'error')) ||
           (adminPage && state.status === 'authenticated' && (!state.profile?.active || state.profile.role !== 'ADMIN'))) {
-        void this.router.navigate([state.status === 'signedOut' ? '/auth/login' : '/auth/access-denied']);
+        // Keep the page as returnUrl (e.g. signed out in another tab) so signing in again returns to it.
+        void this.router.navigate([state.status === 'signedOut' ? '/auth/login' : '/auth/access-denied'], {
+          queryParams: { returnUrl: this.router.url }
+        });
       }
     });
+    // Widening past the drawer breakpoint turns the drawer back into the sidebar, so close it there.
+    const wide = typeof window !== 'undefined' ? window.matchMedia?.('(min-width: 601px)') : undefined;
+    if (wide) {
+      const onWide = (event: MediaQueryListEvent) => {
+        if (event.matches && this.menuOpen) { this.menuOpen = false; this.cdr.markForCheck(); }
+      };
+      wide.addEventListener('change', onWide);
+      inject(DestroyRef).onDestroy(() => wide.removeEventListener('change', onWide));
+    }
   }
 
   /** true เมื่อเป็น ADMIN ที่ active และยืนยันแล้ว ใช้ซ่อนเมนูของ ADMIN (ไม่ใช่การตรวจสิทธิ์จริง) */
@@ -121,6 +134,8 @@ export class AppShellComponent {
   onEscape(): void {
     if (!this.menuOpen) return;
     this.menuOpen = false;
+    // Render first: the menu button sits in the part that was inert while the drawer was open.
+    this.cdr.detectChanges();
     document.querySelector<HTMLElement>('.menu-button')?.focus();
   }
 
@@ -131,14 +146,22 @@ export class AppShellComponent {
     main.focus();
   }
 
-  /** ออกจากระบบแล้วพาไปหน้า login ถ้าล้มเหลวแสดงข้อความที่ logoutError */
+  /**
+   * ออกจากระบบ: พาไปหน้า login ก่อน (หน้าที่มีรายการยังไม่บันทึกจะถามก่อน) ถ้าผู้ใช้ยกเลิกก็ยังอยู่หน้าเดิมและยังไม่ออกจากระบบ
+   * ไปถึงหน้า login แล้วจึงออกจาก Firebase ถ้าล้มเหลวแสดงข้อความที่ logoutError
+   */
   async logout(): Promise<void> {
     this.logoutError = '';
+    // The flag makes the canDeactivate guards ask for this navigation (auth-driven redirects stay exempt).
+    this.auth.logoutPending = true;
     try {
+      if (!await this.router.navigateByUrl('/auth/login')) return;
       await this.auth.logout();
-      await this.router.navigateByUrl('/auth/login');
     } catch (error) {
       this.logoutError = authErrorMessage(error);
+    } finally {
+      this.auth.logoutPending = false;
+      this.cdr.markForCheck();
     }
   }
 }

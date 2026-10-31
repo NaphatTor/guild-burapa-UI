@@ -9,6 +9,7 @@ import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.com
 
 const USERNAME_RULE = /^[A-Za-z0-9._-]{3,50}$/;
 const CREDENTIAL_MESSAGE = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+const PASSWORD_LENGTH_MESSAGE = 'รหัสผ่านต้องยาว 6–20 ตัวอักษร';
 
 @Component({
   selector: 'app-login-page',
@@ -22,6 +23,7 @@ export class LoginPageComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
+  // Set by an explicit action on this page (retry or sign-in); access-denied then continues to returnUrl.
   private returnAfterRetry = false;
   username = '';
   password = '';
@@ -51,7 +53,8 @@ export class LoginPageComponent {
     inject(DestroyRef).onDestroy(() => { if (this.shakeTimer) clearTimeout(this.shakeTimer); });
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
       const path = this.route.snapshot.routeConfig?.path;
-      if (state.status === 'authenticated' && (path === 'auth/login' ||
+      // While the shell is signing out (auth.logoutPending) the still-authenticated state must not bounce back.
+      if (state.status === 'authenticated' && !this.auth.logoutPending && (path === 'auth/login' ||
           (path === 'auth/access-denied' && this.returnAfterRetry))) {
         this.returnAfterRetry = false;
         const requested = this.route.snapshot.queryParamMap.get('returnUrl') ?? '';
@@ -72,6 +75,8 @@ export class LoginPageComponent {
     this.credentialsRejected = false;
     if (this.passwordError === CREDENTIAL_MESSAGE) this.passwordError = '';
     if (this.attempted) this.validate(field);
+    // Before the first submit, still say at once when a typed or pasted password is longer than allowed.
+    else if (field === 'password') this.passwordError = this.password.length > 20 ? PASSWORD_LENGTH_MESSAGE : '';
   }
 
   /** Field rules, kept equal to AuthService.login so the same text never fails twice. */
@@ -83,7 +88,7 @@ export class LoginPageComponent {
     }
     if (!only || only === 'password') {
       this.passwordError = !this.password ? 'กรุณากรอกรหัสผ่าน'
-        : this.password.length < 6 || this.password.length > 20 ? 'รหัสผ่านต้องยาว 6–20 ตัวอักษร' : '';
+        : this.password.length < 6 || this.password.length > 20 ? PASSWORD_LENGTH_MESSAGE : '';
     }
     return !this.usernameError && !this.passwordError;
   }
@@ -101,10 +106,13 @@ export class LoginPageComponent {
     const password = this.password;
     this.password = '';
     let failed = false;
+    // Signing in on access-denied (no page was refused yet) goes on to returnUrl or the member page.
+    this.returnAfterRetry = true;
     try {
       await this.auth.login(this.username, password);
     } catch (error) {
       failed = true;
+      this.returnAfterRetry = false;
       if (isCredentialError(error)) {
         this.credentialsRejected = true; this.passwordError = CREDENTIAL_MESSAGE;
       } else {
