@@ -53,6 +53,10 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
 
   readonly thaiDate = thaiDate;
   readonly formatNumber = formatNumber;
+  readonly tabs: { key: AdminTab; text: string }[] = [
+    { key: 'scores', text: 'คะแนนรายรอบ' }, { key: 'round', text: 'สร้างรอบใหม่' },
+    { key: 'donation', text: 'ยอดบริจาค' }, { key: 'threshold', text: 'เกณฑ์ผ่าน' }
+  ];
   readonly kinds: { key: ScoreKind; text: string }[] = [
     { key: 'SCORE', text: 'คะแนน' }, { key: 'NO_SCORE', text: 'ไม่มีคะแนน' }, { key: 'ABSENT', text: 'ไม่อยู่' }
   ];
@@ -115,6 +119,20 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
 
   /** สลับแท็บเครื่องมือผู้ดูแล และล้างข้อความสถานะเดิม */
   selectTab(tab: AdminTab): void { this.tab = tab; this.message = ''; this.errorMessage = ''; }
+
+  /** Arrow keys, Home and End move between the four tabs (WAI-ARIA tabs pattern); only the selected tab is in the Tab order. */
+  onTabKey(event: KeyboardEvent): void {
+    const index = this.tabs.findIndex((item) => item.key === this.tab);
+    let next = index;
+    if (event.key === 'ArrowRight') next = (index + 1) % this.tabs.length;
+    else if (event.key === 'ArrowLeft') next = (index - 1 + this.tabs.length) % this.tabs.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = this.tabs.length - 1;
+    else return;
+    event.preventDefault();
+    this.selectTab(this.tabs[next].key);
+    queueMicrotask(() => document.getElementById('admin-tab-' + this.tab)?.focus());
+  }
 
   /** เปลี่ยนรอบที่แก้คะแนน แล้วโหลดฟอร์มของรอบนั้น */
   onRoundChange(roundNo: number | string): void {

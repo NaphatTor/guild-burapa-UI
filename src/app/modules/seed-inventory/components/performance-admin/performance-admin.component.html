@@ -1,16 +1,14 @@
 <section class="admin card" aria-label="บันทึกคะแนนลีกกิลด์" [attr.aria-busy]="busy">
-  <div class="tabs" role="tablist" aria-label="หมวดการบันทึก">
-    <button type="button" role="tab" [attr.aria-selected]="tab === 'scores'" [class.on]="tab === 'scores'" (click)="selectTab('scores')">คะแนนรายรอบ</button>
-    <button type="button" role="tab" [attr.aria-selected]="tab === 'round'" [class.on]="tab === 'round'" (click)="selectTab('round')">สร้างรอบใหม่</button>
-    <button type="button" role="tab" [attr.aria-selected]="tab === 'donation'" [class.on]="tab === 'donation'" (click)="selectTab('donation')">ยอดบริจาค</button>
-    <button type="button" role="tab" [attr.aria-selected]="tab === 'threshold'" [class.on]="tab === 'threshold'" (click)="selectTab('threshold')">เกณฑ์ผ่าน</button>
+  <div class="tabs" role="tablist" aria-label="หมวดการบันทึก" (keydown)="onTabKey($event)">
+    <button type="button" role="tab" *ngFor="let item of tabs" [id]="'admin-tab-' + item.key" [attr.aria-controls]="'admin-panel-' + item.key"
+      [attr.aria-selected]="tab === item.key" [attr.tabindex]="tab === item.key ? 0 : -1" [class.on]="tab === item.key" (click)="selectTab(item.key)">{{ item.text }}</button>
   </div>
 
   <div class="success" role="status" *ngIf="message">{{ message }}</div>
   <div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
 
   <!-- Scores -->
-  <div class="pane" *ngIf="tab === 'scores'">
+  <div class="pane" role="tabpanel" id="admin-panel-scores" aria-labelledby="admin-tab-scores" *ngIf="tab === 'scores'">
     <div class="empty" *ngIf="!overview?.rounds?.length">ยังไม่มีรอบแข่ง สร้างรอบแรกก่อน <button class="outline" type="button" (click)="selectTab('round')">สร้างรอบใหม่</button></div>
     <ng-container *ngIf="overview?.rounds?.length">
       <label for="admin-round">รอบที่บันทึก</label>
@@ -45,7 +43,8 @@
   </div>
 
   <!-- New round -->
-  <form class="pane grid2" *ngIf="tab === 'round'" (ngSubmit)="createRound()">
+  <div role="tabpanel" id="admin-panel-round" aria-labelledby="admin-tab-round" *ngIf="tab === 'round'">
+  <form class="pane grid2" (ngSubmit)="createRound()">
     <div>
       <label for="new-round-no">รอบที่</label>
       <input id="new-round-no" type="number" min="1" step="1" name="roundNo" [(ngModel)]="newRoundNo" [disabled]="busy">
@@ -57,9 +56,11 @@
     <p class="hint wide">เพิ่มรอบได้เรื่อย ๆ ไม่จำกัดจำนวน เลขรอบซ้ำจะบันทึกไม่ได้</p>
     <button class="primary wide" type="submit" [disabled]="busy">สร้างรอบ {{ newRoundNo }}</button>
   </form>
+  </div>
 
   <!-- Donation -->
-  <form class="pane grid2" *ngIf="tab === 'donation'" (ngSubmit)="addDonation()">
+  <div role="tabpanel" id="admin-panel-donation" aria-labelledby="admin-tab-donation" *ngIf="tab === 'donation'">
+  <form class="pane grid2" (ngSubmit)="addDonation()">
     <div class="wide">
       <label for="don-member">สมาชิก</label>
       <select id="don-member" name="member" [(ngModel)]="donationMemberId" (ngModelChange)="confirmLowerTotal = false" [disabled]="busy">
@@ -79,9 +80,11 @@
     <div class="notice wide" role="alert" *ngIf="confirmLowerTotal">ยอดนี้น้อยกว่ายอดสะสมล่าสุด ({{ formatNumber(currentDonation) }}) กดบันทึกอีกครั้งเพื่อยืนยัน</div>
     <button class="primary wide" type="submit" [disabled]="busy">บันทึกยอดสะสม</button>
   </form>
+  </div>
 
   <!-- Threshold -->
-  <form class="pane grid2" *ngIf="tab === 'threshold'" (ngSubmit)="saveThreshold()">
+  <div role="tabpanel" id="admin-panel-threshold" aria-labelledby="admin-tab-threshold" *ngIf="tab === 'threshold'">
+  <form class="pane grid2" (ngSubmit)="saveThreshold()">
     <div>
       <label for="threshold">เกณฑ์ผ่านต่อรอบ (คะแนน)</label>
       <input id="threshold" inputmode="numeric" name="threshold" [(ngModel)]="threshold" [disabled]="busy">
@@ -89,4 +92,5 @@
     <p class="hint wide">คะแนนที่ต่ำกว่าเกณฑ์จะแสดงเป็นไม่ผ่าน ค่าเริ่มต้นคือ 230</p>
     <button class="primary wide" type="submit" [disabled]="busy">บันทึกเกณฑ์</button>
   </form>
+  </div>
 </section>
