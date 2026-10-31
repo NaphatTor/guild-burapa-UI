@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Ho
 import { Subscription, forkJoin } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
-import type { CompetitionRound, DonationHistory, MemberPerformance, PerformanceOverview } from '../../../../core/api/api.models';
+import type { CompetitionRound, DonationHistory, MemberPerformance, PerformanceOverview, RoundScore } from '../../../../core/api/api.models';
 import {
   STATE_LABEL, ScoreCell, cellFor, cellsFor, formatNumber, latestRecordedRound, thaiDate
 } from '../../../../shared/performance/performance-view';
@@ -36,6 +36,8 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
 
   selectedId = '';
   detailCells: ScoreCell[] = [];
+  /** Raw per-round scores of the open member. detailCells is derived from these plus the CURRENT overview, so a reload in any order stays consistent. */
+  private detailScores: RoundScore[] = [];
   detailDonations: DonationHistory | null = null;
   detailLoading = false;
   detailError = '';
@@ -145,6 +147,8 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
           this.overview = overview; this.load(); return;
         }
         this.overview = overview; this.loading = false; this.overviewChange.emit(overview);
+        // Rounds or the pass threshold may have changed: re-derive the open member's rows from the new overview.
+        this.rebuildDetailCells();
         if (this.selectedId && !overview.members.some((member) => member.memberId === this.selectedId)) this.closeDetail();
         this.changeDetector.markForCheck();
       },
@@ -172,8 +176,8 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
     this.detailRequest = forkJoin({ scores: this.api.memberScores(memberId), donations: this.api.donations(memberId) }).subscribe({
       next: ({ scores, donations }) => {
         if (memberId !== this.selectedId || !this.overview) return;
-        this.detailCells = cellsFor(this.overview.rounds, scores, this.overview.passThreshold).reverse();
-        this.detailDonations = donations; this.detailLoading = false;
+        this.detailScores = scores; this.detailDonations = donations; this.detailLoading = false;
+        this.rebuildDetailCells();
         this.changeDetector.markForCheck();
       },
       error: (error: unknown) => {
@@ -195,8 +199,14 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
 
   /** ปิดรายละเอียดและล้างข้อมูลของสมาชิกที่เลือก พร้อมยกเลิกคำขอที่ค้าง */
   closeDetail(): void {
-    this.detailRequest.unsubscribe(); this.selectedId = ''; this.detailCells = []; this.detailDonations = null;
+    this.detailRequest.unsubscribe(); this.selectedId = ''; this.detailCells = []; this.detailScores = []; this.detailDonations = null;
     this.opener?.focus(); this.opener = null;
+  }
+
+  /** สร้างแถวคะแนนทุกรอบของสมาชิกที่เปิดอยู่จากคะแนนดิบ + overview ล่าสุด (ล่าสุดอยู่บน) ไม่ทำอะไรถ้ายังโหลดไม่เสร็จ */
+  private rebuildDetailCells(): void {
+    if (!this.overview || !this.selectedId || this.detailLoading || this.detailError) return;
+    this.detailCells = cellsFor(this.overview.rounds, this.detailScores, this.overview.passThreshold).reverse();
   }
 
   /** นับจำนวนรอบที่ไม่ผ่านเกณฑ์ (state = fail) ในรายการ cell */
