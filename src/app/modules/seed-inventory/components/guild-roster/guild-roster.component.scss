@@ -65,9 +65,9 @@ td.latest-col.fail strong, td.latest-col.fail small { color: var(--danger); }
 .round-list li { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .round-list li:last-child { border-bottom: 0; }
 .round-list .rn { min-width: 52px; white-space: nowrap; font-weight: 600; }
-.round-list .rd { flex: 1; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.round-list .rd { flex: 1; min-width: 0; color: var(--muted); font-size: 14px; }
 .round-list .rv { font-weight: 700; }
-.round-list .rs { width: 82px; text-align: right; font-size: 14px; font-weight: 600; }
+.round-list .rs { min-width: 82px; text-align: right; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .round-list .pass .rs { color: var(--success); }
 .round-list .fail { background: var(--danger-soft); color: var(--danger); }
 .round-list .noScore .rs { color: var(--warn); font-style: italic; }
