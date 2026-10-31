@@ -191,6 +191,7 @@ body {
 small, sub, sup, .small { font-size: 14px; }
 h1, h2, h3 { font-family: var(--font-head); color: var(--ink); line-height: 1.4; font-weight: 600; }
 h1 { font-weight: 700; }
+h1, h2, h3 { overflow-wrap: anywhere; }
 h1 { font-size: 28px; }
 h2 { font-size: 18px; }
 h3 { font-size: 15px; }
