@@ -7,6 +7,9 @@ import { toApiError } from '../../../../core/api/api-error';
 import { InventoryRow } from '../../../../core/api/api.models';
 import { AuthService } from '../../../../core/auth/auth.service';
 
+/** Flowers rendered per page: each row carries its owner chips, so rendering all ~300 at once builds about 10,000 DOM nodes. */
+const PAGE_SIZE = 50;
+
 @Component({
   standalone: false,
   selector: 'app-guild-overview-page',
@@ -18,6 +21,8 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   query = '';
   inventory: InventoryRow[] = [];
   expandedFlower = '';
+  /** How many of the matching flowers are rendered; "แสดงเพิ่ม" raises it by PAGE_SIZE. */
+  visibleLimit = PAGE_SIZE;
   activeCount = 0;
   masterCount = 0;
   loading = false;
@@ -39,6 +44,7 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.subscriptions.add(this.queryChanges.pipe(debounceTime(250), distinctUntilChanged()).subscribe((query) => {
       this.appliedQuery = this.normalize(query);
+      this.visibleLimit = PAGE_SIZE;
       this.changeDetector.markForCheck();
     }));
     this.subscriptions.add(this.auth.state$.subscribe((state) => {
@@ -67,6 +73,20 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   get rows(): InventoryRow[] {
     if (!this.loaded) return [];
     return this.inventory.filter((row) => (this.flowerNames.get(row.flowerId) ?? this.normalize(row.name)).includes(this.appliedQuery));
+  }
+
+  /** ดอกไม้ที่วาดจริงในหน้านี้ (ตัดจากผลค้นหาตาม visibleLimit) */
+  get visibleRows(): InventoryRow[] { return this.rows.slice(0, this.visibleLimit); }
+
+  /** trackBy ของรายการดอกไม้ ใช้ flowerId */
+  trackFlower(_: number, row: InventoryRow): string { return row.flowerId; }
+
+  /** แสดงดอกไม้เพิ่มอีกหนึ่งหน้า แล้วย้าย focus ไปแถวแรกที่เพิ่งโผล่ เพื่อให้คนใช้คีย์บอร์ดอ่านต่อได้ (ปุ่มเดิมถูกดันลงไป) */
+  showMore(): void {
+    const firstNew = this.rows[this.visibleLimit];
+    this.visibleLimit += PAGE_SIZE;
+    this.changeDetector.detectChanges();
+    if (firstNew) document.getElementById('flower-head-' + firstNew.flowerId)?.focus();
   }
 
   /** ชื่อเจ้าของคนที่ ownerIndex ของดอกไม้นั้น: ชื่อในเกม และชื่อเล่นในวงเล็บถ้ามี */
@@ -111,7 +131,7 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   /** ล้างข้อมูลที่โหลดไว้ทั้งหมดกลับสถานะเริ่มต้น */
   private resetData(): void {
     this.inventory = []; this.flowerNames.clear(); this.activeCount = 0; this.masterCount = 0;
-    this.loading = false; this.loaded = false; this.errorMessage = ''; this.expandedFlower = '';
+    this.loading = false; this.loaded = false; this.errorMessage = ''; this.expandedFlower = ''; this.visibleLimit = PAGE_SIZE;
   }
   /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก */
   private normalize(value: string): string { return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
