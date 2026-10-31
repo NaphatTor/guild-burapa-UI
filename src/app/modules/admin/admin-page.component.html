@@ -3,7 +3,7 @@
   <div class="eyebrow">ADMIN</div><h1>จัดการบัญชีและสมาชิก</h1>
   <p>สร้างและแก้ข้อมูลผ่านระบบกลาง</p>
 </section>
-<div class="error" role="alert" *ngIf="denied || !authorized">403 บัญชีนี้ไม่มีสิทธิ์จัดการข้อมูล กรุณาเข้าสู่ระบบด้วยบัญชี ADMIN</div>
+<div class="error" role="alert" *ngIf="denied || !authorized">{{ lockMessage }} <button class="outline" type="button" *ngIf="canRecheck" (click)="retryAuthorization()">ตรวจสิทธิ์อีกครั้ง</button></div>
 <ng-container *ngIf="authorized">
   <div class="notice">รายการบัญชีด้านล่างแสดงเฉพาะผลการทำรายการในหน้านี้ หากต้องการแก้บัญชีอื่น ให้กรอก UID ที่ตรวจสอบแล้ว ไม่มีการเปลี่ยน username</div>
   <div class="message loading-line" role="status" *ngIf="membersLoading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดรายชื่อสมาชิก…</div>
@@ -14,13 +14,13 @@
     <ul class="summaries">
       <li *ngFor="let member of members"><strong>{{ member.gameName }}</strong> {{ member.nickname ? '(' + member.nickname + ')' : '' }} · {{ member.active ? 'Active' : 'ปิดใช้งาน' }}<code>{{ member.memberId }}</code><button type="button" class="outline" [disabled]="!canManage || busy" [attr.aria-label]="'ใช้ memberId นี้แก้ไข ของ ' + member.gameName" (click)="useMember(member.memberId)">ใช้ memberId นี้แก้ไข</button></li>
     </ul>
-    <p class="hint" *ngIf="!membersLoading && !membersError && !members.length">ยังไม่มีสมาชิกในรายการนี้</p>
+    <p class="hint" *ngIf="!denied && !membersLoading && !membersError && !members.length">ยังไม่มีสมาชิกในรายการนี้</p>
   </section>
   <div class="grid">
     <section class="card">
       <h2>สร้างสมาชิก</h2>
       <form (ngSubmit)="createMember()" novalidate>
-        <fieldset [disabled]="!canManage || busy">
+        <fieldset [disabled]="!canManage || busy || memberCheckPending">
           <label for="create-game">ชื่อในเกม</label><input id="create-game" name="gameName" [(ngModel)]="createMemberForm.gameName" required maxlength="100">
           <label for="create-nick">ชื่อเล่น (ไม่จำเป็น)</label><input id="create-nick" name="nickname" [(ngModel)]="createMemberForm.nickname" maxlength="100">
           <label class="check"><input type="checkbox" name="active" [(ngModel)]="createMemberForm.active"> เปิดใช้งานสมาชิก</label>
@@ -88,7 +88,7 @@
     <section class="card">
       <h2>บัญชีที่ทำรายการในหน้านี้</h2>
       <ul class="summaries"><li *ngFor="let account of accounts"><strong>{{ account.username }}</strong> · {{ account.role }} / {{ account.active ? 'Active' : 'ปิดใช้งาน' }}<code>{{ account.uid }}</code><span>memberId: {{ account.memberId || 'ไม่ได้ผูก' }}</span><button class="outline" type="button" [disabled]="!canManage || busy" [attr.aria-label]="'ใช้ UID นี้แก้ไข / reset ของ ' + account.username" (click)="useAccount(account)">ใช้ UID นี้แก้ไข / reset</button></li></ul>
-      <p class="hint" *ngIf="!accounts.length">ผลการสร้างหรือแก้ไขบัญชีจะแสดงที่นี่ ไม่มีการเก็บรหัสผ่าน</p>
+      <p class="hint" *ngIf="!denied && !accounts.length">ผลการสร้างหรือแก้ไขบัญชีจะแสดงที่นี่ ไม่มีการเก็บรหัสผ่าน</p>
     </section>
   </div>
   <datalist id="admin-member-ids"><option *ngFor="let member of members" [value]="member.memberId">{{ member.gameName }}</option></datalist>

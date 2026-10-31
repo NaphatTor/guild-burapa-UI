@@ -10,9 +10,11 @@ function role(value: string): UserRole {
   requireValue(value === 'MEMBER' || value === 'ADMIN', 'กรุณาเลือกสิทธิ์ MEMBER หรือ ADMIN');
   return value as UserRole;
 }
-/** ตรวจ memberId (ตัวอักษรที่อนุญาตและไม่ใช่ . หรือ ..) แล้วคืนค่าที่ตัดช่องว่างแล้ว */
-export function memberId(value: string): string {
+/** ตรวจ memberId (ตัวอักษรที่อนุญาตและไม่ใช่ . หรือ ..) แล้วคืนค่าที่ตัดช่องว่างแล้ว memberId ที่อยู่ในรายการจาก API (known) ยอมรับตามนั้น */
+export function memberId(value: string, known: readonly string[] = []): string {
   const id = value.trim();
+  // An id the API itself listed must stay editable even if it falls outside the format new ids use.
+  if (id && known.includes(id)) return id;
   requireValue(/^[A-Za-z0-9._-]{1,1500}$/.test(id) && id !== '.' && id !== '..', 'memberId ไม่ถูกต้อง');
   return id;
 }
@@ -47,11 +49,12 @@ function active(value: ActiveChoice): boolean {
 }
 
 /** ตรวจฟอร์มสร้างบัญชีและสร้าง payload: ชื่อผู้ใช้ตัวพิมพ์เล็ก, MEMBER ต้องมี memberId, ADMIN ผูก memberId หรือไม่ก็ได้ */
-export function createAccountPayload(form: { username: string; password: string; role: string; memberId: string }): CreateAccountRequest {
+export function createAccountPayload(form: { username: string; password: string; role: string; memberId: string },
+  knownMemberIds: readonly string[] = []): CreateAccountRequest {
   const username = form.username.trim().toLowerCase();
   requireValue(/^[a-z0-9._-]{3,50}$/.test(username), 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว ใช้เฉพาะ A–Z, 0–9, จุด, ขีดกลาง หรือขีดล่าง');
   const selectedRole = role(form.role);
-  const mapping = form.memberId.trim() ? memberId(form.memberId) : null;
+  const mapping = form.memberId.trim() ? memberId(form.memberId, knownMemberIds) : null;
   requireValue(selectedRole !== 'MEMBER' || mapping !== null, 'บัญชี MEMBER ต้องระบุ memberId');
   const common = { username, temporaryPassword: password(form.password) };
   return selectedRole === 'MEMBER' ? { ...common, role: 'MEMBER', memberId: mapping! }
@@ -59,11 +62,12 @@ export function createAccountPayload(form: { username: string; password: string;
 }
 
 /** สร้าง payload แก้บัญชีเฉพาะฟิลด์ที่เลือก (keep/set/clear memberId) ต้องแก้อย่างน้อยหนึ่งอย่าง ส่วนความถูกต้องของผลลัพธ์เซิร์ฟเวอร์ตรวจอีกชั้น */
-export function patchAccountPayload(form: { role: string; mapping: string; memberId: string; active: ActiveChoice }): PatchAccountRequest {
+export function patchAccountPayload(form: { role: string; mapping: string; memberId: string; active: ActiveChoice },
+  knownMemberIds: readonly string[] = []): PatchAccountRequest {
   const patch: { role?: UserRole; memberId?: string | null; active?: boolean } = {};
   if (form.role) patch.role = role(form.role);
   requireValue(['keep', 'set', 'clear'].includes(form.mapping), 'กรุณาเลือกวิธีแก้ memberId');
-  if (form.mapping === 'set') patch.memberId = memberId(form.memberId);
+  if (form.mapping === 'set') patch.memberId = memberId(form.memberId, knownMemberIds);
   if (form.mapping === 'clear') patch.memberId = null;
   requireValue(!(patch.role === 'MEMBER' && patch.memberId === null), 'บัญชี MEMBER ต้องมี memberId');
   if (form.active) patch.active = active(form.active);
@@ -76,6 +80,12 @@ export const memberMappingRequired = 'บัญชี MEMBER ต้องผู�
 /** true เมื่อ patch ตั้ง role MEMBER แต่ไม่ได้ส่ง memberId (คงค่าเดิมที่ client ไม่รู้) */
 export function setsMemberWithoutMapping(patch: PatchAccountRequest): boolean {
   return patch.role === 'MEMBER' && !('memberId' in patch);
+}
+/** ข้อความเมื่อเซิร์ฟเวอร์ปฏิเสธ (400) การล้าง memberId โดยคง role เดิม ซึ่งฝั่ง client ไม่รู้ว่าเป็น MEMBER หรือไม่ */
+export const clearMappingAdminOnly = 'ล้าง memberId ได้เฉพาะบัญชี ADMIN หากบัญชีนี้เป็น MEMBER ให้เลือก "เปลี่ยน memberId" หรือตั้งสิทธิ์เป็น ADMIN ในครั้งเดียวกัน';
+/** true เมื่อ patch ล้าง memberId แต่ไม่ได้ส่ง role (คง role เดิมที่ client ไม่รู้) */
+export function clearsMappingKeepingRole(patch: PatchAccountRequest): boolean {
+  return 'memberId' in patch && patch.memberId === null && !('role' in patch);
 }
 
 /** ตรวจรหัสผ่านใหม่และการยืนยันว่าตรงกัน */
