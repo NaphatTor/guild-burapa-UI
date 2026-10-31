@@ -1,5 +1,6 @@
 import { Component, ChangeDetectionStrategy, DestroyRef, HostListener, inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
+import { Title } from '@angular/platform-browser';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../auth/auth.service';
@@ -19,6 +20,8 @@ const ADMIN_ONLY_PATHS = ['/admin', '/inventory/league'];
 export class AppShellComponent {
   readonly auth = inject(AuthService);
   readonly router = inject(Router);
+  private readonly title = inject(Title);
+  private navigations = 0;
   logoutError = '';
   menuOpen = false;
   // UID whose profile was last verified as active. Only that account may stay on a page during an outage.
@@ -30,7 +33,12 @@ export class AppShellComponent {
    */
   constructor() {
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe(() => { this.menuOpen = false; });
+      .subscribe(() => {
+        this.menuOpen = false;
+        this.title.setTitle(`${this.documentPageName} | วังบูรพา`);
+        // Move focus to <main> after the first in-app navigation so keyboard and screen reader users land on the new page.
+        if (++this.navigations > 1 && !this.router.url.startsWith('/auth/')) setTimeout(() => document.getElementById('main')?.focus({ preventScroll: true }));
+      });
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
       if (state.status === 'authenticated' && state.profile?.active) this.verifiedUid = state.uid;
       else if (state.status !== 'loadingProfile' && !(state.status === 'error' && state.profileUnavailable)) this.verifiedUid = null;
@@ -60,14 +68,30 @@ export class AppShellComponent {
     return 'คลังดอกไม้';
   }
 
+  /** Name used in the browser tab: the login pages have no entry in the header trail. */
+  private get documentPageName(): string {
+    const path = this.router.url.split(/[?#]/u)[0];
+    if (path === '/auth/login') return 'เข้าสู่ระบบ';
+    if (path.startsWith('/auth/')) return 'ไม่มีสิทธิ์เข้าใช้งาน';
+    return this.pageTitle;
+  }
+
   /** สลับเปิด/ปิดเมนูข้างบนมือถือ */
-  toggleMenu(): void { this.menuOpen = !this.menuOpen; }
+  toggleMenu(): void {
+    this.menuOpen = !this.menuOpen;
+    // The drawer sits before the top bar in the DOM, so move focus into it or Tab would skip it entirely.
+    if (this.menuOpen) setTimeout(() => document.querySelector<HTMLElement>('#app-menu a.nav-link')?.focus());
+  }
   /** ปิดเมนูข้างบนมือถือ */
   closeMenu(): void { this.menuOpen = false; }
 
   /** กด Esc แล้วปิดเมนู */
   @HostListener('document:keydown.escape')
-  onEscape(): void { this.menuOpen = false; }
+  onEscape(): void {
+    if (!this.menuOpen) return;
+    this.menuOpen = false;
+    document.querySelector<HTMLElement>('.menu-button')?.focus();
+  }
 
   /** ลิงก์ข้ามไปเนื้อหาหลัก: ย้าย focus ไปที่ main สำหรับคนใช้คีย์บอร์ดหรือ screen reader */
   // The brand-new route outlet has no anchor to jump to, so move focus to <main> instead of navigating.
