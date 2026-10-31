@@ -49,6 +49,8 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   ];
   private request = new Subscription();
   private detailRequest = new Subscription();
+  /** The button that opened the detail panel, so focus can go back to it when the panel closes. */
+  private opener: HTMLElement | null = null;
   /** Emits every complete overview so the score-recording tab always works from the same data. */
   @Output() readonly overviewChange = new EventEmitter<PerformanceOverview>();
 
@@ -153,8 +155,9 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   resetFilters(): void { this.query = ''; this.filter = 'all'; }
 
   /** เปิดรายละเอียดสมาชิก โหลดคะแนนทุกรอบกับประวัติบริจาคพร้อมกัน ทิ้งผลถ้าผู้ใช้เปลี่ยนไปเลือกคนอื่นก่อนโหลดเสร็จ */
-  open(row: RosterRow): void {
+  open(row: RosterRow, moveFocus = true): void {
     this.detailRequest.unsubscribe();
+    if (moveFocus && !this.selectedId && document.activeElement instanceof HTMLElement) this.opener = document.activeElement;
     this.selectedId = row.member.memberId;
     this.detailCells = []; this.detailDonations = null; this.detailError = ''; this.detailLoading = true;
     const memberId = row.member.memberId;
@@ -171,6 +174,8 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
         this.changeDetector.markForCheck();
       }
     });
+    // The panel covers most of a phone screen: put the keyboard inside it, on the close button.
+    if (moveFocus) { this.changeDetector.detectChanges(); document.querySelector<HTMLElement>('aside.detail .close')?.focus(); }
   }
 
   /** กด Esc เพื่อปิดรายละเอียดเมื่อเปิดอยู่ */
@@ -178,7 +183,10 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   onEscape(): void { if (this.selectedId) this.closeDetail(); }
 
   /** ปิดรายละเอียดและล้างข้อมูลของสมาชิกที่เลือก พร้อมยกเลิกคำขอที่ค้าง */
-  closeDetail(): void { this.detailRequest.unsubscribe(); this.selectedId = ''; this.detailCells = []; this.detailDonations = null; }
+  closeDetail(): void {
+    this.detailRequest.unsubscribe(); this.selectedId = ''; this.detailCells = []; this.detailDonations = null;
+    this.opener?.focus(); this.opener = null;
+  }
 
   /** นับจำนวนรอบที่ไม่ผ่านเกณฑ์ (state = fail) ในรายการ cell */
   failCount(cells: ScoreCell[]): number { return cells.filter((cell) => cell.state === 'fail').length; }
@@ -188,7 +196,7 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   trackRound(_: number, item: { roundNo: number }): number { return item.roundNo; }
 
   /** เรียกหลังผู้ดูแลแก้คะแนนหรือยอดบริจาค: โหลดภาพรวมใหม่ และโหลดรายละเอียดของคนที่เปิดอยู่ซ้ำ */
-  onAdminChanged(): void { this.load(); if (this.selected) this.open(this.selected); }
+  onAdminChanged(): void { this.load(); if (this.selected) this.open(this.selected, false); }
 
   /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก ใช้กับช่องค้นหา */
   private normalize(value: string): string { return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }

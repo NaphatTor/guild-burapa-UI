@@ -205,7 +205,10 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   private rememberMember(member: MemberSummary): void {
     // A read started before this write must not replace its successful response.
     this.memberRequest.unsubscribe(); this.membersLoading = false;
-    this.members = [...this.members.filter((item) => item.memberId !== member.memberId), member];
+    // Replace in place so an edited member keeps its position; only a new member goes to the end.
+    this.members = this.members.some((item) => item.memberId === member.memberId)
+      ? this.members.map((item) => item.memberId === member.memberId ? member : item)
+      : [...this.members, member];
   }
   /** ปิดหน้าจัดการ: ล้างข้อมูลสมาชิก บัญชี และรหัสผ่าน เมื่อสิทธิ์ถูกปฏิเสธ */
   private deny(): void {

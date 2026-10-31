@@ -56,7 +56,13 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   readonly kinds: { key: ScoreKind; text: string }[] = [
     { key: 'SCORE', text: 'คะแนน' }, { key: 'NO_SCORE', text: 'ไม่มีคะแนน' }, { key: 'ABSENT', text: 'ไม่อยู่' }
   ];
+  /** Writes (save, create round, donation, threshold). A reload of the rows must never cancel one of these. */
   private request = new Subscription();
+  /** Reading the rows of another round. Kept apart from `request` so a refresh cannot abort a pending write. */
+  private rowsRequest = new Subscription();
+  // Values the form fields were last filled from, so a refresh only overwrites a field when the stored value really changed.
+  private seededRoundNo = -1;
+  private seededThreshold = -1;
 
   /** รับ API กับ ChangeDetectorRef สำหรับสั่งวาดหน้าใหม่หลังคำขอ async */
   constructor(private readonly api: PerformanceApiService, private readonly changeDetector: ChangeDetectorRef) {}
@@ -67,9 +73,14 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     if (!overview) return;
     const rounds = overview.rounds;
     const newest = rounds[rounds.length - 1];
-    this.newRoundNo = newest ? newest.roundNo + 1 : 1;
-    this.newRoundDate = newest ? this.addDays(newest.date, 7) : todayIso();
-    this.threshold = String(overview.passThreshold);
+    const nextRoundNo = newest ? newest.roundNo + 1 : 1;
+    if (nextRoundNo !== this.seededRoundNo) {
+      this.seededRoundNo = nextRoundNo; this.newRoundNo = nextRoundNo;
+      this.newRoundDate = newest ? this.addDays(newest.date, 7) : todayIso();
+    }
+    if (overview.passThreshold !== this.seededThreshold) {
+      this.seededThreshold = overview.passThreshold; this.threshold = String(overview.passThreshold);
+    }
     if (!overview.members.some((member) => member.memberId === this.donationMemberId))
       this.donationMemberId = overview.members[0]?.memberId ?? '';
     if (!rounds.some((round) => round.roundNo === this.roundNo)) this.roundNo = newest?.roundNo ?? 0;
@@ -77,7 +88,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   }
 
   /** ยกเลิก request ที่ค้างอยู่เมื่อออกจากหน้า */
-  ngOnDestroy(): void { this.request.unsubscribe(); }
+  ngOnDestroy(): void { this.request.unsubscribe(); this.rowsRequest.unsubscribe(); }
 
   /** รายชื่อสมาชิกจาก overview (ว่างถ้ายังไม่โหลด) */
   get members(): MemberPerformance[] { return this.overview?.members ?? []; }
@@ -114,12 +125,12 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   /** Fills the form with what is stored for the chosen round. Rounds outside the loaded window are fetched. */
   loadRound(): void {
     const overview = this.overview;
-    this.request.unsubscribe();
+    this.rowsRequest.unsubscribe(); this.rowsLoading = false;
     if (!overview || !this.roundNo) { this.rows = []; return; }
     if (overview.scoreRounds.includes(this.roundNo)) { this.rows = this.formRows(overview.members); return; }
     const index = overview.rounds.findIndex((round) => round.roundNo === this.roundNo);
     this.rowsLoading = true;
-    this.request = this.api.overview(overview.rounds.length - index).subscribe({
+    this.rowsRequest = this.api.overview(overview.rounds.length - index).subscribe({
       next: (wider) => { this.rows = this.formRows(wider.members); this.rowsLoading = false; this.changeDetector.markForCheck(); },
       error: (error: unknown) => { this.rowsLoading = false; this.errorMessage = toApiError(error).message; this.changeDetector.markForCheck(); }
     });
@@ -152,7 +163,8 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     }
     const roundNo = Number(this.newRoundNo);
     this.run(this.api.createRound({ roundNo, date: this.newRoundDate }), () => {
-      this.roundNo = roundNo; this.tab = 'scores';
+      // The new round has no scores yet: empty the sheet now instead of showing the previous round's numbers under the new round's name.
+      this.roundNo = roundNo; this.tab = 'scores'; this.rows = []; this.rowsLoading = true;
       return `สร้างรอบ ${roundNo} (${thaiDate(this.newRoundDate)}) แล้ว`;
     });
   }
