@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
-import { Observable, Subscription, concat, toArray } from 'rxjs';
+import { Observable, Subscription, concat, tap, toArray } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
-import type { MemberPerformance, PerformanceOverview, ScoreKind, ScoreWrite } from '../../../../core/api/api.models';
+import type { CompetitionRound, MemberPerformance, PerformanceOverview, ScoreKind, ScoreWrite } from '../../../../core/api/api.models';
 import { formatNumber, thaiDate, todayIso } from '../../../../shared/performance/performance-view';
 
 export type AdminTab = 'scores' | 'round' | 'donation' | 'threshold';
@@ -18,6 +18,8 @@ export interface ScoreFormRow {
 }
 
 const MAX_BATCH = 200;
+/** Donation totals: up to 12 digits (999,999,999,999), well inside the exact integer range of a JS number. */
+const MAX_DONATION_DIGITS = 12;
 
 /** ADMIN tools. Every write goes to the API, which checks the ADMIN role again. */
 @Component({
@@ -40,15 +42,23 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   roundNo = 0;
   rows: ScoreFormRow[] = [];
   rowsLoading = false;
+  /** Loading the rows of the chosen round failed; shown inside the sheet with a retry button. */
+  rowsError = '';
   /** Set after a save was blocked by invalid scores, so only then are the bad inputs marked aria-invalid. */
   scoresChecked = false;
   // New round
-  newRoundNo = 1;
+  /** Text, not type=number: a number input turns "1e2" into 100 and an empty box into null. */
+  newRoundNo = '1';
   newRoundDate = '';
+  // Edit the date of an existing round
+  editRoundNo = 0;
+  editRoundDate = '';
   // Donation
   donationMemberId = '';
   donationTotal = '';
   donationDate = todayIso();
+  /** The admin picked a date by hand; until then the date follows today each time the donation tab opens. */
+  donationDateEdited = false;
   confirmLowerTotal = false;
   // Threshold
   threshold = '';
@@ -69,6 +79,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   // Values the form fields were last filled from, so a refresh only overwrites a field when the stored value really changed.
   private seededRoundNo = -1;
   private seededThreshold = -1;
+  private seededEditDate = '';
 
   /** รับ API กับ ChangeDetectorRef สำหรับสั่งวาดหน้าใหม่หลังคำขอ async */
   constructor(private readonly api: PerformanceApiService, private readonly changeDetector: ChangeDetectorRef) {}
@@ -77,11 +88,12 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   ngOnChanges(): void {
     const overview = this.overview;
     if (!overview) return;
+    // The API does not promise an order: take the newest by roundNo, not the last item.
     const rounds = overview.rounds;
-    const newest = rounds[rounds.length - 1];
+    const newest = this.roundsNewestFirst[0];
     const nextRoundNo = newest ? newest.roundNo + 1 : 1;
     if (nextRoundNo !== this.seededRoundNo) {
-      this.seededRoundNo = nextRoundNo; this.newRoundNo = nextRoundNo;
+      this.seededRoundNo = nextRoundNo; this.newRoundNo = String(nextRoundNo);
       this.newRoundDate = newest ? this.addDays(newest.date, 7) : todayIso();
     }
     if (overview.passThreshold !== this.seededThreshold) {
@@ -90,6 +102,9 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     if (!overview.members.some((member) => member.memberId === this.donationMemberId))
       this.donationMemberId = overview.members[0]?.memberId ?? '';
     if (!rounds.some((round) => round.roundNo === this.roundNo)) this.roundNo = newest?.roundNo ?? 0;
+    const editing = rounds.find((round) => round.roundNo === this.editRoundNo);
+    if (!editing) this.seedEditRound(newest);
+    else if (editing.date !== this.seededEditDate) this.seedEditRound(editing);
     if (!this.dirtyCount) this.loadRound();
   }
 
@@ -98,6 +113,13 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
 
   /** รายชื่อสมาชิกจาก overview (ว่างถ้ายังไม่โหลด) */
   get members(): MemberPerformance[] { return this.overview?.members ?? []; }
+  /** รอบทั้งหมดเรียงจากเลขรอบมากไปน้อย (ไม่พึ่งลำดับที่ API ส่งมา) ใช้ในตัวเลือกรอบ */
+  get roundsNewestFirst(): CompetitionRound[] { return [...(this.overview?.rounds ?? [])].sort((a, b) => b.roundNo - a.roundNo); }
+  /** เลขรอบใหม่ที่กรอก ถ้าเป็นจำนวนเต็มตั้งแต่ 1 (ไม่เกิน 8 หลัก) หรือ null ถ้ายังว่างหรือไม่ถูกต้อง */
+  get newRoundNoValue(): number | null {
+    const text = String(this.newRoundNo ?? '').trim();
+    return /^\d{1,8}$/.test(text) && Number(text) >= 1 ? Number(text) : null;
+  }
   /** ชื่อที่แสดง: ชื่อในเกม และชื่อเล่นในวงเล็บถ้ามี */
   memberName(member: MemberPerformance): string { return member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName; }
 
@@ -122,7 +144,11 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   }
 
   /** สลับแท็บเครื่องมือผู้ดูแล และล้างข้อความสถานะเดิม */
-  selectTab(tab: AdminTab): void { this.tab = tab; this.message = ''; this.errorMessage = ''; }
+  selectTab(tab: AdminTab): void {
+    this.tab = tab; this.message = ''; this.errorMessage = '';
+    // The page can stay open past midnight; refresh the default date unless the admin chose one.
+    if (tab === 'donation' && !this.donationDateEdited) this.donationDate = todayIso();
+  }
 
   /** ปุ่มสร้างรอบใหม่ในหน้าว่าง: สลับไปแท็บสร้างรอบ แล้วพา focus ไปที่ช่องเลขรอบ (ปุ่มเดิมหายไปพร้อมแท็บ) */
   startNewRound(): void {
@@ -154,15 +180,27 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   /** Fills the form with what is stored for the chosen round. Rounds outside the loaded window are fetched. */
   loadRound(): void {
     const overview = this.overview;
-    this.rowsRequest.unsubscribe(); this.rowsLoading = false; this.scoresChecked = false;
+    this.rowsRequest.unsubscribe(); this.rowsLoading = false; this.rowsError = ''; this.scoresChecked = false;
     if (!overview || !this.roundNo) { this.rows = []; return; }
     if (overview.scoreRounds.includes(this.roundNo)) { this.rows = this.formRows(overview.members); return; }
-    const index = overview.rounds.findIndex((round) => round.roundNo === this.roundNo);
-    this.rowsLoading = true;
-    this.rowsRequest = this.api.overview(overview.rounds.length - index).subscribe({
+    // Window = this round and every newer one (by roundNo, whatever the API order). A round just created and not in
+    // this overview yet counts itself too. The old rows are dropped first so they never sit under the new round's name.
+    const known = overview.rounds.some((round) => round.roundNo === this.roundNo);
+    const wanted = overview.rounds.filter((round) => round.roundNo >= this.roundNo).length + (known ? 0 : 1);
+    this.rows = []; this.rowsLoading = true;
+    this.rowsRequest = this.api.overview(wanted).subscribe({
       next: (wider) => { this.rows = this.formRows(wider.members); this.rowsLoading = false; this.changeDetector.markForCheck(); },
-      error: (error: unknown) => { this.rowsLoading = false; this.errorMessage = toApiError(error).message; this.changeDetector.markForCheck(); }
+      error: (error: unknown) => {
+        this.rowsLoading = false; this.rowsError = `โหลดคะแนนรอบ ${this.roundNo} ไม่สำเร็จ: ${toApiError(error).message}`;
+        this.changeDetector.markForCheck();
+      }
     });
+  }
+
+  /** ปุ่มลองโหลดใหม่ของฟอร์มคะแนน ถ้ารอบนี้ยังไม่อยู่ใน overview (เช่นเพิ่งสร้างแล้วโหลดภาพรวมไม่สำเร็จ) ขอให้หน้าแม่โหลดภาพรวมใหม่ด้วย */
+  retryRows(): void {
+    if (!this.overview?.rounds.some((round) => round.roundNo === this.roundNo)) this.changed.emit();
+    this.loadRound();
   }
 
   /** ยกเลิกการแก้ไข: คืนค่าเดิมทุกแถวทันที ล้างข้อความผิดพลาดเก่า โหลดฟอร์มของรอบนี้ใหม่ แล้วพา focus ไปที่ตัวเลือกรอบ (ปุ่มยกเลิกจะถูกปิด) */
@@ -197,39 +235,71 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
       document.getElementById('score-' + invalid[0].memberId)?.focus();
       return;
     }
-    const entries: ScoreWrite[] = this.dirtyRows.map((row) => row.kind === 'SCORE'
+    const dirty = this.dirtyRows;
+    const entries: ScoreWrite[] = dirty.map((row) => row.kind === 'SCORE'
       ? { memberId: row.memberId, kind: 'SCORE', score: Number(row.score) }
       : { memberId: row.memberId, kind: row.kind === '' ? 'CLEAR' : row.kind });
     const batches: Observable<void>[] = [];
-    for (let start = 0; start < entries.length; start += MAX_BATCH)
-      batches.push(this.api.saveScores(this.roundNo, entries.slice(start, start + MAX_BATCH)));
+    let savedCount = 0;
+    for (let start = 0; start < entries.length; start += MAX_BATCH) {
+      const chunk = entries.slice(start, start + MAX_BATCH);
+      batches.push(this.api.saveScores(this.roundNo, chunk).pipe(tap({ complete: () => { savedCount += chunk.length; } })));
+    }
+    /** ทำให้แถวตรงกับค่าที่เก็บแล้ว (ประเภทและคะแนนปัจจุบันกลายเป็นค่าเดิม) */
+    const markSaved = (row: ScoreFormRow) => { row.originalKind = row.kind; row.originalScore = row.kind === 'SCORE' ? row.score.trim() : ''; };
     this.run(concat(...batches).pipe(toArray()), () => {
-      this.rows.forEach((row) => { row.originalKind = row.kind; row.originalScore = row.kind === 'SCORE' ? row.score.trim() : ''; });
+      this.rows.forEach(markSaved);
       return `บันทึกคะแนนรอบ ${this.roundNo} แล้ว ${entries.length} คน`;
+    }, undefined, (message) => {
+      if (!savedCount) return message;
+      // A later batch failed after earlier ones were stored: keep only the unsaved rows dirty and refresh the overview.
+      dirty.slice(0, savedCount).forEach(markSaved);
+      this.changed.emit();
+      return `บันทึกคะแนนรอบ ${this.roundNo} แล้ว ${savedCount} คน แต่อีก ${entries.length - savedCount} คนยังไม่ได้บันทึก (${message}) กดบันทึกอีกครั้งเพื่อส่งส่วนที่เหลือ`;
     });
   }
 
   /** สร้างรอบใหม่หลังตรวจเลขรอบและรูปแบบวันที่ ถ้าเลขรอบซ้ำ API ตอบ CONFLICT แล้วแสดงข้อความให้เลือกเลขอื่น */
   createRound(): void {
     if (this.busy) return;
-    if (!Number.isInteger(Number(this.newRoundNo)) || Number(this.newRoundNo) < 1 || !/^\d{4}-\d{2}-\d{2}$/.test(this.newRoundDate)) {
-      this.errorMessage = 'กรอกเลขรอบและวันที่แข่งให้ครบ'; return;
+    const roundNo = this.newRoundNoValue;
+    if (roundNo === null || !/^\d{4}-\d{2}-\d{2}$/.test(this.newRoundDate)) {
+      this.errorMessage = 'กรอกเลขรอบเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป และเลือกวันที่แข่ง'; return;
     }
-    const roundNo = Number(this.newRoundNo);
     // Creating a round empties the score sheet; ask first instead of dropping unsaved edits silently.
     if (this.dirtyCount && !window.confirm(`คะแนนรอบ ${this.roundNo} ที่แก้ไว้ ${this.dirtyCount} คนยังไม่ได้บันทึก ถ้าสร้างรอบใหม่ รายการที่แก้จะหายไป ต้องการสร้างรอบต่อใช่ไหม?`)) return;
     this.run(this.api.createRound({ roundNo, date: this.newRoundDate }), () => {
-      // The new round has no scores yet: empty the sheet now instead of showing the previous round's numbers under the new round's name.
-      this.roundNo = roundNo; this.tab = 'scores'; this.rows = []; this.rowsLoading = true;
+      // The new round has no scores yet: load its (empty) sheet now instead of showing the previous round's numbers under the
+      // new round's name. The sheet fetches on its own, so a failed overview reload ends in an error with retry, not a spinner.
+      this.roundNo = roundNo; this.tab = 'scores'; this.loadRound();
       return `สร้างรอบ ${roundNo} (${thaiDate(this.newRoundDate)}) แล้ว`;
     }, 'มีรอบนี้อยู่แล้ว เลือกเลขรอบอื่น');
+  }
+
+  /** เลือกรอบที่จะแก้วันที่ แล้วเติมวันที่เดิมของรอบนั้นลงในช่อง */
+  onEditRoundChange(roundNo: number | string): void {
+    this.seedEditRound(this.overview?.rounds.find((round) => round.roundNo === Number(roundNo)));
+  }
+
+  /** แก้วันที่ของรอบที่มีอยู่ (PATCH) สำเร็จแล้วส่ง changed ให้หน้าแม่โหลดภาพรวมใหม่ */
+  saveRoundDate(): void {
+    if (this.busy) return;
+    const roundNo = this.editRoundNo;
+    const round = this.overview?.rounds.find((item) => item.roundNo === roundNo);
+    const date = this.editRoundDate;
+    if (!round || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { this.errorMessage = 'เลือกรอบและวันที่แข่งใหม่ให้ครบ'; return; }
+    if (date === round.date) { this.errorMessage = `รอบ ${roundNo} เป็นวันที่ ${thaiDate(date)} อยู่แล้ว เลือกวันที่อื่น`; return; }
+    this.run(this.api.updateRoundDate(roundNo, date), () => `แก้วันที่รอบ ${roundNo} เป็น ${thaiDate(date)} แล้ว`);
   }
 
   /** เพิ่มยอดบริจาคสะสมเป็น snapshot ใหม่ (ไม่ใช่ยอดที่บวกเพิ่ม) ถ้ายอดต่ำกว่าเดิมต้องกดยืนยันอีกครั้งก่อนบันทึก */
   addDonation(): void {
     if (this.busy) return;
-    if (!this.donationMemberId || !/^\d+$/.test(this.donationTotal.trim()) || !/^\d{4}-\d{2}-\d{2}$/.test(this.donationDate)) {
+    if (!this.donationMemberId || !/^\d{4}-\d{2}-\d{2}$/.test(this.donationDate)) {
       this.errorMessage = 'เลือกสมาชิก กรอกยอดสะสมเป็นจำนวนเต็ม และเลือกวันที่'; return;
+    }
+    if (!new RegExp(`^\\d{1,${MAX_DONATION_DIGITS}}$`).test(this.donationTotal.trim())) {
+      this.errorMessage = `กรอกยอดสะสมเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป ไม่เกิน ${MAX_DONATION_DIGITS} หลัก`; return;
     }
     const total = Number(this.donationTotal.trim());
     const current = this.currentDonation;
@@ -244,7 +314,8 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   /** บันทึกเกณฑ์ผ่านเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป */
   saveThreshold(): void {
     if (this.busy) return;
-    if (!/^\d+$/.test(this.threshold.trim())) { this.errorMessage = 'กรอกเกณฑ์เป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป'; return; }
+    // Same cap as a score (8 digits): a threshold above the highest possible score would fail everyone.
+    if (!/^\d{1,8}$/.test(this.threshold.trim())) { this.errorMessage = 'กรอกเกณฑ์เป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป ไม่เกิน 8 หลัก'; return; }
     const value = Number(this.threshold.trim());
     this.run(this.api.saveThreshold(value), () => `ตั้งเกณฑ์ผ่านเป็น ${formatNumber(value)} คะแนนแล้ว`);
   }
@@ -253,7 +324,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   trackMember(_: number, row: ScoreFormRow): string { return row.memberId; }
 
   /** ตัวช่วยกลางสำหรับทุกคำสั่งเขียน: ยกเลิกคำขอเก่า ตั้ง busy, เมื่อสำเร็จแสดงข้อความและส่ง changed ให้หน้าแม่โหลดใหม่, เมื่อพลาดแสดงข้อความจาก API (CONFLICT ใช้ conflictMessage ถ้าคำสั่งนั้นระบุไว้) */
-  private run<T>(operation: Observable<T>, done: () => string, conflictMessage?: string): void {
+  private run<T>(operation: Observable<T>, done: () => string, conflictMessage?: string, failed?: (message: string) => string): void {
     this.request.unsubscribe();
     this.busy = true; this.message = ''; this.errorMessage = '';
     this.request = operation.subscribe({
@@ -265,7 +336,8 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
       error: (error: unknown) => {
         this.busy = false;
         const apiError = toApiError(error);
-        this.errorMessage = apiError.code === 'CONFLICT' && conflictMessage ? conflictMessage : apiError.message;
+        const message = apiError.code === 'CONFLICT' && conflictMessage ? conflictMessage : apiError.message;
+        this.errorMessage = failed ? failed(message) : message;
         this.changeDetector.markForCheck();
       }
     });
@@ -283,6 +355,11 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
 
   /** ตรวจว่าคะแนนเป็นเลขจำนวนเต็ม 1 ถึง 8 หลัก */
   private validScore(value: string): boolean { return /^\d{1,8}$/.test(value.trim()); }
+
+  /** ตั้งรอบที่จะแก้วันที่ และเติมวันที่ที่เก็บไว้ของรอบนั้น (ไม่มีรอบ = ล้างค่า) */
+  private seedEditRound(round: CompetitionRound | undefined): void {
+    this.editRoundNo = round?.roundNo ?? 0; this.editRoundDate = round?.date ?? ''; this.seededEditDate = this.editRoundDate;
+  }
 
   /** บวกวันให้วันที่ ISO (YYYY-MM-DD) ถ้ารูปแบบผิดใช้วันนี้แทน */
   private addDays(iso: string, days: number): string {

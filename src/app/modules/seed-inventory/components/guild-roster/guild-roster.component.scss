@@ -98,7 +98,7 @@ td.latest-col.fail strong, td.latest-col.fail small { color: var(--danger); }
   .round-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
   .round-chips li { min-width: 56px; padding: 4px 8px; border-radius: var(--radius-s); background: var(--surface-soft); display: flex; flex-direction: column; text-align: center; }
   .round-chips small { font-size: 14px; color: var(--muted); }
-  .round-chips span { font-size: 14px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+  .round-chips span { font-size: 14px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
   .round-chips li.fail { background: var(--danger-soft); color: var(--danger); }
   .round-chips li.pass span { color: var(--success); }
   .round-chips li.noScore span { color: var(--warn); font-size: 14px; font-style: italic; }

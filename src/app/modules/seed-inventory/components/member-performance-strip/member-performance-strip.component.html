@@ -29,7 +29,7 @@
         <div class="stat-box">
           <small>คะแนนล่าสุด{{ latest ? ' · รอบ ' + latest.roundNo : '' }}</small>
           <strong>{{ latest && latest.score !== null ? formatNumber(latest.score) : '-' }}</strong>
-          <span class="delta" *ngIf="delta !== null" [class.up]="delta >= 0">{{ delta >= 0 ? '+' : '' }}{{ formatNumber(delta) }} จากรอบก่อน</span>
+          <span class="delta" *ngIf="delta !== null" [class.up]="delta > 0">{{ deltaText }}</span>
         </div>
         <div class="stat-box">
           <small>บริจาคสะสม</small>

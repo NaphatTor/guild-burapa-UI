@@ -11,13 +11,15 @@
 .score-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; }
 .score-rows li { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
 .score-rows li.below { border-color: rgba(var(--rgb-error), .55); background: var(--danger-soft); }
-.who { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .score-rows input { text-align: right; font-weight: 600; }
 .kinds { display: grid; grid-template-columns: repeat(3, auto); gap: 4px; }
 .kinds button { min-height: var(--tap); padding: 0 8px; border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: 14px; font-weight: 600; }
 .kinds button.on { background: rgba(var(--rgb-purple), .32); border-color: var(--rose); color: var(--text); }
 .note { grid-column: 1 / -1; font-size: 14px; font-weight: 600; color: var(--danger); }
 .note.muted { color: var(--muted); }
+.edit-date { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--line); }
+.edit-date h3 { margin: 0; font-size: 16px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 @media (max-width: 760px) {
   .grid2 { grid-template-columns: 1fr; }

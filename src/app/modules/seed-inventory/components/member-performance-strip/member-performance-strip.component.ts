@@ -4,7 +4,7 @@ import { PerformanceApiService } from '../../../../core/api/performance-api.serv
 import { toApiError } from '../../../../core/api/api-error';
 import type { DonationHistory } from '../../../../core/api/api.models';
 import {
-  STATE_LABEL, ScoreCell, cellsFor, formatNumber, lastCells, latestRecorded, previousNumber, thaiDate
+  STATE_LABEL, ScoreCell, cellsFor, formatNumber, lastCells, latestRecorded, newestDonationsFirst, previousScored, thaiDate
 } from '../../../../shared/performance/performance-view';
 
 /**
@@ -54,12 +54,25 @@ export class MemberPerformanceStripComponent implements OnChanges, OnDestroy {
   get recentCells(): ScoreCell[] { return lastCells(this.cells, 6); }
   /** รอบล่าสุดที่มีการบันทึกจริง (ข้ามรอบที่ยังเป็น pending) */
   get latest(): ScoreCell | null { return latestRecorded(this.cells); }
+  /** รอบก่อนหน้าที่มีตัวเลขให้เทียบกับคะแนนล่าสุด (ข้ามรอบไม่มีคะแนน ไม่อยู่ และรอบันทึก) หรือ null */
+  get previous(): ScoreCell | null {
+    const latest = this.latest;
+    return latest && latest.score !== null ? previousScored(this.cells, latest.roundNo) : null;
+  }
   /** ผลต่างคะแนนล่าสุดกับรอบก่อนหน้าที่เป็นตัวเลข เป็น null ถ้าไม่มีตัวเลขให้เทียบ (ไม่นับ 0 กับไม่มีคะแนนรวมกัน) */
   get delta(): number | null {
-    const latest = this.latest;
-    if (!latest || latest.score === null) return null;
-    const previous = previousNumber(this.cells, latest.roundNo);
-    return previous === null ? null : latest.score - previous;
+    const latest = this.latest; const previous = this.previous;
+    if (!latest || latest.score === null || !previous || previous.score === null) return null;
+    return latest.score - previous.score;
+  }
+  /** ข้อความผลต่าง: 0 = เท่าเดิม, ถ้ารอบที่เทียบไม่ใช่รอบก่อนหน้าติดกันให้บอกเลขรอบนั้น */
+  get deltaText(): string {
+    const delta = this.delta; const previous = this.previous; const latest = this.latest;
+    if (delta === null || !previous || !latest) return '';
+    const index = this.cells.findIndex((cell) => cell.roundNo === latest.roundNo);
+    const adjacent = index > 0 && this.cells[index - 1].roundNo === previous.roundNo;
+    const against = adjacent ? 'รอบก่อน' : `รอบ ${previous.roundNo}`;
+    return delta === 0 ? `เท่าเดิมกับ${against}` : `${delta > 0 ? '+' : ''}${formatNumber(delta)} จาก${against}`;
   }
   /** รอบใหม่ล่าสุดที่ยังไม่ได้บันทึก ใช้แสดงข้อความ 'ยังไม่ได้บันทึก' แยกจากคะแนน 0 */
   get newestPending(): ScoreCell | null {
@@ -86,7 +99,7 @@ export class MemberPerformanceStripComponent implements OnChanges, OnDestroy {
           if (memberId !== this.memberId) return;
           this.threshold = info.passThreshold;
           this.cells = cellsFor(info.rounds, scores, info.passThreshold);
-          this.donations = donations;
+          this.donations = newestDonationsFirst(donations);
           this.loading = false; this.loaded = true;
           this.changeDetector.markForCheck();
         },

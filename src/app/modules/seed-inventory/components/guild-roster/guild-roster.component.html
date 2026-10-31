@@ -64,7 +64,7 @@
               <td class="mini-col"><app-score-bars [cells]="row.cells" [threshold]="overview.passThreshold" [mini]="true"></app-score-bars></td>
               <td class="latest-col" [ngClass]="row.latest?.state || 'pending'">
                 <strong>{{ row.latest?.score !== null && row.latest?.score !== undefined ? formatNumber(row.latest?.score) : '-' }}</strong>
-                <small>{{ row.latest ? label[row.latest.state] : 'ยังไม่มีรอบ' }}</small>
+                <small>{{ row.latest ? label[row.latest.state] : (noneRecorded ? 'ยังไม่มีคะแนน' : 'ยังไม่มีรอบ') }}</small>
               </td>
               <td class="don-col">{{ formatNumber(row.member.donation?.total) }}</td>
               <td class="rounds-col">

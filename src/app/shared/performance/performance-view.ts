@@ -1,4 +1,4 @@
-import type { CompetitionRound, MemberPerformance, RoundScore } from '../../core/api/api.models';
+import type { CompetitionRound, DonationHistory, MemberPerformance, RoundScore } from '../../core/api/api.models';
 
 /**
  * Display state of one member in one round. The five states never collapse into each other:
@@ -54,8 +54,29 @@ export function latestRecordedRound(rounds: CompetitionRound[], members: MemberP
 
 /** Previous numeric score before the given round, for "+450 from last round". */
 export function previousNumber(cells: ScoreCell[], roundNo: number): number | null {
+  return previousScored(cells, roundNo)?.score ?? null;
+}
+
+/** Newest earlier round (cells oldest first) that has a number; noScore, absent and pending rounds are skipped. */
+export function previousScored(cells: ScoreCell[], roundNo: number): ScoreCell | null {
   const earlier = cells.filter((cell) => cell.roundNo < roundNo && cell.score !== null);
-  return earlier.length ? earlier[earlier.length - 1].score : null;
+  return earlier.length ? earlier[earlier.length - 1] : null;
+}
+
+/**
+ * Donation history newest recordedOn first, whatever order the server sent. Entries on the same day keep the
+ * server's own latest first (there is no created time to compare), then the server order. latest follows the sorted list.
+ */
+export function newestDonationsFirst(history: DonationHistory | null): DonationHistory | null {
+  if (!history) return null;
+  const latest = history.latest;
+  /** 0 = รายการเดียวกับ latest ที่ server ส่งมา ให้อยู่บนสุดเมื่อวันที่ตรงกัน */
+  const rank = (record: { total: number; recordedOn: string }) =>
+    latest && record.total === latest.total && record.recordedOn === latest.recordedOn ? 0 : 1;
+  const updates = (history.updates ?? []).map((record, index) => ({ record, index }))
+    .sort((a, b) => b.record.recordedOn.localeCompare(a.record.recordedOn) || rank(a.record) - rank(b.record) || a.index - b.index)
+    .map((item) => item.record);
+  return { ...history, updates, latest: updates[0] ?? latest };
 }
 
 const THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];

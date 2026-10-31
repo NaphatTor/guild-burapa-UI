@@ -4,7 +4,7 @@ import { PerformanceApiService } from '../../../../core/api/performance-api.serv
 import { toApiError } from '../../../../core/api/api-error';
 import type { CompetitionRound, DonationHistory, MemberPerformance, PerformanceOverview, RoundScore } from '../../../../core/api/api.models';
 import {
-  STATE_LABEL, ScoreCell, cellFor, cellsFor, formatNumber, latestRecordedRound, thaiDate
+  STATE_LABEL, ScoreCell, cellFor, cellsFor, formatNumber, latestRecordedRound, newestDonationsFirst, thaiDate
 } from '../../../../shared/performance/performance-view';
 
 export type RosterFilter = 'all' | 'fail' | 'noScore' | 'pending';
@@ -81,11 +81,11 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
     this.narrowQuery?.removeEventListener('change', this.onNarrowChange);
   }
 
-  /** Rounds shown as columns, oldest first. */
+  /** Rounds shown as columns, oldest first (sorted by roundNo: the API does not promise an order). */
   get windowRounds(): CompetitionRound[] {
     if (!this.overview) return [];
     const wanted = new Set(this.overview.scoreRounds);
-    return this.overview.rounds.filter((round) => wanted.has(round.roundNo));
+    return this.overview.rounds.filter((round) => wanted.has(round.roundNo)).sort((a, b) => a.roundNo - b.roundNo);
   }
 
   /** Newest round with any recorded entry: what "latest score" means across the guild. */
@@ -96,7 +96,7 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   /** Newest round that exists but has no entry for anyone yet (e.g. a round created ahead of the race). */
   get pendingRound(): CompetitionRound | null {
     if (!this.overview?.rounds.length) return null;
-    const newest = this.overview.rounds[this.overview.rounds.length - 1];
+    const newest = this.overview.rounds.reduce((max, round) => (round.roundNo > max.roundNo ? round : max));
     const latest = this.latestRound;
     return !latest || newest.roundNo > latest.roundNo ? newest : null;
   }
@@ -121,12 +121,14 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   /** แถวที่แสดงจริง: กรองด้วยคำค้นกับสถานะรอบล่าสุด แล้วเรียงตามที่เลือก (คะแนนว่างอยู่ท้ายสุด) */
   get rows(): RosterRow[] {
     const term = this.normalize(this.query);
+    // Rounds exist but none has any entry yet: everyone is waiting to be recorded, so "รอบันทึก" matches every row.
+    const noneRecorded = this.noneRecorded;
     const rows = this.allRows.filter((row) => {
       if (term && !this.normalize(row.name).includes(term)) return false;
       const state = row.latest?.state;
       if (this.filter === 'fail') return state === 'fail';
       if (this.filter === 'noScore') return state === 'noScore';
-      if (this.filter === 'pending') return state === 'pending';
+      if (this.filter === 'pending') return state === 'pending' || (noneRecorded && !row.latest);
       return true;
     });
     /** เทียบชื่อสองแถวตามลำดับตัวอักษรไทย ใช้เรียงและตัดสินเมื่อค่าที่เรียงเท่ากัน */
@@ -136,6 +138,9 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
       return rows.sort((a, b) => (b.member.donation?.total ?? -1) - (a.member.donation?.total ?? -1) || byName(a, b));
     return rows.sort((a, b) => (b.latest?.score ?? -1) - (a.latest?.score ?? -1) || byName(a, b));
   }
+
+  /** มีรอบแข่งแล้วแต่ยังไม่มีรายการบันทึกของใครเลย (คอลัมน์ล่าสุดแสดง 'ยังไม่มีคะแนน') */
+  get noneRecorded(): boolean { return !!this.overview?.rounds.length && !this.latestRound; }
 
   /** นับจำนวนสมาชิกที่สถานะรอบล่าสุดตรงกับ state ที่ระบุ ใช้โชว์ตัวเลขสรุป */
   count(state: 'fail' | 'noScore' | 'pending'): number { return this.allRows.filter((row) => row.latest?.state === state).length; }
@@ -188,7 +193,7 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
     this.detailRequest = forkJoin({ scores: this.api.memberScores(memberId), donations: this.api.donations(memberId) }).subscribe({
       next: ({ scores, donations }) => {
         if (memberId !== this.selectedId || !this.overview) return;
-        this.detailScores = scores; this.detailDonations = donations; this.detailLoading = false;
+        this.detailScores = scores; this.detailDonations = newestDonationsFirst(donations); this.detailLoading = false;
         this.rebuildDetailCells();
         this.changeDetector.markForCheck();
       },

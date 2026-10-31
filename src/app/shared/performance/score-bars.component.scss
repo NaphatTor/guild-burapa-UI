@@ -3,7 +3,8 @@
 .bars.mini { height: 28px; gap: 3px; border-bottom: 0; }
 .col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
 .mini .col { flex: none; width: 8px; }
-.value { font-size: 14px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+/* 8-digit scores at 320px: let the label wrap inside its column instead of spilling into the next one. */
+.value { max-width: 100%; font-size: 14px; line-height: 1.2; font-weight: 600; color: var(--ink-2); text-align: center; overflow-wrap: anywhere; }
 .bar { display: block; width: 64%; min-width: 26px; max-width: 76px; box-sizing: border-box; border-radius: 12px 12px 4px 4px; background: var(--line-strong); }
 .mini .bar { width: 100%; min-width: 0; border-radius: 3px; }
 .bar.pass { background: var(--bar-pass); }

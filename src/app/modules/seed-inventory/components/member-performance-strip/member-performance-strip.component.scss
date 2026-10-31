@@ -24,16 +24,16 @@
 .perf-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .stat-box { background: var(--surface-soft); border-radius: var(--radius-m); padding: 10px 12px; display: flex; flex-direction: column; }
 .stat-box small { color: var(--muted); font-size: 14px; }
-.stat-box strong { font: 700 22px/1.25 var(--font-head); color: var(--accent); }
+.stat-box strong { font: 700 22px/1.25 var(--font-head); color: var(--accent); overflow-wrap: anywhere; }
 .stat-box .delta { font-size: 14px; color: var(--muted); }
 .stat-box .delta.up { color: var(--success); font-weight: 600; }
 .pending-note { margin: 0; padding: 8px 12px; border-radius: var(--radius-s); background: var(--warn-soft); color: var(--warn); font-size: 14px; }
 figure { margin: 0; }
 figcaption { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .recent-chips { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
-.recent-chips li { padding: 4px 8px; border-radius: var(--radius-s); background: var(--surface-soft); display: flex; flex-direction: column; text-align: center; }
+.recent-chips li { min-width: 0; padding: 4px 8px; border-radius: var(--radius-s); background: var(--surface-soft); display: flex; flex-direction: column; text-align: center; }
 .recent-chips small { font-size: 14px; color: var(--muted); }
-.recent-chips span { font-size: 14px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; }
+.recent-chips span { font-size: 14px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
 .recent-chips li.fail { background: var(--danger-soft); color: var(--danger); }
 .recent-chips li.pass span { color: var(--success); }
 .recent-chips li.noScore span { color: var(--warn); font-size: 14px; font-style: italic; }

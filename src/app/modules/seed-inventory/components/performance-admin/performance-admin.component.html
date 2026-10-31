@@ -13,12 +13,13 @@
     <ng-container *ngIf="overview?.rounds?.length">
       <label for="admin-round">รอบที่บันทึก</label>
       <select id="admin-round" [ngModel]="roundNo" (ngModelChange)="onRoundChange($event)" [disabled]="busy || dirtyCount > 0">
-        <option *ngFor="let round of overview?.rounds?.slice()?.reverse()" [ngValue]="round.roundNo">รอบ {{ round.roundNo }} · {{ thaiDate(round.date) }}</option>
+        <option *ngFor="let round of roundsNewestFirst" [ngValue]="round.roundNo">รอบ {{ round.roundNo }} · {{ thaiDate(round.date) }}</option>
       </select>
       <p class="hint" *ngIf="dirtyCount > 0">บันทึกหรือยกเลิกการแก้ไขก่อนเปลี่ยนรอบ</p>
       <p class="hint">กรอกแล้ว {{ recordedCount }} / {{ rows.length }} คน · เกณฑ์ผ่าน {{ formatNumber(overview?.passThreshold) }} · ช่องว่าง = ยังไม่บันทึก</p>
       <div class="message loading-line" role="status" *ngIf="rowsLoading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดคะแนนของรอบนี้…</div>
-      <ul class="score-rows" *ngIf="!rowsLoading">
+      <div class="error" role="alert" *ngIf="rowsError">{{ rowsError }} <button class="outline" type="button" (click)="retryRows()">ลองโหลดใหม่</button></div>
+      <ul class="score-rows" *ngIf="!rowsLoading && !rowsError">
         <li *ngFor="let row of rows; trackBy: trackMember" [class.below]="isBelow(row)">
           <span class="who">{{ row.name }}</span>
           <label class="sr-only" [for]="'score-' + row.memberId">คะแนนของ {{ row.name }}</label>
@@ -47,14 +48,28 @@
   <form class="pane grid2" (ngSubmit)="createRound()">
     <div>
       <label for="new-round-no">รอบที่</label>
-      <input id="new-round-no" type="number" min="1" step="1" name="roundNo" [(ngModel)]="newRoundNo" [disabled]="busy">
+      <input id="new-round-no" inputmode="numeric" autocomplete="off" name="roundNo" [(ngModel)]="newRoundNo" [disabled]="busy" placeholder="เช่น 1">
     </div>
     <div>
       <label for="new-round-date">วันที่แข่ง</label>
       <input id="new-round-date" type="date" name="roundDate" [(ngModel)]="newRoundDate" [disabled]="busy">
     </div>
     <p class="hint wide">เพิ่มรอบได้เรื่อย ๆ ไม่จำกัดจำนวน เลขรอบซ้ำจะบันทึกไม่ได้</p>
-    <button class="primary wide" type="submit" [disabled]="busy">สร้างรอบ {{ newRoundNo }}</button>
+    <button class="primary wide" type="submit" [disabled]="busy">สร้างรอบ{{ newRoundNoValue !== null ? ' ' + newRoundNoValue : '' }}</button>
+  </form>
+  <form class="pane grid2 edit-date" *ngIf="overview?.rounds?.length" (ngSubmit)="saveRoundDate()" aria-labelledby="edit-round-title">
+    <h3 class="wide" id="edit-round-title">แก้วันที่ของรอบ</h3>
+    <div>
+      <label for="edit-round-no">รอบที่จะแก้</label>
+      <select id="edit-round-no" name="editRoundNo" [ngModel]="editRoundNo" (ngModelChange)="onEditRoundChange($event)" [disabled]="busy">
+        <option *ngFor="let round of roundsNewestFirst" [ngValue]="round.roundNo">รอบ {{ round.roundNo }} · {{ thaiDate(round.date) }}</option>
+      </select>
+    </div>
+    <div>
+      <label for="edit-round-date">วันที่แข่งใหม่</label>
+      <input id="edit-round-date" type="date" name="editRoundDate" [(ngModel)]="editRoundDate" [disabled]="busy">
+    </div>
+    <button class="outline wide" type="submit" [disabled]="busy">บันทึกวันที่รอบ {{ editRoundNo }}</button>
   </form>
   </div>
 
@@ -74,7 +89,7 @@
     </div>
     <div>
       <label for="don-date">ข้อมูล ณ วันที่</label>
-      <input id="don-date" type="date" name="recordedOn" [(ngModel)]="donationDate" [disabled]="busy">
+      <input id="don-date" type="date" name="recordedOn" [(ngModel)]="donationDate" (ngModelChange)="donationDateEdited = true" [disabled]="busy">
     </div>
     <p class="hint wide">กรอกยอดสะสมทั้งหมด ณ วันนั้น ไม่ใช่ยอดที่เพิ่มขึ้น ระบบเก็บทุกครั้งเป็นประวัติและไม่นำมาบวกกัน</p>
     <div class="notice wide" role="alert" *ngIf="confirmLowerTotal">ยอดนี้น้อยกว่ายอดสะสมล่าสุด ({{ formatNumber(currentDonation) }}) กดบันทึกอีกครั้งเพื่อยืนยัน</div>
