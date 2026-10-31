@@ -78,6 +78,14 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   /** ดอกไม้ที่วาดจริงในหน้านี้ (ตัดจากผลค้นหาตาม visibleLimit) */
   get visibleRows(): InventoryRow[] { return this.rows.slice(0, this.visibleLimit); }
 
+  /** ข้อความสรุปผลค้นหาสำหรับ screen reader (role=status) อัปเดตตามคำค้นที่ผ่าน debounce แล้วเท่านั้น ใส่คำค้นไว้ด้วยเพื่อให้ประกาศซ้ำเมื่อคำค้นเปลี่ยน */
+  get resultSummary(): string {
+    if (!this.loaded) return '';
+    const count = this.rows.length;
+    if (!this.appliedQuery) return `ดอกไม้ทั้งหมดในกิลด์ ${count} ชนิด`;
+    return count ? `พบดอกไม้ที่ตรงกับ “${this.appliedQuery}” ${count} ชนิด` : `ไม่พบดอกไม้ที่ตรงกับคำค้นหา “${this.appliedQuery}”`;
+  }
+
   /** trackBy ของรายการดอกไม้ ใช้ flowerId */
   trackFlower(_: number, row: InventoryRow): string { return row.flowerId; }
 
@@ -103,8 +111,8 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   /** รับคำค้นจากช่องค้นหา แล้วส่งเข้า stream เพื่อ debounce */
   onQueryChange(query: string): void { this.query = query; this.queryChanges.next(query); }
 
-  /** โหลด inventory สมาชิก และดอกไม้พร้อมกัน บันทึกผลเมื่อได้ครบทุกอย่างเท่านั้น เพื่อไม่ให้การอ่านที่พลาดดูเหมือน 'ไม่มีเจ้าของ' */
-  refresh(): void {
+  /** โหลด inventory สมาชิก และดอกไม้พร้อมกัน บันทึกผลเมื่อได้ครบทุกอย่างเท่านั้น เพื่อไม่ให้การอ่านที่พลาดดูเหมือน 'ไม่มีเจ้าของ' restoreFocus = กดจากปุ่ม จึงคืน focus หลังโหลดเสร็จ (การ์ดถูกซ่อนระหว่างโหลด) */
+  refresh(restoreFocus = false): void {
     if (!this.uid) return;
     this.request.unsubscribe();
     this.resetData();
@@ -119,13 +127,25 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
         this.appliedQuery = this.normalize(this.query);
         this.loading = false; this.loaded = true;
         this.changeDetector.markForCheck();
+        // The pressed button was removed with the card while loading: put focus back on it, else the search box.
+        if (restoreFocus) this.restoreFocus('overview-refresh', 'overview-search');
       },
       error: (error: unknown) => {
         this.loading = false;
         this.errorMessage = toApiError(error).message;
         this.changeDetector.markForCheck();
+        if (restoreFocus) this.restoreFocus('overview-retry');
       }
     });
+  }
+
+  /** วาดหน้าใหม่ทันทีแล้วย้าย focus ไป element แรกตาม id ที่มีอยู่ */
+  private restoreFocus(...ids: string[]): void {
+    this.changeDetector.detectChanges();
+    for (const id of ids) {
+      const element = document.getElementById(id);
+      if (element) { element.focus(); return; }
+    }
   }
 
   /** ล้างข้อมูลที่โหลดไว้ทั้งหมดกลับสถานะเริ่มต้น */

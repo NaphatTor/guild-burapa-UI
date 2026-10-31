@@ -27,9 +27,10 @@
 
 .owners-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-enter) var(--ease); }
 .open .owners-wrap { grid-template-rows: 1fr; }
-.owners-clip { overflow: hidden; min-height: 0; }
+.owners-clip { overflow: hidden; min-height: 0; min-width: 0; }
 .owners { border-top: 1px solid var(--line); background: var(--accent-soft); padding: 12px 14px; display: flex; gap: 8px; flex-wrap: wrap; }
-.owner { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+/* Long unbroken names wrap inside the chip instead of being clipped; the radius stays a pill for one line but suits several. */
+.owner { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 6px 12px; font-size: 14px; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
 .muted { color: var(--muted); font-size: 14px; }
 
 @media (max-width: 680px) {

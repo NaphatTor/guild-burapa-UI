@@ -13,6 +13,8 @@
 .save .spinner { border-color: rgba(var(--rgb-on-accent), .4); border-top-color: var(--on-accent); }
 
 .undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.access-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.access-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .section-bar + .chips { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .save .tick path { stroke-dashoffset: 0; } }
 

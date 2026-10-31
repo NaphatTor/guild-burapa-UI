@@ -54,7 +54,12 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   get canCheckSave(): boolean {
     return this.saveVerificationPending && !!this.profile && !this.authorizationPending && !this.accessRejected && !this.busy;
   }
-  private accessRejected = false;
+  /** API ตอบ 401/403 กับคำขอล่าสุด ปิดการแก้ไขไว้จนกว่าโหลดสวนของสมาชิกสำเร็จหรือยืนยันสิทธิ์บัญชีเดิมได้อีกครั้ง */
+  accessRejected = false;
+  /** ทิ้งผลบันทึกที่ยืนยันไม่ได้หรือยังไม่เกิดขึ้น แล้วโหลดข้อมูลล่าสุดได้ (ปุ่มในกล่องตรวจผลบันทึก) */
+  get canDiscardUnconfirmed(): boolean {
+    return (this.saveOutcome === 'unconfirmed' || this.saveOutcome === 'notCommitted') && !!this.profile && !this.authorizationPending && !this.busy;
+  }
   private originalSeeds: string[] = [];
   private profile: AuthProfile | null = null;
   private authSubscription = new Subscription();
@@ -76,9 +81,12 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
         this.changeDetector.markForCheck();
         return;
       }
+      const reverified = this.authorizationPending;
       this.authorizationPending = false;
       const next = state.status === 'authenticated' && state.profile?.active ? state.profile : null;
       if (JSON.stringify(next) === JSON.stringify(this.profile)) {
+        // The same account passed a fresh profile check, so an earlier 401/403 no longer blocks editing.
+        if (next && reverified) this.accessRejected = false;
         if (next && !this.busy && (!this.loaded || this.seedVersion === null)) this.loadPage();
         this.changeDetector.markForCheck();
         return;
@@ -178,8 +186,13 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   onSearch(value: string): void { this.searchTerm = value; this.shown = MemberSeedsPageComponent.PAGE; }
   /** เปลี่ยนตัวกรอง ทั้งหมด/เลือกแล้ว แล้วกลับไปหน้าแรกของรายการ */
   setFilter(filter: 'all' | 'selected'): void { this.filter = filter; this.shown = MemberSeedsPageComponent.PAGE; }
-  /** แสดงดอกไม้เพิ่มอีกหนึ่งหน้า */
-  showMore(): void { this.shown += MemberSeedsPageComponent.PAGE; }
+  /** แสดงดอกไม้เพิ่มอีกหนึ่งหน้า แล้วย้าย focus ไปการ์ดแรกที่เพิ่งโผล่ (แบบเดียวกับหน้าภาพรวมกิลด์) */
+  showMore(): void {
+    const firstNew = this.filteredFlowers[this.shown];
+    this.shown += MemberSeedsPageComponent.PAGE;
+    this.changeDetector.detectChanges();
+    if (firstNew) document.getElementById('seed-card-' + firstNew.flowerId)?.focus();
+  }
 
   /** Card tap: add the flower, or take it out when it is already selected. Keeps the search so several flowers can be picked in a row. */
   toggleSeed(flower: FlowerSummary): void {
@@ -228,9 +241,9 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.loadMember();
   }
 
-  /** โหลดสวนล่าสุดของสมาชิกที่เลือกใหม่ ถามยืนยันถ้ามีรายการค้าง ใช้ได้ในสถานะ conflict เพื่อเลือกใหม่จากข้อมูลล่าสุด */
+  /** โหลดสวนล่าสุดของสมาชิกที่เลือกใหม่ ถามยืนยันถ้ามีรายการค้าง ใช้ได้ในสถานะ conflict เพื่อเลือกใหม่จากข้อมูลล่าสุด และใช้ทิ้งผลบันทึกที่ยืนยันไม่ได้ (unconfirmed/notCommitted) */
   reloadMember(): void {
-    if (this.authorizationPending || this.busy || (this.saveVerificationPending && this.saveOutcome !== 'conflict')) return;
+    if (this.authorizationPending || this.busy || (this.saveVerificationPending && this.saveOutcome !== 'conflict' && !this.canDiscardUnconfirmed)) return;
     if (this.dirty && !window.confirm('โหลดข้อมูลล่าสุดและทิ้งรายการที่ยังไม่ได้บันทึกหรือไม่?')) return;
     this.clearSaveVerification();
     this.loadMember();
@@ -287,6 +300,10 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     if (!this.canEdit || this.busy) return;
     this.selectedSeeds = this.selectedSeeds.filter((_, itemIndex) => itemIndex !== index);
     this.savedMessage = ''; this.clearedSeeds = null;
+    // The pressed × button is gone: keep focus on the next chip's ×, else the previous one, else the search box.
+    this.changeDetector.detectChanges();
+    const buttons = document.getElementById('selected-chips')?.querySelectorAll<HTMLButtonElement>('button');
+    (buttons?.[index] ?? buttons?.[index - 1] ?? document.getElementById('seed-search'))?.focus();
   }
 
   /** ล้างรายการทั้งหมดแต่เก็บสำเนาไว้ให้เลิกทำได้ครั้งเดียว */
@@ -300,12 +317,29 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   undoClear(): void {
     if (!this.canEdit || this.busy || !this.clearedSeeds) return;
     this.selectedSeeds = [...this.clearedSeeds]; this.clearedSeeds = null; this.savedMessage = '';
+    // The undo notice is gone: move focus to "ล้างรายการ", or the first chip if that button cannot take focus.
+    this.changeDetector.detectChanges();
+    const clear = document.getElementById('clear-seeds') as HTMLButtonElement | null;
+    (clear && !clear.disabled ? clear : document.getElementById('selected-chips')?.querySelector<HTMLButtonElement>('button'))?.focus();
   }
 
   /** บันทึกรายการดอกไม้พร้อม expectedVersion: ถ้าเซิร์ฟเวอร์ตอบ CONFLICT แปลว่ามีคนแก้ก่อน ให้โหลดใหม่และเลือกใหม่ ถ้าผลไม่ชัด (ตอบไม่ถึง/5xx) จะตรวจย้อนหลังและไม่ส่งซ้ำ */
   save(): void {
     if (!this.canEdit || this.busy || this.conflict || !this.dirty) return;
-    const attempt: SeedSaveAttempt = { memberId: this.currentMemberId, expectedVersion: this.seedVersion!, flowerIds: [...this.selectedSeeds] };
+    this.sendSave({ memberId: this.currentMemberId, expectedVersion: this.seedVersion!, flowerIds: [...this.selectedSeeds] });
+  }
+
+  /** ส่งบันทึกอีกครั้งเมื่อตรวจแล้วว่า version บนเซิร์ฟเวอร์ยังเป็น expectedVersion เดิม (notCommitted) ใช้ attempt เดิมทั้ง version และรายการ */
+  resendSave(): void {
+    if (!this.canCheckSave || this.saveOutcome !== 'notCommitted') return;
+    // Same expectedVersion as the lost request: if that one commits later, the optimistic lock answers CONFLICT, never a second write.
+    const attempt = this.pendingSave!;
+    this.clearSaveVerification();
+    this.sendSave(attempt);
+  }
+
+  /** ส่งคำขอบันทึกของ attempt: สำเร็จก็ใช้ข้อมูลที่ตอบกลับ ผลไม่ชัดก็เข้าสู่การตรวจย้อนหลัง CONFLICT ก็ให้โหลดใหม่ */
+  private sendSave(attempt: SeedSaveAttempt): void {
     this.saving = true; this.errorMessage = ''; this.savedMessage = ''; this.clearedSeeds = null;
     this.requests.add(this.memberApi.saveSeeds(attempt.memberId, {
       expectedVersion: attempt.expectedVersion, flowerIds: [...attempt.flowerIds]
@@ -373,7 +407,8 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.seedRequest.unsubscribe(); this.loading = true; this.seedVersion = null; this.clearedSeeds = null;
     this.errorMessage = ''; this.savedMessage = ''; this.flowerMessage = ''; this.flowerNotice = ''; this.searchTerm = '';
     this.seedRequest = this.memberApi.getSeeds(this.currentMemberId).subscribe({
-      next: (inventory) => { this.applyInventory(inventory); this.loading = false; this.conflict = false; this.changeDetector.markForCheck(); },
+      // A fresh read of this garden succeeded, so an earlier 401/403 no longer blocks editing.
+      next: (inventory) => { this.applyInventory(inventory); this.loading = false; this.conflict = false; this.accessRejected = false; this.changeDetector.markForCheck(); },
       error: (error: unknown) => { this.loading = false; this.errorMessage = toApiError(error).message; this.changeDetector.markForCheck(); }
     });
   }
