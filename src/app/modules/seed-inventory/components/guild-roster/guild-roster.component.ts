@@ -53,7 +53,15 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   private readonly narrowQuery = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 1100px)') : null;
   /** True when there is room for the side panel; false means the detail opens in the shared modal instead. */
   wide = !(this.narrowQuery?.matches ?? false);
-  private readonly onNarrowChange = (event: MediaQueryListEvent): void => { this.wide = !event.matches; this.changeDetector.markForCheck(); };
+  private readonly onNarrowChange = (event: MediaQueryListEvent): void => {
+    this.wide = !event.matches;
+    if (!this.selectedId) { this.changeDetector.markForCheck(); return; }
+    // The open detail moves between the side panel and the modal. Focus the opener first so the modal remembers it
+    // (it returns focus to whatever was focused when it opened), then put the keyboard on the new close button.
+    this.opener?.focus();
+    this.changeDetector.detectChanges();
+    document.querySelector<HTMLElement>(this.wide ? 'section.detail .close' : 'dialog[open] .close')?.focus();
+  };
   private request = new Subscription();
   private detailRequest = new Subscription();
   /** The button that opened the detail panel, so focus can go back to it when the panel closes. */
@@ -164,7 +172,11 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   /** เปลี่ยนตัวกรองสถานะรอบล่าสุด */
   setFilter(filter: RosterFilter): void { this.filter = filter; }
   /** ล้างคำค้นและตัวกรองกลับเป็นค่าเริ่มต้น */
-  resetFilters(): void { this.query = ''; this.filter = 'all'; }
+  resetFilters(): void {
+    this.query = ''; this.filter = 'all';
+    // The button sits in the empty state that is about to disappear; keep the keyboard on the search box.
+    document.getElementById('roster-search')?.focus();
+  }
 
   /** เปิดรายละเอียดสมาชิก โหลดคะแนนทุกรอบกับประวัติบริจาคพร้อมกัน ทิ้งผลถ้าผู้ใช้เปลี่ยนไปเลือกคนอื่นก่อนโหลดเสร็จ */
   open(row: RosterRow, moveFocus = true): void {

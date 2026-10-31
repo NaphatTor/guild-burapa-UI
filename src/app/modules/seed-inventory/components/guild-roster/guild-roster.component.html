@@ -29,7 +29,7 @@
       </div>
       <div class="meta">
         <span>แสดง {{ rows.length }} คน{{ latestRound ? ' · คะแนนล่าสุด = รอบ ' + latestRound.roundNo + ' (' + thaiDate(latestRound.date) + ')' : '' }}</span>
-        <button type="button" class="outline small" (click)="toggleAllRounds()" [disabled]="loading" [attr.aria-pressed]="showAllRounds">
+        <button type="button" class="outline small" *ngIf="showAllRounds || overview.rounds.length > 6" (click)="toggleAllRounds()" [disabled]="loading" [attr.aria-pressed]="showAllRounds">
           {{ showAllRounds ? 'แสดง 6 รอบล่าสุด' : 'แสดงทุกรอบ (' + overview.rounds.length + ')' }}
         </button>
       </div>
@@ -56,7 +56,8 @@
           </thead>
           <tbody>
             <tr *ngFor="let row of rows; trackBy: trackMember" [class.selected]="row.member.memberId === selectedId" [class.flag]="row.latest?.state === 'fail'">
-              <th scope="row" class="name-col"><button type="button" class="name-btn" (click)="open(row)">{{ row.name }}</button></th>
+              <th scope="row" class="name-col"><button type="button" class="name-btn" (click)="open(row)">{{ row.name }}</button>
+                <small class="don-mobile" *ngIf="sort === 'donation'">บริจาคสะสม {{ formatNumber(row.member.donation?.total) }}</small></th>
               <td class="round-col" *ngFor="let cell of row.cells; trackBy: trackRound" [ngClass]="cell.state" [title]="label[cell.state]">
                 {{ cell.score !== null ? formatNumber(cell.score) : (cell.state === 'noScore' ? 'ไม่มีคะแนน' : cell.state === 'pending' ? 'รอ' : '-') }}
               </td>

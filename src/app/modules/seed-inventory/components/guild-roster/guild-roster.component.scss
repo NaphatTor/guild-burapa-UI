@@ -48,6 +48,8 @@ td.latest-col.fail { background: transparent; }
 td.latest-col.fail strong, td.latest-col.fail small { color: var(--danger); }
 .mini-col { display: none; }
 .rounds-col { display: none; }
+/* Donation shown under the name only on phones, where the donation column is hidden (see the media query). */
+.don-mobile { display: none; }
 
 .detail {
   flex: 1 1 280px; max-width: 340px; background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius-l);
@@ -91,6 +93,7 @@ td.latest-col.fail strong, td.latest-col.fail small { color: var(--danger); }
   .round-col { display: none; }
   .mini-col { display: table-cell; width: 72px; }
   .don-col { display: none; }
+  .don-mobile { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
   .rounds-col { display: block; grid-column: 1 / -1; }
   .round-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
   .round-chips li { min-width: 56px; padding: 4px 8px; border-radius: var(--radius-s); background: var(--surface-soft); display: flex; flex-direction: column; text-align: center; }

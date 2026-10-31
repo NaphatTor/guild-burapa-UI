@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, ViewChild } from '@angular/core';
 import type { PerformanceOverview } from '../../../../core/api/api.models';
+import { PerformanceAdminComponent } from '../../components/performance-admin/performance-admin.component';
 
 export type LeagueTab = 'overview' | 'record';
 
@@ -20,6 +21,22 @@ export class GuildLeaguePageComponent {
   readonly tabs: { key: LeagueTab; text: string }[] = [
     { key: 'overview', text: 'ภาพรวมคะแนน' }, { key: 'record', text: 'บันทึกคะแนน' }
   ];
+  /** The score sheet; absent until the first overview arrives. */
+  @ViewChild(PerformanceAdminComponent) private admin?: PerformanceAdminComponent;
+
+  /** มีคะแนนที่แก้ไว้แต่ยังไม่ได้บันทึกหรือไม่ (อ่านจากฟอร์มบันทึกคะแนน) */
+  get dirty(): boolean { return (this.admin?.dirtyCount ?? 0) > 0; }
+
+  /** ถามก่อนออกจากหน้าเมื่อยังมีคะแนนที่ยังไม่ได้บันทึก (เรียกจาก canDeactivate ของ route) */
+  confirmLeave(): boolean {
+    return !this.dirty || window.confirm('มีคะแนนที่แก้ไว้แต่ยังไม่ได้บันทึก ถ้าออกจากหน้านี้ รายการที่แก้จะหายไป ต้องการออกใช่ไหม?');
+  }
+
+  /** ปิดแท็บหรือรีเฟรชระหว่างที่ยังไม่บันทึก ให้เบราว์เซอร์ถามก่อน */
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.dirty) { event.preventDefault(); event.returnValue = ''; }
+  }
 
   /** เปลี่ยนแท็บที่แสดง (ทั้งสองแท็บยังคง mount อยู่ เพื่อไม่ให้ฟอร์มที่กรอกค้างหาย) */
   select(tab: LeagueTab): void { this.tab = tab; }

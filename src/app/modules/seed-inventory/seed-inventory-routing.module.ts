@@ -11,7 +11,9 @@ const routes: Routes = [
     // Leaving with unsaved picks asks first; signing out (navigation to /auth/...) always proceeds.
     canDeactivate: [(page: MemberSeedsPageComponent, _route: unknown, _state: unknown, next?: { url: string }) => !!next?.url.startsWith('/auth/') || page.confirmLeave()] },
   { path: 'overview', component: GuildOverviewPageComponent, data: { pageTitle: 'ดอกไม้ในกิลด์' } },
-  { path: 'league', component: GuildLeaguePageComponent, canActivate: [adminGuard], data: { pageTitle: 'คะแนนลีกกิลด์' } },
+  { path: 'league', component: GuildLeaguePageComponent, canActivate: [adminGuard], data: { pageTitle: 'คะแนนลีกกิลด์' },
+    // Same rule as the member page: unsaved score edits ask first; signing out always proceeds.
+    canDeactivate: [(page: GuildLeaguePageComponent, _route: unknown, _state: unknown, next?: { url: string }) => !!next?.url.startsWith('/auth/') || page.confirmLeave()] },
 ];
 
 @NgModule({ imports: [RouterModule.forChild(routes)], exports: [RouterModule] })

@@ -40,6 +40,8 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   roundNo = 0;
   rows: ScoreFormRow[] = [];
   rowsLoading = false;
+  /** Set after a save was blocked by invalid scores, so only then are the bad inputs marked aria-invalid. */
+  scoresChecked = false;
   // New round
   newRoundNo = 1;
   newRoundDate = '';
@@ -107,6 +109,8 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   get recordedCount(): number { return this.rows.filter((row) => row.kind !== '').length; }
   /** แถวที่เลือกประเภทคะแนนแต่กรอกตัวเลขไม่ถูกต้อง ใช้บล็อกการบันทึก */
   get invalidRows(): ScoreFormRow[] { return this.rows.filter((row) => row.kind === 'SCORE' && !this.validScore(row.score)); }
+  /** แถวนี้ถูกบล็อกการบันทึกเพราะคะแนนไม่ถูกต้อง (แสดงหลังกดบันทึกแล้วเท่านั้น) ใช้ตั้ง aria-invalid */
+  isInvalid(row: ScoreFormRow): boolean { return this.scoresChecked && row.kind === 'SCORE' && !this.validScore(row.score); }
   /** คะแนนที่กรอกต่ำกว่าเกณฑ์ผ่านหรือไม่ (เฉพาะคะแนนที่กรอกถูกต้อง) ใช้เตือนในฟอร์ม */
   isBelow(row: ScoreFormRow): boolean {
     return row.kind === 'SCORE' && this.validScore(row.score) && Number(row.score) < (this.overview?.passThreshold ?? 0);
@@ -119,6 +123,13 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
 
   /** สลับแท็บเครื่องมือผู้ดูแล และล้างข้อความสถานะเดิม */
   selectTab(tab: AdminTab): void { this.tab = tab; this.message = ''; this.errorMessage = ''; }
+
+  /** ปุ่มสร้างรอบใหม่ในหน้าว่าง: สลับไปแท็บสร้างรอบ แล้วพา focus ไปที่ช่องเลขรอบ (ปุ่มเดิมหายไปพร้อมแท็บ) */
+  startNewRound(): void {
+    this.selectTab('round');
+    this.changeDetector.detectChanges();
+    document.getElementById('new-round-no')?.focus();
+  }
 
   /** Arrow keys, Home and End move between the four tabs (WAI-ARIA tabs pattern); only the selected tab is in the Tab order. */
   onTabKey(event: KeyboardEvent): void {
@@ -143,7 +154,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   /** Fills the form with what is stored for the chosen round. Rounds outside the loaded window are fetched. */
   loadRound(): void {
     const overview = this.overview;
-    this.rowsRequest.unsubscribe(); this.rowsLoading = false;
+    this.rowsRequest.unsubscribe(); this.rowsLoading = false; this.scoresChecked = false;
     if (!overview || !this.roundNo) { this.rows = []; return; }
     if (overview.scoreRounds.includes(this.roundNo)) { this.rows = this.formRows(overview.members); return; }
     const index = overview.rounds.findIndex((round) => round.roundNo === this.roundNo);
@@ -154,13 +165,38 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     });
   }
 
-  /** กดประเภทเดิมซ้ำเพื่อยกเลิก (ว่าง) ประเภทที่ไม่ใช่ SCORE จะล้างตัวเลขคะแนนทิ้ง */
-  setKind(row: ScoreFormRow, kind: ScoreKind): void { row.kind = row.kind === kind ? '' : kind; if (kind !== 'SCORE') row.score = ''; }
+  /** ยกเลิกการแก้ไข: คืนค่าเดิมทุกแถวทันที ล้างข้อความผิดพลาดเก่า โหลดฟอร์มของรอบนี้ใหม่ แล้วพา focus ไปที่ตัวเลือกรอบ (ปุ่มยกเลิกจะถูกปิด) */
+  cancelEdits(): void {
+    this.rows.forEach((row) => { row.kind = row.originalKind; row.score = row.originalScore; });
+    this.errorMessage = '';
+    this.loadRound();
+    this.changeDetector.detectChanges();
+    const select = document.getElementById('admin-round');
+    (select instanceof HTMLSelectElement && !select.disabled ? select : document.getElementById('admin-tab-scores'))?.focus();
+  }
+
+  /**
+   * กดประเภทเดิมซ้ำเพื่อยกเลิก (ว่าง) ประเภทที่ไม่ใช่ SCORE จะล้างตัวเลขคะแนนทิ้ง
+   * "คะแนน" ไม่ยกเลิกตัวเอง: ตัวเลขยังอยู่ในช่อง จึงต้องไม่กลายเป็น CLEAR โดยไม่ตั้งใจ ถ้าจะล้างให้ลบตัวเลขในช่อง
+   */
+  setKind(row: ScoreFormRow, kind: ScoreKind): void {
+    if (kind === 'SCORE' && row.kind === 'SCORE') return;
+    row.kind = row.kind === kind ? '' : kind; if (kind !== 'SCORE') row.score = '';
+  }
 
   /** บันทึกเฉพาะแถวที่แก้ แบ่งส่งทีละไม่เกิน 200 รายการ (MAX_BATCH) ประเภทว่างส่งเป็น CLEAR สำเร็จแล้วตั้งค่า original ให้ตรงกับที่เก็บ */
   saveScores(): void {
     if (this.busy || !this.dirtyCount) return;
-    if (this.invalidRows.length) { this.errorMessage = `กรอกคะแนนเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป (${this.invalidRows.length} คน)`; return; }
+    const invalid = this.invalidRows;
+    if (invalid.length) {
+      // Name the rows (first three, then a count) and put the keyboard on the first one, so a long sheet stays usable.
+      const names = invalid.slice(0, 3).map((row) => row.name).join(', ') + (invalid.length > 3 ? ` และอีก ${invalid.length - 3} คน` : '');
+      this.errorMessage = `กรอกคะแนนเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป (${invalid.length} คน): ${names}`;
+      this.scoresChecked = true;
+      this.changeDetector.detectChanges();
+      document.getElementById('score-' + invalid[0].memberId)?.focus();
+      return;
+    }
     const entries: ScoreWrite[] = this.dirtyRows.map((row) => row.kind === 'SCORE'
       ? { memberId: row.memberId, kind: 'SCORE', score: Number(row.score) }
       : { memberId: row.memberId, kind: row.kind === '' ? 'CLEAR' : row.kind });
@@ -180,11 +216,13 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
       this.errorMessage = 'กรอกเลขรอบและวันที่แข่งให้ครบ'; return;
     }
     const roundNo = Number(this.newRoundNo);
+    // Creating a round empties the score sheet; ask first instead of dropping unsaved edits silently.
+    if (this.dirtyCount && !window.confirm(`คะแนนรอบ ${this.roundNo} ที่แก้ไว้ ${this.dirtyCount} คนยังไม่ได้บันทึก ถ้าสร้างรอบใหม่ รายการที่แก้จะหายไป ต้องการสร้างรอบต่อใช่ไหม?`)) return;
     this.run(this.api.createRound({ roundNo, date: this.newRoundDate }), () => {
       // The new round has no scores yet: empty the sheet now instead of showing the previous round's numbers under the new round's name.
       this.roundNo = roundNo; this.tab = 'scores'; this.rows = []; this.rowsLoading = true;
       return `สร้างรอบ ${roundNo} (${thaiDate(this.newRoundDate)}) แล้ว`;
-    });
+    }, 'มีรอบนี้อยู่แล้ว เลือกเลขรอบอื่น');
   }
 
   /** เพิ่มยอดบริจาคสะสมเป็น snapshot ใหม่ (ไม่ใช่ยอดที่บวกเพิ่ม) ถ้ายอดต่ำกว่าเดิมต้องกดยืนยันอีกครั้งก่อนบันทึก */
@@ -214,8 +252,8 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   /** trackBy ของแถวฟอร์มคะแนน ใช้ memberId */
   trackMember(_: number, row: ScoreFormRow): string { return row.memberId; }
 
-  /** ตัวช่วยกลางสำหรับทุกคำสั่งเขียน: ยกเลิกคำขอเก่า ตั้ง busy, เมื่อสำเร็จแสดงข้อความและส่ง changed ให้หน้าแม่โหลดใหม่, เมื่อพลาดแสดงข้อความจาก API */
-  private run<T>(operation: Observable<T>, done: () => string): void {
+  /** ตัวช่วยกลางสำหรับทุกคำสั่งเขียน: ยกเลิกคำขอเก่า ตั้ง busy, เมื่อสำเร็จแสดงข้อความและส่ง changed ให้หน้าแม่โหลดใหม่, เมื่อพลาดแสดงข้อความจาก API (CONFLICT ใช้ conflictMessage ถ้าคำสั่งนั้นระบุไว้) */
+  private run<T>(operation: Observable<T>, done: () => string, conflictMessage?: string): void {
     this.request.unsubscribe();
     this.busy = true; this.message = ''; this.errorMessage = '';
     this.request = operation.subscribe({
@@ -227,7 +265,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
       error: (error: unknown) => {
         this.busy = false;
         const apiError = toApiError(error);
-        this.errorMessage = apiError.code === 'CONFLICT' ? 'มีรอบนี้อยู่แล้ว เลือกเลขรอบอื่น' : apiError.message;
+        this.errorMessage = apiError.code === 'CONFLICT' && conflictMessage ? conflictMessage : apiError.message;
         this.changeDetector.markForCheck();
       }
     });

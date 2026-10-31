@@ -9,7 +9,7 @@
 
   <!-- Scores -->
   <div class="pane" role="tabpanel" id="admin-panel-scores" aria-labelledby="admin-tab-scores" *ngIf="tab === 'scores'">
-    <div class="empty" *ngIf="!overview?.rounds?.length">ยังไม่มีรอบแข่ง สร้างรอบแรกก่อน <button class="outline" type="button" (click)="selectTab('round')">สร้างรอบใหม่</button></div>
+    <div class="empty" *ngIf="!overview?.rounds?.length">ยังไม่มีรอบแข่ง สร้างรอบแรกก่อน <button class="outline" type="button" (click)="startNewRound()">สร้างรอบใหม่</button></div>
     <ng-container *ngIf="overview?.rounds?.length">
       <label for="admin-round">รอบที่บันทึก</label>
       <select id="admin-round" [ngModel]="roundNo" (ngModelChange)="onRoundChange($event)" [disabled]="busy || dirtyCount > 0">
@@ -22,7 +22,7 @@
         <li *ngFor="let row of rows; trackBy: trackMember" [class.below]="isBelow(row)">
           <span class="who">{{ row.name }}</span>
           <label class="sr-only" [for]="'score-' + row.memberId">คะแนนของ {{ row.name }}</label>
-          <input [id]="'score-' + row.memberId" inputmode="numeric" autocomplete="off" [(ngModel)]="row.score"
+          <input [id]="'score-' + row.memberId" inputmode="numeric" autocomplete="off" [(ngModel)]="row.score" [attr.aria-invalid]="isInvalid(row) ? 'true' : null"
             (ngModelChange)="row.kind = row.score.trim() ? 'SCORE' : (row.kind === 'SCORE' ? '' : row.kind)"
             [disabled]="busy || (row.kind !== '' && row.kind !== 'SCORE')" placeholder="คะแนน">
           <span class="kinds" role="group" [attr.aria-label]="'ประเภทผลของ ' + row.name">
@@ -34,7 +34,7 @@
         </li>
       </ul>
       <div class="actions">
-        <button type="button" class="outline" [disabled]="busy || !dirtyCount" (click)="loadRound()">ยกเลิกการแก้ไข</button>
+        <button type="button" class="outline" [disabled]="busy || !dirtyCount" (click)="cancelEdits()">ยกเลิกการแก้ไข</button>
         <button type="button" class="primary" [disabled]="busy || !dirtyCount" (click)="saveScores()">
           <span class="spinner" *ngIf="busy" aria-hidden="true"></span>บันทึกคะแนนรอบ {{ roundNo }}{{ dirtyCount ? ' (' + dirtyCount + ' คน)' : '' }}
         </button>
