@@ -3,11 +3,11 @@ import { Observable, Subscription } from 'rxjs';
 import { SharedModule } from '../../shared/shared.module';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import { MemberApiService } from '../../core/api/member-api.service';
-import { toApiError } from '../../core/api/api-error';
-import type { AccountSummary, MemberSummary } from '../../core/api/api.models';
+import { ApiError, toApiError } from '../../core/api/api-error';
+import type { AccountSummary, MemberSummary, PatchAccountRequest } from '../../core/api/api.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ActiveChoice, AdminFormError, accountUid, memberId, createAccountPayload, patchAccountPayload,
-  resetPasswordPayload, createMemberPayload, patchMemberPayload } from './admin-forms';
+  resetPasswordPayload, createMemberPayload, patchMemberPayload, memberMappingRequired, setsMemberWithoutMapping } from './admin-forms';
 
 type Action = 'createAccount' | 'patchAccount' | 'resetPassword' | 'createMember' | 'patchMember';
 interface ActionState { loading: boolean; error: string; success: string; }
@@ -55,6 +55,8 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   private authSubscription = new Subscription();
   private requests = new Subscription();
   private memberRequest = new Subscription();
+  /** สมาชิกที่สร้าง/แก้ระหว่างกำลังโหลดรายชื่อ รอรวมเข้ากับผลโหลด (key = memberId) */
+  private membersWrittenDuringLoad = new Map<string, MemberSummary>();
 
   /** รับ service ที่ใช้เรียก API ผู้ดูแลและตรวจสิทธิ์ ไม่มี logic เพิ่ม */
   constructor(private readonly adminApi: AdminApiService, private readonly memberApi: MemberApiService,
@@ -93,17 +95,26 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   /** true เมื่อเป็น ADMIN ที่ยืนยันแล้ว ไม่ถูกปฏิเสธ และไม่อยู่ระหว่างยืนยันสิทธิ์ใหม่ */
   get canManage(): boolean { return this.authorized && !this.denied && !this.authorizationPending; }
 
-  /** โหลดรายชื่อสมาชิก ถ้าเซิร์ฟเวอร์ตอบ 403 จะปิดหน้าจัดการทันที */
-  loadMembers(): void {
+  /** โหลดรายชื่อสมาชิก ถ้าเซิร์ฟเวอร์ตอบ 403 จะปิดหน้าจัดการทันที returnFocus = คืนโฟกัสให้ปุ่มโหลดเมื่อเสร็จ (ผู้ใช้กดเอง) */
+  loadMembers(returnFocus = false): void {
     if (!this.canManage || this.busy) return;
     this.memberRequest.unsubscribe(); this.membersLoading = true; this.membersError = '';
+    this.membersWrittenDuringLoad.clear();
     this.memberRequest = this.memberApi.list().subscribe({
-      next: (members) => { this.members = members; this.membersLoading = false; this.changeDetector.markForCheck(); },
+      next: (members) => {
+        // Writes that landed while this read was in flight win over the read's copy; new ones go to the end.
+        const written = this.membersWrittenDuringLoad;
+        this.members = [...members.map((item) => written.get(item.memberId) ?? item),
+          ...[...written.values()].filter((item) => !members.some((loaded) => loaded.memberId === item.memberId))];
+        written.clear(); this.membersLoading = false; this.changeDetector.markForCheck();
+        if (returnFocus) this.focusMembersReload();
+      },
       error: (error: unknown) => {
-        this.membersLoading = false; const failure = toApiError(error);
+        this.membersLoading = false; this.membersWrittenDuringLoad.clear(); const failure = toApiError(error);
         this.membersError = failure.message;
         if (failure.status === 403 || failure.code === 'ACCESS_DENIED') this.deny();
         this.changeDetector.markForCheck();
+        if (returnFocus) this.focusMembersReload();
       }
     });
   }
@@ -114,19 +125,21 @@ export class AdminPageComponent implements OnInit, OnDestroy {
       this.rememberAccount(account);
       this.createAccountForm = accountForm();
       this.states.createAccount.success = `สร้างบัญชี ${account.username} สำเร็จ (UID: ${account.uid})`;
-    });
+    }, (failure) => failure.status === 409 || failure.code === 'CONFLICT' ? 'ชื่อผู้ใช้นี้ถูกใช้แล้ว เลือกชื่ออื่น' : undefined);
   }
   /** แก้บัญชีตาม UID ถ้าแก้บัญชีของตัวเองและสิทธิ์หลุดจะปฏิเสธทันที ไม่งั้นโหลดโปรไฟล์ใหม่ */
   patchAccount(): void {
     const uid = this.patchAccountForm.uid.trim();
-    this.perform('patchAccount', () => this.adminApi.patchAccount(accountUid(uid), patchAccountPayload(this.patchAccountForm)), (account) => {
+    let payload: PatchAccountRequest | undefined;
+    this.perform('patchAccount', () => this.adminApi.patchAccount(accountUid(uid), payload = patchAccountPayload(this.patchAccountForm)), (account) => {
       this.rememberAccount(account); this.patchAccountForm = { ...accountPatch(), uid: account.uid };
       this.states.patchAccount.success = `แก้ไขบัญชี ${account.username} สำเร็จ`;
       if (account.uid === this.uid) {
         if (!account.active || account.role !== 'ADMIN') this.deny();
         this.auth.retryProfile();
       }
-    });
+    }, (failure) => (failure.status === 400 || failure.code === 'INVALID_REQUEST') && payload && setsMemberWithoutMapping(payload)
+      ? memberMappingRequired : undefined);
   }
   /** ตั้งรหัสผ่านชั่วคราวใหม่ให้บัญชี */
   resetPassword(): void {
@@ -176,8 +189,10 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   /**
    * ตัวกลางรันทุกการกระทำของ ADMIN: กันกดซ้ำ ตรวจฟอร์ม เรียก API จัดการ loading/error/success
    * ถ้าเจอ 403 ปฏิเสธทันที และล้างรหัสผ่านออกจากฟอร์มเสมอแม้ล้มเหลว
+   * describeError (ถ้ามี) คืนข้อความเฉพาะของการกระทำนั้นแทนข้อความทั่วไป คืน undefined เพื่อใช้ข้อความเดิม
    */
-  private perform<T>(action: Action, request: () => Observable<T>, onSuccess: (result: T) => void): void {
+  private perform<T>(action: Action, request: () => Observable<T>, onSuccess: (result: T) => void,
+    describeError?: (failure: ApiError) => string | undefined): void {
     if (!this.canManage || this.busy) return;
     const state: ActionState = { loading: false, error: '', success: '' };
     this.states[action] = state;
@@ -187,7 +202,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
       this.requests.add(response.subscribe({
         next: (result) => { state.loading = false; onSuccess(result); this.changeDetector.markForCheck(); },
         error: (error: unknown) => {
-          state.loading = false; const failure = toApiError(error); state.error = failure.message;
+          state.loading = false; const failure = toApiError(error); state.error = describeError?.(failure) ?? failure.message;
           if (failure.status === 403 || failure.code === 'ACCESS_DENIED') this.deny();
           this.changeDetector.markForCheck();
         }
@@ -203,12 +218,15 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   }
   /** เพิ่มหรือแทนที่บัญชีในรายการที่จำไว้ (ไม่มี endpoint อ่านบัญชี จึงจำจากผลตอบกลับ) */
   private rememberAccount(account: AccountSummary): void {
-    this.accounts = [...this.accounts.filter((item) => item.uid !== account.uid), account];
+    // Replace in place so an edited account keeps its position; only a new account goes to the end.
+    this.accounts = this.accounts.some((item) => item.uid === account.uid)
+      ? this.accounts.map((item) => item.uid === account.uid ? account : item)
+      : [...this.accounts, account];
   }
-  /** อัปเดตรายการสมาชิกจากผลเขียน และยกเลิกการโหลดที่เริ่มก่อนหน้า กันข้อมูลเก่าทับ */
+  /** อัปเดตรายการสมาชิกจากผลเขียน ถ้ายังโหลดรายชื่ออยู่จะจำไว้รวมกับผลโหลด กันข้อมูลเก่าทับและกันรายการขาด */
   private rememberMember(member: MemberSummary): void {
-    // A read started before this write must not replace its successful response.
-    this.memberRequest.unsubscribe(); this.membersLoading = false;
+    // A read started before this write must not replace its successful response, nor be cancelled (the list would stay incomplete).
+    if (this.membersLoading) this.membersWrittenDuringLoad.set(member.memberId, member);
     // Replace in place so an edited member keeps its position; only a new member goes to the end.
     this.members = this.members.some((item) => item.memberId === member.memberId)
       ? this.members.map((item) => item.memberId === member.memberId ? member : item)
@@ -216,8 +234,17 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   }
   /** ปิดหน้าจัดการ: ล้างข้อมูลสมาชิก บัญชี และรหัสผ่าน เมื่อสิทธิ์ถูกปฏิเสธ */
   private deny(): void {
-    this.denied = true; this.memberRequest.unsubscribe(); this.membersLoading = false;
+    this.denied = true; this.memberRequest.unsubscribe(); this.membersLoading = false; this.membersWrittenDuringLoad.clear();
     this.members = []; this.accounts = []; this.clearPasswords();
+  }
+  /** คืนโฟกัสให้ปุ่มโหลดสมาชิกหลังโหลดเสร็จ ถ้าปุ่มยังกดไม่ได้ให้โฟกัสหัวข้อรายการแทน */
+  private focusMembersReload(): void {
+    // Runs after change detection re-enables the button; a disabled button cannot take focus.
+    setTimeout(() => {
+      if (typeof document === 'undefined') return;
+      const button = document.getElementById('members-reload') as HTMLButtonElement | null;
+      if (button && !button.disabled) button.focus(); else document.getElementById('members-heading')?.focus();
+    });
   }
   /** ล้างรหัสผ่านทั้งหมดที่ค้างในฟอร์ม */
   private clearPasswords(): void {

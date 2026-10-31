@@ -71,6 +71,12 @@ export function patchAccountPayload(form: { role: string; mapping: string; membe
   // With no account-read endpoint the server validates the resulting role/mapping.
   return patch as PatchAccountRequest;
 }
+/** ข้อความเมื่อเซิร์ฟเวอร์ปฏิเสธ (400) การตั้ง role MEMBER โดยคง memberId เดิม ซึ่งฝั่ง client ตรวจล่วงหน้าไม่ได้ */
+export const memberMappingRequired = 'บัญชี MEMBER ต้องผูก memberId เลือก "เปลี่ยน memberId" แล้วระบุ';
+/** true เมื่อ patch ตั้ง role MEMBER แต่ไม่ได้ส่ง memberId (คงค่าเดิมที่ client ไม่รู้) */
+export function setsMemberWithoutMapping(patch: PatchAccountRequest): boolean {
+  return patch.role === 'MEMBER' && !('memberId' in patch);
+}
 
 /** ตรวจรหัสผ่านใหม่และการยืนยันว่าตรงกัน */
 export function resetPasswordPayload(form: { password: string; confirmation: string }): ResetPasswordRequest {
