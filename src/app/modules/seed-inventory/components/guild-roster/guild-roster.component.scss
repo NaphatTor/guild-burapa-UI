@@ -53,12 +53,14 @@ td.latest-col.fail strong, td.latest-col.fail small { color: var(--danger); }
   flex: 1 1 280px; max-width: 340px; background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius-l);
   padding: 18px; box-shadow: var(--shadow); display: grid; gap: 10px; position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto;
 }
+.detail-body { display: grid; gap: 10px; }
+.detail-sub { color: var(--muted); font-size: 14px; }
 .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .detail-head h2 { margin: 0; font-size: 20px; }
 .detail-head small { color: var(--muted); font-size: 14px; }
 .close { width: var(--tap); height: var(--tap); flex: none; display: grid; place-items: center; border-radius: 999px; border: 0; background: var(--accent-soft); color: var(--accent-strong); }
-.detail h3 { margin: 6px 0 0; font-size: 16px; }
-.detail h3 span { font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--muted); }
+.detail-body h3 { margin: 6px 0 0; font-size: 16px; }
+.detail-body h3 span { font-family: var(--font-body); font-size: 14px; font-weight: 500; color: var(--muted); }
 .round-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
 .round-list li { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .round-list li:last-child { border-bottom: 0; }
@@ -78,7 +80,6 @@ td.latest-col.fail strong, td.latest-col.fail small { color: var(--danger); }
 .donation-list li { display: flex; justify-content: space-between; padding: 4px 10px; border-radius: var(--radius-s); font-size: 14px; }
 .donation-list li span { color: var(--muted); }
 .donation-list li.current { background: var(--accent-soft); }
-.backdrop { display: none; }
 
 /* Phone and small tablet: rounds collapse into a trend sparkline; detail becomes a bottom sheet. */
 @media (max-width: 760px) {
@@ -108,12 +109,4 @@ td.latest-col.fail strong, td.latest-col.fail small { color: var(--danger); }
   tbody .name-col { min-width: 0; overflow: hidden; }
   .mini-col { overflow: hidden; }
   td.latest-col { text-align: right; white-space: nowrap; }
-}
-/* Below wide desktop the side panel would wrap under a long table, so details open as a bottom sheet instead. */
-@media (max-width: 1100px) {
-  .detail {
-    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 30; max-width: 640px; margin: 0 auto; max-height: 82vh;
-    border-radius: 24px 24px 0 0; border: 0; box-shadow: 0 -12px 40px rgba(var(--rgb-shadow), calc(.55 * var(--shadow-k))); padding: 16px 16px 24px;
-  }
-  .backdrop { display: block; position: fixed; inset: 0; z-index: 29; background: rgba(var(--rgb-backdrop), calc(.75 * var(--backdrop-k))); }
 }

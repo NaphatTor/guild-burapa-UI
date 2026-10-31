@@ -47,6 +47,11 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
     { key: 'all', text: 'ทั้งหมด' }, { key: 'fail', text: 'ไม่ผ่านเกณฑ์' },
     { key: 'noScore', text: 'ไม่มีคะแนน' }, { key: 'pending', text: 'รอบันทึก' }
   ];
+  /** Matches the CSS breakpoint where the side panel turns into a bottom sheet (see the scss). */
+  private readonly narrowQuery = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 1100px)') : null;
+  /** True when there is room for the side panel; false means the detail opens in the shared modal instead. */
+  wide = !(this.narrowQuery?.matches ?? false);
+  private readonly onNarrowChange = (event: MediaQueryListEvent): void => { this.wide = !event.matches; this.changeDetector.markForCheck(); };
   private request = new Subscription();
   private detailRequest = new Subscription();
   /** The button that opened the detail panel, so focus can go back to it when the panel closes. */
@@ -58,10 +63,13 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   constructor(private readonly api: PerformanceApiService, private readonly changeDetector: ChangeDetectorRef) {}
 
   /** โหลดภาพรวมคะแนนครั้งแรกเมื่อเปิดแท็บ */
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void { this.narrowQuery?.addEventListener('change', this.onNarrowChange); this.load(); }
 
   /** ยกเลิก request ที่ค้างอยู่ทั้งหมด กันผลตอบกลับมาเขียนทับหลังออกจากหน้า */
-  ngOnDestroy(): void { this.request.unsubscribe(); this.detailRequest.unsubscribe(); }
+  ngOnDestroy(): void {
+    this.request.unsubscribe(); this.detailRequest.unsubscribe();
+    this.narrowQuery?.removeEventListener('change', this.onNarrowChange);
+  }
 
   /** Rounds shown as columns, oldest first. */
   get windowRounds(): CompetitionRound[] {
@@ -174,13 +182,16 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
         this.changeDetector.markForCheck();
       }
     });
-    // The panel covers most of a phone screen: put the keyboard inside it, on the close button.
-    if (moveFocus) { this.changeDetector.detectChanges(); document.querySelector<HTMLElement>('aside.detail .close')?.focus(); }
+    // Put the keyboard inside the panel or modal, on its close button (also after "ลองใหม่" re-renders the retry button away).
+    if (moveFocus) {
+      this.changeDetector.detectChanges();
+      document.querySelector<HTMLElement>(this.wide ? 'section.detail .close' : 'dialog[open] .close')?.focus();
+    }
   }
 
-  /** กด Esc เพื่อปิดรายละเอียดเมื่อเปิดอยู่ */
+  /** กด Esc เพื่อปิดแผงข้าง (โหมดจอกว้าง) ส่วน modal จอแคบจัดการ Esc เองผ่าน event cancel ของ <dialog> */
   @HostListener('document:keydown.escape')
-  onEscape(): void { if (this.selectedId) this.closeDetail(); }
+  onEscape(): void { if (this.selectedId && this.wide) this.closeDetail(); }
 
   /** ปิดรายละเอียดและล้างข้อมูลของสมาชิกที่เลือก พร้อมยกเลิกคำขอที่ค้าง */
   closeDetail(): void {

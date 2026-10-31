@@ -79,17 +79,30 @@
       </div>
     </section>
 
-    <aside class="detail" *ngIf="selected as row" role="dialog" aria-modal="false" aria-labelledby="detail-title">
+    <section class="detail" *ngIf="wide && selected as row" aria-labelledby="detail-title">
       <div class="detail-head">
         <div>
           <small>รายละเอียด</small>
           <h2 id="detail-title">{{ row.name }}</h2>
-          <small *ngIf="detailCells.length">ไม่ผ่านเกณฑ์ {{ failCount(detailCells) }} จาก {{ detailCells.length }} รอบ</small>
         </div>
         <button type="button" class="close" (click)="closeDetail()" aria-label="ปิดรายละเอียด">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
+      <ng-container *ngTemplateOutlet="detailBody; context: { $implicit: row }"></ng-container>
+    </section>
+  </div>
+
+  <!-- Narrow screens: the detail opens in the shared <dialog> modal, which traps Tab, closes on Escape and returns focus. -->
+  <app-modal [open]="!!selectedId && !wide" eyebrow="รายละเอียด" [heading]="selected?.name || ''" (closed)="closeDetail()">
+    <ng-container *ngIf="!wide && selected as row">
+      <ng-container *ngTemplateOutlet="detailBody; context: { $implicit: row }"></ng-container>
+    </ng-container>
+  </app-modal>
+
+  <ng-template #detailBody let-row>
+    <div class="detail-body">
+      <small class="detail-sub" *ngIf="detailCells.length">ไม่ผ่านเกณฑ์ {{ failCount(detailCells) }} จาก {{ detailCells.length }} รอบ</small>
       <div class="message loading-line" role="status" *ngIf="detailLoading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดประวัติ…</div>
       <div class="error" role="alert" *ngIf="detailError">{{ detailError }} <button class="outline" type="button" (click)="open(row)">ลองใหม่</button></div>
       <ng-container *ngIf="!detailLoading && !detailError">
@@ -111,7 +124,6 @@
           </li>
         </ul>
       </ng-container>
-    </aside>
-  </div>
-  <div class="backdrop" *ngIf="selectedId" (click)="closeDetail()" aria-hidden="true"></div>
+    </div>
+  </ng-template>
 </ng-container>
