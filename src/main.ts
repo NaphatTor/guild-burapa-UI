@@ -1,7 +1,8 @@
 import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 import { AppModule } from './app/app.module';
+import { showBootstrapError } from './app/core/bootstrap-error';
 
-/** จุดเริ่มต้นของแอป: bootstrap AppModule ในเบราว์เซอร์ และแสดง error ที่ console หาก bootstrap ล้มเหลว */
+/** จุดเริ่มต้นของแอป: bootstrap AppModule ในเบราว์เซอร์ และแสดงข้อความบนหน้าเว็บเมื่อ bootstrap ล้มเหลว */
 platformBrowserDynamic()
   .bootstrapModule(AppModule)
-  .catch((error) => console.error(error));
+  .catch((error) => showBootstrapError(document, error));

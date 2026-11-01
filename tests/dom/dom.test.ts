@@ -20,6 +20,7 @@ import { GuildLeaguePageComponent } from '../../src/app/modules/seed-inventory/p
 import { GuildOverviewPageComponent } from '../../src/app/modules/seed-inventory/pages/guild-overview/guild-overview-page.component';
 import { AdminPageComponent } from '../../src/app/modules/admin/admin-page.component';
 import { LoginPageComponent } from '../../src/app/core/auth/login-page.component';
+import { showBootstrapError } from '../../src/app/core/bootstrap-error';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { adminGuard, memberGuard } from '../../src/app/core/auth/auth.guards';
@@ -635,4 +636,50 @@ test('Member Seeds finder tells partial matches, no match and exact match apart,
   const asked: string[] = []; const original = window.confirm;
   (window as unknown as { confirm: (m: string) => boolean }).confirm = (m: string) => { asked.push(m); return false; };
   try { assert.equal(page.confirmLeave(), false); assert.match(asked[0], /ยังไม่ได้บันทึก/); } finally { window.confirm = original; }
+});
+
+function clearBootstrapError(): void {
+  document.querySelectorAll('#bootstrap-error').forEach((el) => el.remove());
+}
+
+test('Bootstrap error shows one alert with the Thai message and a reload button', () => {
+  clearBootstrapError();
+  try {
+    showBootstrapError(document, new Error('x'));
+    const boxes = document.querySelectorAll('#bootstrap-error');
+    assert.equal(boxes.length, 1);
+    const box = boxes[0] as HTMLElement;
+    assert.equal(box.getAttribute('role'), 'alert');
+    assert.match(box.textContent!, /เริ่มระบบไม่สำเร็จ/);
+    const button = box.querySelector('button')!;
+    assert.equal(button.type, 'button');
+    assert.equal(button.textContent, 'โหลดหน้าใหม่');
+  } finally {
+    clearBootstrapError();
+  }
+});
+
+test('Bootstrap error called twice still leaves exactly one #bootstrap-error', () => {
+  clearBootstrapError();
+  try {
+    showBootstrapError(document, new Error('first'));
+    showBootstrapError(document, new Error('second'));
+    assert.equal(document.querySelectorAll('#bootstrap-error').length, 1);
+  } finally {
+    clearBootstrapError();
+  }
+});
+
+test('Bootstrap error reload button calls location.reload on the document view', () => {
+  clearBootstrapError();
+  let reloads = 0;
+  Object.defineProperty(document, 'defaultView', { configurable: true, value: { location: { reload: () => { reloads++; } } } });
+  try {
+    showBootstrapError(document, new Error('x'));
+    document.querySelector<HTMLButtonElement>('#bootstrap-error button')!.click();
+    assert.equal(reloads, 1);
+  } finally {
+    Reflect.deleteProperty(document, 'defaultView');
+    clearBootstrapError();
+  }
 });
