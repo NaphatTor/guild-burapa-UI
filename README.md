@@ -37,6 +37,65 @@ Production builds disable emulators. The production API URL is `https://guild-bu
 
 Do not commit credentials, real tokens/passwords, emulator exports, dependencies, build outputs, or cache. `docs/database-api-plan.md` is an obsolete plan and is excluded.
 
+## Deploy runbook (for Claude Code)
+
+Deploy only when the owner says "deploy" in chat for this specific release. Commit and push approval is not deploy approval. Stay on Firebase Spark and Render Free: stop if either asks for a card or a paid plan. History, evidence and rollback records: [firebase/deployment.md](firebase/deployment.md) and [firebase/release-checkpoint.md](firebase/release-checkpoint.md).
+
+### Targets (not secret)
+
+| Part | Where | Identifier |
+| --- | --- | --- |
+| UI | Firebase Hosting, project `burapa-ed6dd` | https://burapa-ed6dd.web.app, publishes `dist/guild-seed-finder/browser` |
+| API | Render Free, Singapore, auto-deploy Off | service `srv-dbgju0m7bikc73ad25cg`, https://guild-burapa-api.onrender.com, repo `NaphatTor/guild-burapa-API` branch `main` |
+
+The last UI deploy came from branch `feat/night-garden-ui`, not `main`. Before deploying, ask the owner which UI commit to ship.
+
+### Secrets: the env file
+
+Real values live in `C:\tools\guild-burapa\deploy.env`, outside every Git checkout. The names-only template is [firebase/deploy.env.example](firebase/deploy.env.example). The owner fills the secret lines.
+
+| Variable | Secret | Use |
+| --- | --- | --- |
+| `FIREBASE_PROJECT`, `RENDER_SERVICE_ID`, `API_BASE_URL`, `HOSTING_URL` | no | identifiers used by the deploy script |
+| `GOOGLE_APPLICATION_CREDENTIALS` | yes | path to the JSON key of a dedicated deployer service account with only the Firebase Hosting Admin role (not the Render runtime key) |
+| `RENDER_API_KEY` | yes | starts the Render deploy through the Render API |
+
+Rules for Claude Code:
+
+1. Never read, print, copy or search the file `deploy.env`, and never print an environment variable that holds a secret (`$env:RENDER_API_KEY`, `Get-ChildItem Env:`, `printenv`). Never put a value on a command line, in chat, in a log, in a commit or in this README.
+2. Load it only with `. C:\tools\guild-burapa\load-deploy-env.ps1`. It prints each name with SET or EMPTY, never the value.
+3. If a name is EMPTY, stop and ask the owner to fill it. Do not look for the secret elsewhere, do not create accounts or keys, do not widen the Render runtime service account.
+4. Production account passwords (`admin`, members) are never in the file. The owner types them in the browser; Claude Code does not sign in to production.
+5. Load the deploy env only in a fresh process (`powershell -NoProfile`). A shell that holds `GOOGLE_APPLICATION_CREDENTIALS` must not be used to start the local API, emulators or E2E.
+
+### One command
+
+```powershell
+# dry run: checks everything, changes nothing
+powershell -NoProfile -File scripts\deploy.ps1 -ApiCommit <40-char API sha on origin/main>
+# publish, after the owner says deploy
+powershell -NoProfile -File scripts\deploy.ps1 -ApiCommit <40-char API sha on origin/main> -Execute
+```
+
+Use `-SkipApi` or `-SkipUi` to deploy one side only. The script stops with a plain `STOP:` message at the first failed gate:
+
+1. env names present (EMPTY secrets stop it), no emulator variables, UI working tree clean, UI commit pushed to origin, API commit on `origin/main`;
+2. `npm test` and `npm run build` pass, and the production bundle has `guild-burapa-api.onrender.com` and none of `127.0.0.1`, `:8082`, `:9098`;
+3. with `-Execute`, backend first: Render API `POST /v1/services/{id}/deploys` with the `commitId`, then polls the deploy until `live` (up to 10 minutes) and until `/api/v1/health/ready` is 200 (a cold Free instance needs about 100 seconds; the first readiness answer can be 503) and unauthenticated `/api/v1/auth/me` is 401;
+4. then `firebase deploy --only hosting --project burapa-ed6dd`, then compares the live `main-*.js` name and SHA-256 with the local build.
+
+If a step fails, read the message once and report to the owner. Do not retry in a loop. Probes cannot show which API revision runs: confirm the commit on the Render Events page.
+
+### After deploy
+
+1. Add an entry to `firebase/deployment.md`: date, UI and API commits, main bundle before and after, the previous Hosting release (Firebase Console, Hosting, release history) and the previous Render deploy for rollback.
+2. Public smoke only: `/api/v1/health` and `/health/ready` 200, protected routes 401 without a token, signed-out `/admin` redirects to login in a browser. No signed-in check and no production write by Claude Code; the owner signs in. A production write needs approved exact targets and a private backup first ([recovery guide](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/backup-restore-rollback.md)).
+3. Rollback: Hosting in the Firebase Console (previous release, Rollback); API in the Render dashboard (Deploys, previous successful deploy, Rollback). Rollback does not undo data written meanwhile.
+
+### Not yet verified
+
+The `-Execute` path has not been run against the real Render and Firebase services. Only the dry run was run, with placeholder values. The Render deploy status names (`live` as success) and the deployer service account role are unconfirmed; the Render API reference does not list the status values. At the first real run, watch the output and correct this README and `scripts/deploy.ps1` if they differ.
+
 ## Legacy migration
 
 See [migration/README.md](migration/README.md) for the browser export helper, offline validation, Emulator-only apply/rerun, member mapping and first-ADMIN procedure. The owner confirmed the existing data is starter only; no real browser export is needed or has been read. Keep exports/mappings/reports in ignored migration-private/. Run npm run test:migration for the five export tests. Starter-only verification found 13 members, 65 flowers and 79 seed links; the second Emulator import created/updated zero records.
