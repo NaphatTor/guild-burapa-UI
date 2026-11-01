@@ -151,9 +151,7 @@ test.describe('shell: phone drawer (B3, B6, K47)', () => {
     await expect(page.locator('#app-menu')).toBeHidden();
   });
 
-  // APP BUG: styles.scss:462 `:root body .side { z-index: 2 }` beats the drawer's z-index 40 (app-shell.component.scss),
-  // so the backdrop (z 39) covers the open drawer and a tap on a menu link hits the backdrop instead.
-  test.fail('choosing a link closes the drawer and navigates', async ({ page }) => {
+  test('choosing a link closes the drawer and navigates', async ({ page }) => {
     await login(page, MEMBER.user, MEMBER.pass);
     const button = page.getByRole('button', { name: 'เมนู' });
     await button.click();

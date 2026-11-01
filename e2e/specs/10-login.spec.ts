@@ -51,7 +51,9 @@ test.describe('login form', () => {
     await page.locator('#username').fill(MEMBER.user);
     await page.locator('#password').fill(MEMBER.pass);
     await page.locator('#password').press('Enter');
-    await page.locator('#password').press('Enter').catch(() => undefined); // may already be disabled
+    // The form may already be disabled or gone after a fast sign-in; a short timeout keeps a
+    // vanished field from eating the whole test timeout.
+    await page.locator('#password').press('Enter', { timeout: 1000 }).catch(() => undefined);
     await expect(page).toHaveURL(/\/inventory\/member$/);
     expect(calls).toBe(1);
   });

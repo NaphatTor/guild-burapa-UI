@@ -461,7 +461,11 @@ body::after { right: 0; background-image: var(--side-art-right); background-posi
 /* The sidebar is solid in both themes, with the same hand-drawn plant at its foot swaying gently. */
 :root body .side { z-index: 2; background: var(--side-solid); }
 :root body .topbar { position: relative; z-index: 2; background: var(--side-solid); }
-@media (max-width: 600px) { :root body .topbar { position: sticky; top: 0; z-index: 30; } }
+@media (max-width: 600px) {
+  :root body .topbar { position: sticky; top: 0; z-index: 30; }
+  /* The phone drawer must sit above its scrim (z-index 39), or taps on its links hit the scrim. */
+  :root body .side { z-index: 40; }
+}
 :root:not([data-theme="light"]) body .side { border-right: 1px solid rgba(143, 108, 134, .28); box-shadow: 4px 0 24px rgba(0, 0, 0, .35); }
 body .side-foot { position: relative; }
 body .side-foot::before {
