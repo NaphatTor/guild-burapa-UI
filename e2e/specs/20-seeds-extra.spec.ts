@@ -210,6 +210,39 @@ test.describe('I8 I12 I19 K6: loading and rejection states', () => {
     await expect(saveBar(page)).toContainText('● มีรายการที่ยังไม่ได้บันทึก');
     expect(await getSeeds(g).then((d) => d.seedVersion)).toBe(0);
   });
+
+  test('K6b a 403 on the read-back after an uncertain save also locks the cards', async ({ page }) => {
+    const g = await makeGarden({ flowers: 2 });
+    await openGarden(page, g);
+    let puts = 0;
+    let reads = 0;
+    await page.route(SEEDS_URL, (route) => {
+      const method = route.request().method();
+      if (method === 'PUT') {
+        puts++;
+        return route.abort('failed');
+      }
+      if (method === 'GET') {
+        reads++;
+        return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: 'ACCESS_DENIED', message: 'forbidden' }) });
+      }
+      return route.fallback();
+    });
+    const a = await find(page, g.flowers[0]);
+    await a.click();
+    await saveButton(page).click();
+    const note = page.locator('.access-note');
+    await expect(note).toContainText('ระบบปฏิเสธสิทธิ์ของคำขอล่าสุด จึงปิดการแก้ไขไว้ก่อน');
+    await expect(saveBar(page)).toContainText('● ยังไม่ยืนยันผลการบันทึก');
+    await expect(saveBar(page)).not.toContainText('ตรวจข้อมูลล่าสุดแล้ว');
+    await expect(saveBar(page)).not.toContainText('บันทึกข้อมูลแล้ว');
+    expect(puts).toBe(1);
+    expect(reads).toBe(1);
+    await expect(a).toBeDisabled();
+    await expect(saveButton(page)).toBeDisabled();
+    await expect(chips(page)).toHaveCount(1);
+    await page.unroute(SEEDS_URL);
+  });
 });
 
 test.describe('I9 and L2: profile re-check on the seeds page', () => {

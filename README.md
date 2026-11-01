@@ -25,9 +25,9 @@ Angular serves http://127.0.0.1:4201 and calls http://localhost:8082/api/v1. Sta
 
 Member Seeds, Guild Overview and Admin use Spring APIs with Firebase Bearer tokens. The legacy localStorage service/data are preserved for reviewed export/import and are not used as the current screens' database. ADMIN-only account/member management is at `/admin`.
 
-`npm test` runs 71 tests, including 14 Angular TestBed DOM regressions for asynchronous rendering, debounce search, exact normalized flower creation and Admin responses. The DOM suite uses network-free test doubles; the separate emulator smoke is `node tests/auth-emulator.mjs` after the API-owned Auth Emulator is running.
+`npm test` runs 109 tests, including 32 Angular TestBed DOM tests for asynchronous rendering, debounce search, exact normalized flower creation and Admin responses. The DOM suite uses network-free test doubles; the separate emulator smoke is `node tests/auth-emulator.mjs` after the API-owned Auth Emulator is running.
 
-End-to-end tests live in `e2e/` (Playwright, 116 tests against the local stack only). With the API, its emulators and `npm start` running, run `npm run e2e:install` once, then `npm run e2e` for the whole suite or `npm run e2e -- specs/20-` for one group. An empty emulator is seeded automatically; see `e2e/README.md`.
+End-to-end tests live in `e2e/` (Playwright, 184 tests against the local stack only). With the API, its emulators and `npm start` running, run `npm run e2e:install` once, then `npm run e2e` for the whole suite or `npm run e2e -- specs/20-` for one group. An empty emulator is seeded automatically; see `e2e/README.md`.
 
 ## Firebase ownership and deployment status
 
