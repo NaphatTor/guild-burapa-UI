@@ -27,6 +27,8 @@ Member Seeds, Guild Overview and Admin use Spring APIs with Firebase Bearer toke
 
 `npm test` runs 71 tests, including 14 Angular TestBed DOM regressions for asynchronous rendering, debounce search, exact normalized flower creation and Admin responses. The DOM suite uses network-free test doubles; the separate emulator smoke is `node tests/auth-emulator.mjs` after the API-owned Auth Emulator is running.
 
+End-to-end tests live in `e2e/` (Playwright, 116 tests against the local stack only). With the API, its emulators and `npm start` running, run `npm run e2e:install` once, then `npm run e2e` for the whole suite or `npm run e2e -- specs/20-` for one group. An empty emulator is seeded automatically; see `e2e/README.md`.
+
 ## Firebase ownership and deployment status
 
 Firebase Hosting configuration belongs here. Firestore rules, indexes, and the only Auth/Firestore Emulator Suite configuration belong in the API repository. Both `.firebaserc` files select only `burapa-ed6dd`.

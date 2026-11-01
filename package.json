@@ -15,7 +15,9 @@
     "test:dom": "node scripts/test-dom.mjs",
     "test:migration": "node scripts/test-migration.mjs",
     "test:hosting": "node scripts/test-hosting.mjs",
-    "migration:export": "node scripts/migration/export.mjs"
+    "migration:export": "node scripts/migration/export.mjs",
+    "e2e:install": "npm --prefix e2e ci",
+    "e2e": "npm --prefix e2e test --"
   },
   "dependencies": {
     "@angular/animations": "22.2.3",
