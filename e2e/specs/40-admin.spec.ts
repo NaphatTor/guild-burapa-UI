@@ -332,3 +332,136 @@ test.describe('admin page', () => {
     await expect(row(page, name)).toHaveCount(1);
   });
 });
+
+test.describe('admin page: focus, reload, loading and authorization states', () => {
+  let token: string;
+  test.beforeAll(async () => { token = await adminToken(); });
+  test.beforeEach(async ({ page }) => {
+    await login(page, ADMIN.user, ADMIN.pass);
+    await openAdmin(page);
+  });
+
+  test('G1: list buttons carry the row name and move focus to the form field', async ({ page }) => {
+    const name = unique('e2e-adm-m');
+    await uiCreateMember(page, name);
+    await expect(row(page, name)).toHaveCount(1);
+    const memberBtn = page.getByRole('button', { name: `ใช้ memberId นี้แก้ไข ของ ${name}` });
+    await expect(memberBtn).toHaveCount(1);
+    await memberBtn.click();
+    await expect(page.locator('#edit-game')).toBeFocused();
+    await expect(page.locator('#edit-member-id')).not.toHaveValue('');
+
+    const m = await apiMember(token);
+    const username = unique('e2e-adm-u');
+    await uiCreateAccount(page, username, 'Pw-123456', 'MEMBER', m.memberId);
+    await expect(row(page, username)).toHaveCount(1);
+    const accBtn = page.getByRole('button', { name: `ใช้ UID นี้แก้ไข / reset ของ ${username}` });
+    await expect(accBtn).toHaveCount(1);
+    await accBtn.click();
+    await expect(page.locator('#edit-uid')).toBeFocused();
+    const uid = await page.locator('#edit-uid').inputValue();
+    expect(uid).not.toBe('');
+    await expect(page.locator('#reset-uid')).toHaveValue(uid);
+  });
+
+  test('G3: every form shows a role=alert when submitted empty or invalid', async ({ page }) => {
+    const submitEmpty = async (title: string, button: string) => {
+      const c = card(page, title);
+      await c.getByRole('button', { name: button, exact: true }).click();
+      await expect(c.getByRole('alert')).toBeVisible();
+      await expect(c.getByRole('alert')).not.toHaveText('');
+    };
+    await submitEmpty('สร้างสมาชิก', 'สร้างสมาชิก');
+    await submitEmpty('แก้ไขสมาชิก', 'บันทึกสมาชิก');
+    await submitEmpty('สร้างบัญชี', 'สร้างบัญชี');
+    await submitEmpty('แก้ไขบัญชี', 'บันทึกบัญชี');
+    await submitEmpty('Reset password', 'ตั้งรหัสผ่านใหม่');
+  });
+
+  test('G5: reloading /admin never flashes the 403 lock message', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as any).__saw403 = false;
+      const check = () => { if (document.body && /(^|\s)403 /.test(document.body.innerText)) (window as any).__saw403 = true; };
+      new MutationObserver(check).observe(document, { childList: true, subtree: true, characterData: true });
+    });
+    for (let i = 0; i < 3; i++) {
+      await page.reload();
+      await expect(page.locator('#members-reload')).toBeEnabled({ timeout: 20_000 });
+    }
+    expect(await page.evaluate(() => (window as any).__saw403)).toBe(false);
+  });
+
+  test('I18: the reload button fetches the list once and returns focus to itself', async ({ page }) => {
+    let gets = 0;
+    page.on('request', (r) => { if (r.method() === 'GET' && /\/api\/v1\/members(\?|$)/.test(r.url())) gets++; });
+    await page.locator('#members-reload').click();
+    await expect(page.locator('#members-reload')).toBeEnabled();
+    await expect(page.locator('#members-reload')).toBeFocused();
+    expect(gets).toBe(1);
+  });
+
+  test('I18: the retry button inside the list error recovers the list and returns focus to reload', async ({ page }) => {
+    const members = '**/api/v1/members';
+    await page.route(members, (route) => route.request().method() === 'GET'
+      ? route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'INVALID_REQUEST', message: 'boom-members' }) })
+      : route.continue());
+    await page.locator('#members-reload').click();
+    const err = page.getByRole('alert').filter({ hasText: 'ลองโหลดใหม่' });
+    await expect(err).toBeVisible();
+    await page.unroute(members);
+    await err.getByRole('button', { name: 'ลองโหลดใหม่' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'ลองโหลดใหม่' })).toHaveCount(0);
+    await expect(page.locator('ul.summaries li').first()).toBeVisible();
+    await expect(page.locator('#members-reload')).toBeFocused();
+  });
+
+  test('K8: a member created while the list is still loading is not the only row afterwards', async ({ page }) => {
+    let release!: () => void;
+    const gate = new Promise<void>((res) => { release = res; });
+    await page.route('**/api/v1/members', async (route) => {
+      if (route.request().method() !== 'GET') return route.continue();
+      await gate;
+      await route.continue();
+    });
+    // Fresh page load: the list is empty and its first read is held back.
+    await page.goto('/admin');
+    await expect(page.getByText('กำลังโหลดรายชื่อสมาชิก')).toBeVisible();
+    const name = unique('e2e-adm-m');
+    await uiCreateMember(page, name);
+    await expect(card(page, 'สร้างสมาชิก').locator('.success')).toContainText(`สร้างสมาชิก ${name} สำเร็จ`);
+    release();
+    await expect(page.locator('#members-reload')).toBeEnabled();
+    await expect(row(page, name)).toHaveCount(1);
+    expect(await page.locator('ul.summaries li').count()).toBeGreaterThan(5);
+    await page.unroute('**/api/v1/members');
+  });
+
+  test('K29: after a 403 on the list the page does not claim there are no members', async ({ page }) => {
+    await page.route('**/api/v1/members', (route) => route.fulfill({ status: 403, contentType: 'application/json',
+      body: JSON.stringify({ code: 'ACCESS_DENIED', message: 'denied' }) }));
+    await page.locator('#members-reload').click();
+    await expect(page.getByRole('alert').filter({ hasText: '403' }).first()).toBeVisible();
+    await expect(page.getByText('ยังไม่มีสมาชิกในรายการนี้')).toHaveCount(0);
+    await expect(page.locator('ul.summaries li')).toHaveCount(0);
+  });
+
+  test('K39: while the profile is being re-checked the admin page shows the pending banner and locks writes; retry clears it', async ({ page }) => {
+    const ME = '**/api/v1/auth/me*';
+    // A mid-session 401 on a data request makes the app re-check /auth/me; keep that check failing (500) so the state is stable.
+    await page.route(ME, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+    await page.route('**/api/v1/members', (route) => route.request().method() === 'GET'
+      ? route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ code: 'UNAUTHENTICATED', message: 'expired' }) })
+      : route.continue());
+    await page.locator('#members-reload').click();
+    const banner = page.getByRole('status').filter({ hasText: 'ยังยืนยันสิทธิ์ไม่ได้' });
+    await expect(banner).toBeVisible({ timeout: 30_000 });
+    await expect(banner).toContainText('แบบร่างยังอยู่ แต่ยังบันทึกไม่ได้');
+    await expect(page.getByRole('button', { name: 'สร้างสมาชิก', exact: true })).toBeDisabled();
+    await expect(page.locator('#members-reload')).toBeDisabled();
+    await page.unroute(ME);
+    await page.unroute('**/api/v1/members');
+    await banner.getByRole('button', { name: 'ลองยืนยันสิทธิ์อีกครั้ง' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'ยังยืนยันสิทธิ์ไม่ได้' })).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'สร้างสมาชิก', exact: true })).toBeEnabled();
+  });
+});

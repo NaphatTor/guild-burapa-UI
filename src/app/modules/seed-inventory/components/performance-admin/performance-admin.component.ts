@@ -18,6 +18,9 @@ export interface ScoreFormRow {
 }
 
 const MAX_BATCH = 200;
+/** Limits the API enforces (PerformanceRequests): a score or threshold up to 10,000,000 and a round number up to 100,000. */
+const MAX_SCORE = 10_000_000;
+const MAX_ROUND_NO = 100_000;
 /** Donation totals: up to 12 digits (999,999,999,999), well inside the exact integer range of a JS number. */
 const MAX_DONATION_DIGITS = 12;
 
@@ -118,7 +121,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   /** เลขรอบใหม่ที่กรอก ถ้าเป็นจำนวนเต็มตั้งแต่ 1 (ไม่เกิน 8 หลัก) หรือ null ถ้ายังว่างหรือไม่ถูกต้อง */
   get newRoundNoValue(): number | null {
     const text = String(this.newRoundNo ?? '').trim();
-    return /^\d{1,8}$/.test(text) && Number(text) >= 1 ? Number(text) : null;
+    return /^\d{1,8}$/.test(text) && Number(text) >= 1 && Number(text) <= MAX_ROUND_NO ? Number(text) : null;
   }
   /** ชื่อที่แสดง: ชื่อในเกม และชื่อเล่นในวงเล็บถ้ามี */
   memberName(member: MemberPerformance): string { return member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName; }
@@ -229,7 +232,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     if (invalid.length) {
       // Name the rows (first three, then a count) and put the keyboard on the first one, so a long sheet stays usable.
       const names = invalid.slice(0, 3).map((row) => row.name).join(', ') + (invalid.length > 3 ? ` และอีก ${invalid.length - 3} คน` : '');
-      this.errorMessage = `กรอกคะแนนเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป (${invalid.length} คน): ${names}`;
+      this.errorMessage = `กรอกคะแนนเป็นจำนวนเต็มตั้งแต่ 0 ถึง ${formatNumber(MAX_SCORE)} (${invalid.length} คน): ${names}`;
       this.scoresChecked = true;
       this.changeDetector.detectChanges();
       document.getElementById('score-' + invalid[0].memberId)?.focus();
@@ -264,7 +267,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     if (this.busy) return;
     const roundNo = this.newRoundNoValue;
     if (roundNo === null || !/^\d{4}-\d{2}-\d{2}$/.test(this.newRoundDate)) {
-      this.errorMessage = 'กรอกเลขรอบเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป และเลือกวันที่แข่ง'; return;
+      this.errorMessage = `กรอกเลขรอบเป็นจำนวนเต็มตั้งแต่ 1 ถึง ${formatNumber(MAX_ROUND_NO)} และเลือกวันที่แข่ง`; return;
     }
     // Creating a round empties the score sheet; ask first instead of dropping unsaved edits silently.
     if (this.dirtyCount && !window.confirm(`คะแนนรอบ ${this.roundNo} ที่แก้ไว้ ${this.dirtyCount} คนยังไม่ได้บันทึก ถ้าสร้างรอบใหม่ รายการที่แก้จะหายไป ต้องการสร้างรอบต่อใช่ไหม?`)) return;
@@ -314,8 +317,8 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   /** บันทึกเกณฑ์ผ่านเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป */
   saveThreshold(): void {
     if (this.busy) return;
-    // Same cap as a score (8 digits): a threshold above the highest possible score would fail everyone.
-    if (!/^\d{1,8}$/.test(this.threshold.trim())) { this.errorMessage = 'กรอกเกณฑ์เป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป ไม่เกิน 8 หลัก'; return; }
+    // Same cap as a score: a threshold above the highest possible score would fail everyone.
+    if (!this.validScore(this.threshold)) { this.errorMessage = `กรอกเกณฑ์เป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป ไม่เกิน ${formatNumber(MAX_SCORE)}`; return; }
     const value = Number(this.threshold.trim());
     this.run(this.api.saveThreshold(value), () => `ตั้งเกณฑ์ผ่านเป็น ${formatNumber(value)} คะแนนแล้ว`);
   }
@@ -353,8 +356,8 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     }).sort((a, b) => a.name.localeCompare(b.name, 'th'));
   }
 
-  /** ตรวจว่าคะแนนเป็นเลขจำนวนเต็ม 1 ถึง 8 หลัก */
-  private validScore(value: string): boolean { return /^\d{1,8}$/.test(value.trim()); }
+  /** ตรวจว่าเป็นเลขจำนวนเต็มตั้งแต่ 0 ถึง MAX_SCORE (ขอบเขตเดียวกับ API ไม่ให้ส่งค่าที่เซิร์ฟเวอร์ปฏิเสธเป็น "Request is invalid") */
+  private validScore(value: string): boolean { return /^\d{1,8}$/.test(value.trim()) && Number(value.trim()) <= MAX_SCORE; }
 
   /** ตั้งรอบที่จะแก้วันที่ และเติมวันที่ที่เก็บไว้ของรอบนั้น (ไม่มีรอบ = ล้างค่า) */
   private seedEditRound(round: CompetitionRound | undefined): void {

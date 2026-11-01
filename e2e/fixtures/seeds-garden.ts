@@ -50,6 +50,25 @@ export async function deactivateFlower(g: Garden, flowerId: string): Promise<voi
   await api('POST', '/flowers', g.token, { name: `e2eflw${unique('').toLowerCase()}cache` });
 }
 
+/** Sets (or, with null, nulls) the name field of a flower straight in the Firestore emulator and makes the API drop its flower cache. */
+export async function setFlowerNameRaw(g: Garden, flowerId: string, name: string | null): Promise<void> {
+  const r = await fetch(`${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents/flowers/${flowerId}?updateMask.fieldPaths=name`, {
+    method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+    body: JSON.stringify({ fields: { name: name === null ? { nullValue: null } : { stringValue: name } } }),
+  });
+  if (!r.ok) throw new Error(`set flower name: ${r.status} ${await r.text()}`);
+  await api('POST', '/flowers', g.token, { name: `e2eflw${unique('').toLowerCase()}cache` });
+}
+
+/** Gives a member one score (in the first existing round) and two donation totals, so the performance strip has data. */
+export async function addPerformance(memberId: string, token: string): Promise<void> {
+  const info = await api<{ rounds: { roundNo: number }[] }>('GET', '/performance/rounds', token);
+  const roundNo = info.rounds[0].roundNo;
+  await api('PUT', `/admin/performance/rounds/${roundNo}/scores`, token, { entries: [{ memberId, kind: 'SCORE', score: 240 }] });
+  await api('POST', `/admin/performance/members/${memberId}/donations`, token, { total: 500, recordedOn: '2026-10-11' });
+  await api('POST', `/admin/performance/members/${memberId}/donations`, token, { total: 900, recordedOn: '2026-10-25' });
+}
+
 /** Signs in as the garden's member and waits until the garden is loaded. */
 export async function openGarden(page: Page, g: Garden): Promise<void> {
   await login(page, g.user, g.pass);

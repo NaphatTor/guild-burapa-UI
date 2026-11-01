@@ -111,7 +111,7 @@ test.describe('score entry', () => {
     for (const bad of ['abc', '-5', '12.5', '123456789']) {
       await scoreInput(page, m[9]).fill(bad);
       await saveScoresButton(page).click();
-      await expect(errorBox(page)).toContainText(`กรอกคะแนนเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป (1 คน): ${m[9].gameName}`);
+      await expect(errorBox(page)).toContainText(`กรอกคะแนนเป็นจำนวนเต็มตั้งแต่ 0 ถึง 10,000,000 (1 คน): ${m[9].gameName}`);
       await expect(scoreInput(page, m[9])).toHaveAttribute('aria-invalid', 'true');
       await expect(scoreInput(page, m[9])).toBeFocused();
     }
@@ -203,7 +203,7 @@ test.describe('overview reflects entries', () => {
       await expect(page.locator('#threshold')).toHaveValue('230');
       await page.locator('#threshold').fill('abc');
       await page.getByRole('button', { name: 'บันทึกเกณฑ์' }).click();
-      await expect(errorBox(page)).toHaveText('กรอกเกณฑ์เป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป ไม่เกิน 8 หลัก');
+      await expect(errorBox(page)).toHaveText('กรอกเกณฑ์เป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป ไม่เกิน 10,000,000');
       await page.locator('#threshold').fill('300');
       await page.getByRole('button', { name: 'บันทึกเกณฑ์' }).click();
       await expect(successBox(page)).toHaveText('ตั้งเกณฑ์ผ่านเป็น 300 คะแนนแล้ว');
@@ -319,11 +319,14 @@ test.describe('rounds', () => {
     await openRecord(page);
     await subTab(page, 'สร้างรอบใหม่').click();
     const create = page.getByRole('button', { name: /^สร้างรอบ/ });
-    await expect(page.locator('#new-round-no')).toHaveValue(String(roundB + 1));
-    await expect(page.locator('#new-round-date')).toHaveValue('2026-12-20');
+    // Other specs share the database and also add rounds: the default follows the newest round that exists right now.
+    const newest = (await getOverview(token)).rounds.reduce((a, b) => (b.roundNo > a.roundNo ? b : a));
+    const [y, mo, d] = newest.date.split('-').map(Number);
+    await expect(page.locator('#new-round-no')).toHaveValue(String(newest.roundNo + 1));
+    await expect(page.locator('#new-round-date')).toHaveValue(new Date(Date.UTC(y, mo - 1, d + 7)).toISOString().slice(0, 10));
     await page.locator('#new-round-no').fill('0');
     await create.click();
-    await expect(errorBox(page)).toHaveText('กรอกเลขรอบเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป และเลือกวันที่แข่ง');
+    await expect(errorBox(page)).toHaveText('กรอกเลขรอบเป็นจำนวนเต็มตั้งแต่ 1 ถึง 100,000 และเลือกวันที่แข่ง');
     await page.locator('#new-round-no').fill('1e2');
     await expect(create).toHaveText('สร้างรอบ');
     await create.click();

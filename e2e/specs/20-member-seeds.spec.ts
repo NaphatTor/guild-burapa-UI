@@ -165,6 +165,8 @@ test.describe('C: member seeds page', () => {
     await expect(chips(page)).toHaveCount(3);
     await page.getByRole('button', { name: `ลบ ${g.flowers[1].name}` }).click();
     await expect(chips(page)).toHaveCount(2);
+    // C6/#27: focus moves to the remove button of a neighbouring chip (chip order follows the server list), not to the body
+    await expect(page.locator('#selected-chips .chip button:focus')).toHaveCount(1);
     await expect(chips(page).filter({ hasText: g.flowers[1].name })).toHaveCount(0);
     await expect(saveBar(page)).toContainText(DIRTY);
 
