@@ -11,11 +11,19 @@ export interface AuthProfile {
 
 export type AuthStatus = 'initializing' | 'signedOut' | 'loadingProfile' | 'authenticated' | 'accessDenied' | 'error';
 
+export interface Registration {
+  uid: string;
+  gameName: string;
+  email: string;
+  status: 'NEW' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'BLOCKED';
+}
+
 export interface AuthState {
   status: AuthStatus;
   uid: string | null;
   profile: AuthProfile | null;
   message: string;
+  registration?: Registration;
   // Only network/dependency failures may retain an existing same-account draft.
   profileUnavailable?: boolean;
   // Set only with status 'loadingProfile' when the same uid was already verified (a silent re-check such as a token refresh).

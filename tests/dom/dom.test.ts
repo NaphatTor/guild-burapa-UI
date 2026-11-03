@@ -19,6 +19,7 @@ import { MemberSeedsPageComponent } from '../../src/app/modules/seed-inventory/p
 import { GuildLeaguePageComponent } from '../../src/app/modules/seed-inventory/pages/guild-league/guild-league-page.component';
 import { GuildOverviewPageComponent } from '../../src/app/modules/seed-inventory/pages/guild-overview/guild-overview-page.component';
 import { AdminPageComponent } from '../../src/app/modules/admin/admin-page.component';
+import { RegistrationsComponent } from '../../src/app/modules/admin/registrations.component';
 import { LoginPageComponent } from '../../src/app/core/auth/login-page.component';
 import { showBootstrapError } from '../../src/app/core/bootstrap-error';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
@@ -182,7 +183,7 @@ test('Admin DOM renders async member list, submission success and error without 
   await TestBed.configureTestingModule({ imports: [AdminPageComponent], providers: [
     provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
     { provide: MemberApiService, useValue: { list: () => members } },
-    { provide: AdminApiService, useValue: { createMember: () => create, patchMember: () => patch } }
+    { provide: AdminApiService, useValue: { registrations: () => of([]), createMember: () => create, patchMember: () => patch } }
   ] }).compileComponents();
   const fixture = TestBed.createComponent(AdminPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement; assert.match(root.textContent!, /กำลังโหลดรายชื่อสมาชิก/);
@@ -235,6 +236,46 @@ test('Login DOM renders an asynchronous Firebase network failure, clears passwor
   assert.doesNotMatch(root.textContent!, /ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง/);
   assert.equal(root.querySelector<HTMLInputElement>('#password')!.value, '');
   assert.equal(root.querySelector<HTMLInputElement>('#username')!.disabled, false);
+});
+
+test('Google registration DOM submits game name and shows pending without application access', async () => {
+  const state = new BehaviorSubject<AuthState>({ status: 'signedOut', uid: null, profile: null, message: '' });
+  let googleCalls = 0; const names: string[] = [];
+  await TestBed.configureTestingModule({ imports: [LoginPageComponent], providers: [provideZonelessChangeDetection(), provideRouter([]),
+    { provide: ActivatedRoute, useValue: { snapshot: { routeConfig: { path: 'auth/login' }, queryParamMap: new Map() } } },
+    { provide: AuthService, useValue: { state$: state, loginGoogle: async () => { googleCalls++; },
+      registerGoogle: async (name: string) => { names.push(name); state.next({ status: 'accessDenied', uid: 'new', profile: null,
+        message: 'ส่งคำขอแล้ว กำลังรอแอดมินอนุมัติ', registration: { uid: 'new', gameName: name, email: 'new@example.test', status: 'PENDING' } }); } } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(LoginPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  root.querySelector<HTMLButtonElement>('.google-signin button')!.click(); await fixture.whenStable(); assert.equal(googleCalls, 1);
+  state.next({ status: 'accessDenied', uid: 'new', profile: null, message: '',
+    registration: { uid: 'new', gameName: '', email: 'new@example.test', status: 'NEW' } }); await fixture.whenStable();
+  input(root, '#register-game', 'New Player'); await fixture.whenStable();
+  root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await fixture.whenStable();
+  assert.deepEqual(names, ['New Player']); assert.equal(root.querySelector('#register-game'), null);
+  assert.match(root.textContent!, /รอแอดมินอนุมัติ/); assert.equal(root.querySelector('a.btn.primary'), null);
+});
+
+test('Registration admin DOM renders asynchronous requests, approves selected mapping and cancels on logout', async () => {
+  const session = auth(); const list = new Subject<import('../../src/app/core/auth/auth.models').Registration[]>();
+  const approved = new Subject<unknown>(); const writes: string[][] = [];
+  await TestBed.configureTestingModule({ imports: [RegistrationsComponent], providers: [provideZonelessChangeDetection(),
+    { provide: AuthService, useValue: session },
+    { provide: AdminApiService, useValue: { registrations: () => list, approveRegistration: (...args: string[]) => { writes.push(args); return approved; } } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(RegistrationsComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  await later(() => { list.next([{ uid: 'new', gameName: 'New Player', email: 'new@example.test', status: 'PENDING' }]); list.complete(); });
+  await fixture.whenStable(); assert.match(root.textContent!, /New Player/);
+  input(root, '#reg-name-new', 'newmember'); input(root, '#reg-member-new', 'm2'); await fixture.whenStable();
+  root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await fixture.whenStable();
+  assert.deepEqual(writes, [['new', 'newmember', 'm2']]);
+  assert.equal(root.querySelector<HTMLFieldSetElement>('form fieldset')!.disabled, true);
+  session.state$.next({ status: 'signedOut', uid: null, profile: null, message: '' }); await fixture.whenStable();
+  approved.next({}); approved.complete(); await fixture.whenStable();
+  assert.equal(root.querySelector('form'), null); assert.doesNotMatch(root.textContent!, /อนุมัติแล้ว/);
 });
 
 test('Access-denied page tells a signed-in user why they landed there, the login page does not', async () => {
@@ -419,7 +460,7 @@ test('Admin DOM preserves non-secret draft and locks form throughout profile out
   await TestBed.configureTestingModule({ imports: [AdminPageComponent], providers: [
     provideZonelessChangeDetection(), { provide: AuthService, useValue: session },
     { provide: MemberApiService, useValue: { list: () => of([member]) } },
-    { provide: AdminApiService, useValue: { createMember: () => { writes++; return of(member); } } }
+    { provide: AdminApiService, useValue: { registrations: () => of([]), createMember: () => { writes++; return of(member); } } }
   ] }).compileComponents();
   const fixture = TestBed.createComponent(AdminPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement; const verified = session.state$.value;

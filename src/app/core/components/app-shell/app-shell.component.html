@@ -48,6 +48,11 @@
         </div>
       </header>
       <p *ngIf="logoutError" class="error shell-error" role="alert">{{ logoutError }}</p>
+      <div *ngIf="state.status === 'authenticated' && !(auth.googleLinked$ | async)" class="notice shell-error google-link">
+        <span>เข้าสู่ระบบครั้งต่อไปได้สะดวกด้วย Google</span>
+        <button type="button" [disabled]="googleBusy" (click)="linkGoogle()">{{ googleBusy ? 'กำลังผูก…' : 'ผูก Google กับบัญชีนี้' }}</button>
+      </div>
+      <p *ngIf="googleMessage" class="notice shell-error" role="status">{{ googleMessage }}</p>
 
       <main class="content" id="main" tabindex="-1" #main>
         <p *ngIf="state.status === 'loadingProfile' && !shownProfile(state) && !router.url.startsWith('/auth/')" class="connecting" role="status" aria-live="polite">

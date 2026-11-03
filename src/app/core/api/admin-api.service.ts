@@ -1,12 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClient } from './api-client.service';
 import { apiSegment } from './api-config';
+import type { Registration } from '../auth/auth.models';
 import type { AccountSummary, CreateAccountRequest, CreateMemberRequest, MemberSummary,
   PatchAccountRequest, PatchMemberRequest, ResetPasswordRequest } from './api.models';
 
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
   private readonly api = inject(ApiClient);
+  registrations() { return this.api.get<Registration[]>('/admin/registrations'); }
+  approveRegistration(uid: string, username: string, memberId: string) {
+    return this.api.post<AccountSummary>(`/admin/registrations/${apiSegment(uid)}/approve`, { username, memberId });
+  }
+  rejectRegistration(uid: string) { return this.api.post<void>(`/admin/registrations/${apiSegment(uid)}/reject`, {}); }
   /** สร้างบัญชีผู้ใช้ใหม่ (ADMIN เท่านั้น) เซิร์ฟเวอร์ตรวจสิทธิ์ซ้ำทุกครั้ง */
   createAccount(request: CreateAccountRequest) { return this.api.post<AccountSummary>('/admin/accounts', request); }
   /** แก้ไขบัญชี (role, memberId, active) ตาม uid ผ่าน apiSegment เพื่อกัน path แปลก ๆ */

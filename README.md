@@ -121,3 +121,6 @@ After the initial read-only inspection, the owner explicitly approved a separate
 - Seeds page: a read-only strip for the selected member (latest recorded round, pass/fail against the threshold, six newest rounds, every round on demand, latest cumulative donation with dated history). It loads separately, so its failure never blocks seeds.
 - Overview page: a "ดอกไม้ | สมาชิก" switch. The members view lists active members only, with search, filters, sorting, all rounds on demand and a detail panel (bottom sheet below 1100 px). ADMIN tools: create rounds, record scores, update cumulative donations, change the pass threshold.
 - No new navigation item and no new dependency. API contract and import: see the API repo `docs/performance.md`.
+# Google sign-in
+
+Google sign-in, existing-account linking, and registration pending ADMIN approval are described in [docs/google-sign-in.md](docs/google-sign-in.md). Provider enablement and production deployment remain separate steps.

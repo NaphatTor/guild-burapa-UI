@@ -27,6 +27,8 @@ export class LoginPageComponent {
   private returnAfterRetry = false;
   username = '';
   password = '';
+  gameName = '';
+  registrationBusy = false;
   showPassword = false;
   submitting = false;
   errorMessage = '';
@@ -125,6 +127,26 @@ export class LoginPageComponent {
     }
     // The fields were disabled while submitting, so focus fell to <body>; return it to the field to retype.
     if (failed) this.focusField(this.usernameError ? 'username' : 'password');
+  }
+
+  async loginGoogle(): Promise<void> {
+    if (this.submitting) return;
+    this.submitting = true; this.errorMessage = ''; this.password = ''; this.returnAfterRetry = true;
+    try { await this.auth.loginGoogle(); }
+    catch (error) { this.returnAfterRetry = false; this.errorMessage = authErrorMessage(error); }
+    finally { this.submitting = false; this.cdr.markForCheck(); }
+  }
+
+  async register(): Promise<void> {
+    if (this.registrationBusy) return;
+    this.errorMessage = '';
+    if (!this.gameName.trim() || this.gameName.trim().length > 100) {
+      this.errorMessage = 'กรุณากรอกชื่อในเกม 1–100 ตัวอักษร'; return;
+    }
+    this.registrationBusy = true;
+    try { await this.auth.registerGoogle(this.gameName); }
+    catch { this.errorMessage = 'ส่งคำขอไม่สำเร็จ กดตรวจสอบสิทธิ์อีกครั้งเพื่อตรวจสถานะก่อนลองใหม่'; }
+    finally { this.registrationBusy = false; this.cdr.markForCheck(); }
   }
 
   /** ย้าย focus ไปช่องที่ระบุหลังหน้าจออัปเดต ถ้าช่องยังถูกปิดอยู่ (กำลังเปิดกลับหลังส่งฟอร์ม) จะลองอีกครั้งในรอบถัดไป */

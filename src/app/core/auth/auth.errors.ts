@@ -20,7 +20,15 @@ export function authErrorMessage(error: unknown): string {
     case 'auth/too-many-requests': return 'ลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่';
     case 'auth/network-request-failed':
     case 'auth/timeout': return 'เชื่อมต่อระบบเข้าสู่ระบบไม่ได้ กรุณาตรวจสอบเครือข่ายแล้วลองใหม่';
-    case 'auth/operation-not-allowed': return 'ยังไม่ได้เปิดใช้งานการเข้าสู่ระบบด้วยรหัสผ่าน';
+    case 'auth/operation-not-allowed': return 'ยังไม่ได้เปิดใช้งานวิธีเข้าสู่ระบบนี้ กรุณาติดต่อผู้ดูแล';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request': return 'ยกเลิกการเข้าสู่ระบบด้วย Google แล้ว';
+    case 'auth/popup-blocked': return 'เบราว์เซอร์ปิดกั้นหน้าต่าง Google กรุณาอนุญาตป๊อปอัปแล้วลองใหม่';
+    case 'auth/unauthorized-domain': return 'ยังไม่ได้อนุญาตโดเมนนี้ให้เข้าสู่ระบบ กรุณาติดต่อผู้ดูแล';
+    case 'auth/credential-already-in-use': return 'Google นี้ผูกกับบัญชีอื่นแล้ว กรุณาติดต่อผู้ดูแล';
+    case 'auth/provider-already-linked': return 'บัญชีนี้ผูก Google ไว้แล้ว';
+    case 'auth/account-exists-with-different-credential': return 'อีเมลนี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบด้วยวิธีเดิมแล้วผูก Google';
+    case 'auth/requires-recent-login': return 'กรุณาออกจากระบบและเข้าสู่ระบบใหม่ก่อนผูก Google';
     // Wrong Firebase web config (API key or project): say so instead of the generic failure.
     case 'auth/invalid-api-key':
     case 'auth/api-key-not-valid.-please-pass-a-valid-api-key.':

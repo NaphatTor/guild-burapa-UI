@@ -18,6 +18,8 @@ label { margin: 13px 0 6px; }
 .reveal { position: absolute; right: 2px; top: 0; bottom: 0; min-width: var(--tap); min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); }
 .reveal:hover:not(:disabled) { background: none; transform: none; color: var(--text); }
 .wide { width: 100%; margin-top: 25px; }
+.google-signin { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.google-signin > .wide, .google-signin > .hint { margin: 0; }
 form.shake { animation: shake 480ms var(--ease); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 

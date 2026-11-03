@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { Observable, Subscription } from 'rxjs';
 import { SharedModule } from '../../shared/shared.module';
+import { RegistrationsComponent } from './registrations.component';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import { MemberApiService } from '../../core/api/member-api.service';
 import { ApiError, toApiError } from '../../core/api/api-error';
@@ -38,7 +39,7 @@ const notFound = (failure: ApiError) => failure.status === 404 || failure.code =
 @Component({
   standalone: true,
   selector: 'app-admin-page',
-  imports: [SharedModule],
+  imports: [SharedModule, RegistrationsComponent],
   templateUrl: './admin-page.component.html',
   styleUrls: ['./admin-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,

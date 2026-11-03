@@ -4,7 +4,7 @@ import { User } from 'firebase/auth';
 import { BehaviorSubject, Observable, Subject, catchError, defer, filter, firstValueFrom, map, of, startWith, switchMap, take, throttleTime, timeout, TimeoutError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { FirebaseAuthClient } from './firebase-auth.client';
-import { AuthState, readAuthProfile } from './auth.models';
+import { AuthState, Registration, readAuthProfile } from './auth.models';
 import { ApiError } from '../api/api-error';
 import { apiBaseUrl } from '../api/api-config';
 import { ApiUnauthorizedEvents } from '../api/api-unauthorized-events';
@@ -19,6 +19,22 @@ export class AuthService {
   private readonly stateSubject = new BehaviorSubject<AuthState>(initialState);
   private readonly refreshSubject = new Subject<void>();
   readonly state$ = this.stateSubject.asObservable();
+  readonly googleLinked$ = this.client.googleLinked$;
+
+  loginGoogle(): Promise<void> { return this.client.signInGoogle(); }
+
+  async linkGoogle(): Promise<void> {
+    if (this.stateSubject.value.status !== 'authenticated') throw new Error('AUTHENTICATION_REQUIRED');
+    await this.client.linkGoogle();
+    this.retryProfile();
+  }
+
+  async registerGoogle(gameName: string): Promise<void> {
+    const state = this.stateSubject.value;
+    if (state.status !== 'accessDenied' || state.registration?.status !== 'NEW') throw new Error('REGISTRATION_UNAVAILABLE');
+    await firstValueFrom(this.http.post<Registration>(`${environment.apiBaseUrl}/auth/registration`, { gameName: gameName.trim() }));
+    this.retryProfile();
+  }
   /**
    * true while the shell runs an explicit logout (navigate first, sign out after): the unsaved-changes guards ask
    * for this navigation, and the login page does not send the still-authenticated user back.
@@ -119,6 +135,21 @@ export class AuthService {
       catchError((error: unknown) => {
         const denied = (error instanceof HttpErrorResponse || error instanceof ApiError) && (error.status === 401 || error.status === 403);
         const forbidden = (error instanceof HttpErrorResponse || error instanceof ApiError) && error.status === 403;
+        if (forbidden && user.providerData?.some(provider => provider.providerId === 'google.com')) {
+          return this.http.get<Registration>(`${environment.apiBaseUrl}/auth/registration`).pipe(
+            map((registration): AuthState => {
+              if (registration.uid !== user.uid || !['NEW', 'PENDING', 'APPROVED', 'REJECTED', 'BLOCKED'].includes(registration.status))
+                throw new Error('Invalid registration');
+              return { status: 'accessDenied', uid: user.uid, profile: null, registration,
+                message: registration.status === 'NEW' ? 'กรอกชื่อในเกมเพื่อส่งคำขอสมัครสมาชิก'
+                  : registration.status === 'PENDING' ? 'ส่งคำขอแล้ว กำลังรอแอดมินอนุมัติ'
+                  : registration.status === 'REJECTED' ? 'คำขอสมัครไม่ได้รับอนุมัติ กรุณาติดต่อผู้ดูแล'
+                  : 'บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแล' };
+            }),
+            catchError(() => of<AuthState>({ status: 'error', uid: user.uid, profile: null,
+              message: 'ตรวจสอบคำขอสมัครไม่ได้ กรุณาลองเชื่อมต่อใหม่' }))
+          );
+        }
         const firebaseCode = error && typeof error === 'object' && 'code' in error ? error.code : null;
         const notConfigured = error instanceof ApiError && error.code === 'BACKEND_NOT_CONFIGURED';
         // A 5xx answer or a malformed /auth/me body is a server fault, not a verdict on the account,

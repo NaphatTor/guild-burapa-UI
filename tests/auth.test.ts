@@ -22,15 +22,22 @@ function setup() {
   const users = new BehaviorSubject<User | null>(null);
   const requests: { url: string; options: { headers: { Authorization: string } }; response: Subject<unknown> }[] = [];
   const signIns: string[][] = [];
+  const posts: { url: string; body: unknown; response: Subject<unknown> }[] = [];
+  const social = { signIns: 0, links: 0 };
   const injector = createEnvironmentInjector([
     AuthService, ApiUnauthorizedEvents,
     { provide: NgZone, useValue: { run: (fn: () => unknown) => fn() } },
     { provide: FirebaseAuthClient, useValue: {
       user$: users.asObservable(),
+      googleLinked$: new BehaviorSubject(false),
+      signInGoogle: async () => { social.signIns++; },
+      linkGoogle: async () => { social.links++; },
       signIn: async (email: string, password: string) => { signIns.push([email, password]); },
       signOut: async () => { users.next(null); }
     } },
-    { provide: HttpClient, useValue: { get: (url: string, options: { headers: { Authorization: string } }) => {
+    { provide: HttpClient, useValue: { post: (url: string, body: unknown) => {
+      const response = new Subject<unknown>(); posts.push({ url, body, response }); return response.asObservable();
+    }, get: (url: string, options: { headers: { Authorization: string } }) => {
       const response = new Subject<unknown>();
       requests.push({ url, options, response });
       return response.asObservable();
@@ -47,8 +54,57 @@ function setup() {
     requests[index].response.next(body);
     requests[index].response.complete();
   };
-  return { users, auth, requests, signIns, guard, respond, get state() { return state; }, close() { sub.unsubscribe(); injector.destroy(); } };
+  return { users, auth, requests, posts, social, signIns, guard, respond, get state() { return state; }, close() { sub.unsubscribe(); injector.destroy(); } };
 }
+
+const googleUser = (uid: string) => ({ ...user(uid), providerData: [{ providerId: 'google.com' }] }) as User;
+
+test('Google sign-in delegates to Firebase and linking requires an active application account', async () => {
+  const t = setup();
+  try {
+    await t.auth.loginGoogle(); assert.equal(t.social.signIns, 1);
+    await assert.rejects(t.auth.linkGoogle()); assert.equal(t.social.links, 0);
+    t.users.next(user('u1')); await tick(); t.respond(profile('u1'));
+    await t.auth.linkGoogle(); assert.equal(t.social.links, 1);
+  } finally { t.close(); }
+});
+
+test('Google registration stays denied while pending and submits only the game name', async () => {
+  const t = setup();
+  try {
+    t.users.next(googleUser('new')); await tick();
+    t.requests[0].response.error(new HttpErrorResponse({ status: 403 }));
+    assert.match(t.requests[1].url, /\/auth\/registration$/);
+    t.respond({ uid: 'new', gameName: '', email: 'new@example.test', status: 'NEW' });
+    assert.equal(t.state.status, 'accessDenied');
+    const pending = t.auth.registerGoogle(' Player ');
+    assert.deepEqual(t.posts[0].body, { gameName: 'Player' });
+    t.posts[0].response.next({}); t.posts[0].response.complete(); await pending; await tick();
+    t.requests.at(-1)!.response.error(new HttpErrorResponse({ status: 403 }));
+    t.respond({ uid: 'new', gameName: 'Player', email: 'new@example.test', status: 'PENDING' });
+    assert.equal(t.state.status, 'accessDenied'); assert.equal(t.state.registration?.status, 'PENDING');
+    assert.deepEqual((await t.guard() as { commands: string[] }).commands, ['/auth/access-denied']);
+    await assert.rejects(t.auth.registerGoogle('Player'));
+    t.auth.retryProfile(); await tick(); t.respond(profile('new'));
+    assert.equal(t.state.status, 'authenticated'); assert.equal(await t.guard(), true);
+  } finally { t.close(); }
+});
+
+test('registration lookup cannot outlive an account change or trust another UID', async () => {
+  const t = setup();
+  try {
+    t.users.next(googleUser('first')); await tick();
+    t.requests[0].response.error(new HttpErrorResponse({ status: 403 }));
+    t.respond({ uid: 'other', status: 'NEW' }); assert.equal(t.state.status, 'error');
+    t.auth.retryProfile(); await tick();
+    t.requests.at(-1)!.response.error(new HttpErrorResponse({ status: 403 }));
+    const old = t.requests.at(-1)!;
+    t.users.next(user('second')); await tick();
+    old.response.next({ uid: 'first', status: 'NEW' }); old.response.complete();
+    t.respond(profile('second'));
+    assert.equal(t.state.uid, 'second'); assert.equal(t.state.registration, undefined);
+  } finally { t.close(); }
+});
 
 test('username login uses Firebase only and rejects invalid input without a request', async () => {
   const t = setup();

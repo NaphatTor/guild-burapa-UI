@@ -45,7 +45,21 @@
       </button>
     </form>
 
-    <p *ngIf="state.message" class="error" role="alert">{{ state.message }}</p>
+    <div *ngIf="!state.uid && state.status !== 'initializing'" class="google-signin">
+      <p class="hint">หรือใช้บัญชี Google</p>
+      <button type="button" class="secondary wide" [disabled]="submitting" (click)="loginGoogle()">เข้าสู่ระบบ / สมัครด้วย Google</button>
+      <p class="hint">มีบัญชีสมาชิกแล้ว? เข้าสู่ระบบด้วยชื่อผู้ใช้เดิม แล้วกด “ผูก Google” ในเมนูบัญชีก่อนใช้งานครั้งแรก</p>
+    </div>
+
+    <form *ngIf="state.registration?.status === 'NEW'" (ngSubmit)="register()">
+      <p class="hint">สมาชิกเดิมให้กลับไปเข้าสู่ระบบด้วยชื่อผู้ใช้เดิมแล้วผูก Google เพื่อใช้ข้อมูลเดิม</p>
+      <label for="register-game">ชื่อในเกม</label>
+      <input id="register-game" name="gameName" [(ngModel)]="gameName" maxlength="100" required [disabled]="registrationBusy">
+      <button type="submit" class="primary wide" [disabled]="registrationBusy">{{ registrationBusy ? 'กำลังส่งคำขอ…' : 'ส่งคำขอสมัครสมาชิก' }}</button>
+      <p class="hint">แอดมินจะตรวจสอบและอนุมัติก่อนเริ่มใช้งาน</p>
+    </form>
+
+    <p *ngIf="state.message" [class.notice]="!!state.registration" [class.error]="!state.registration" [attr.role]="state.registration ? 'status' : 'alert'">{{ state.message }}</p>
     <p *ngIf="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
     <!-- Shown during a slow profile check too, so the user can always sign out instead of waiting. -->
     <div *ngIf="state.uid" class="actions">

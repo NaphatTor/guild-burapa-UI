@@ -24,6 +24,16 @@ export class AppShellComponent {
   private readonly cdr = inject(ChangeDetectorRef);
   private navigations = 0;
   logoutError = '';
+  googleMessage = '';
+  googleBusy = false;
+
+  async linkGoogle(): Promise<void> {
+    if (this.googleBusy) return;
+    this.googleBusy = true; this.googleMessage = '';
+    try { await this.auth.linkGoogle(); this.googleMessage = 'ผูก Google สำเร็จ ครั้งต่อไปเข้าสู่ระบบด้วย Google นี้ได้เลย'; }
+    catch (error) { this.googleMessage = authErrorMessage(error); }
+    finally { this.googleBusy = false; this.cdr.markForCheck(); }
+  }
   menuOpen = false;
   // UID whose profile was last verified as active. Only that account may stay on a page during an outage.
   private verifiedUid: string | null = null;
@@ -43,6 +53,7 @@ export class AppShellComponent {
         if (++this.navigations > 1 && !this.router.url.startsWith('/auth/')) setTimeout(() => document.getElementById('main')?.focus({ preventScroll: true }));
       });
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
+      if (state.uid !== this.authState?.uid) this.googleMessage = '';
       this.authState = state;
       // The URL can stay the same while the state changes (outage, retry, sign-out), so refresh the title here too.
       if (this.navigations > 0) this.updateTitle();

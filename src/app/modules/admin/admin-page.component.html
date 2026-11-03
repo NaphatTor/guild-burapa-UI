@@ -5,6 +5,7 @@
 </section>
 <div class="error" role="alert" *ngIf="denied || !authorized">{{ lockMessage }} <button class="outline" type="button" *ngIf="canRecheck" (click)="retryAuthorization()">ตรวจสิทธิ์อีกครั้ง</button></div>
 <ng-container *ngIf="authorized">
+  <app-registrations></app-registrations>
   <div class="notice">รายการบัญชีด้านล่างแสดงเฉพาะผลการทำรายการในหน้านี้ หากต้องการแก้บัญชีอื่น ให้กรอก UID ที่ตรวจสอบแล้ว ไม่มีการเปลี่ยน username</div>
   <div class="message loading-line" role="status" *ngIf="membersLoading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดรายชื่อสมาชิก…</div>
   <div class="error" role="alert" *ngIf="membersError">{{ membersError }} <button class="outline" type="button" [disabled]="!canManage || busy" (click)="loadMembers(true)">ลองโหลดใหม่</button></div>

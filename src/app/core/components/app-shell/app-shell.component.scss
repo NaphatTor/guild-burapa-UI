@@ -48,6 +48,7 @@
 .user { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--text); }
 .account button { min-height: 40px; padding: 6px 14px; font-size: 14px; white-space: nowrap; }
 .shell-error { margin: 12px 36px 0; }
+.google-link { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
 .content { padding: 32px 36px 50px; min-width: 0; width: 100%; max-width: 1180px; margin: 0 auto; flex: 1; outline: none; animation: rise var(--t-enter) var(--ease) backwards; }
 .connecting {
