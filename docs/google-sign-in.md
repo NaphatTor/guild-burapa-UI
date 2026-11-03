@@ -46,3 +46,9 @@ References: [Google provider](https://firebase.google.com/docs/auth/web/google-s
 - Real Google OAuth popup, production provider settings, mobile browser behavior and production deployment have not been exercised.
 
 Pre-deploy follow-up: full API `verify` passed (196 run, 179 passed, 17 opt-in skipped) with Java's temporary directory set to `C:/Users/Public/Documents/burapa-tests`, outside the unrelated Git checkout at the Windows user-profile root. No test or migration guard was bypassed. The final UI suites passed 124/124 and the production build passed, including the uniform 16px Google sign-in spacing.
+
+## Release progress — 2026-11-03 (+07)
+
+UI source `004e1f687f6cac0e054e0fa85bacf7b9e57b67fd` and API source `a52676e370a293a41301ee87432f5903ed4ebf89` were committed and pushed under the owner's deployment authorization. The API is Live on Render deployment `dep-dbkvc2d9fdbs73cetc4g`; readiness 200 UP and missing-token profile/registration 401 were checked. Hosting publication remains pending: this machine's Firebase CLI still reports no authorized accounts, independently of the signed-in Firebase Console browser session. Console inspection showed only Email/Password enabled; Google still needs enabling before real Google sign-in can work.
+
+The prepared production build has `main-EPLDZU2X.js`, contains no 127.0.0.1 / :8082 / :9098 matches, and passed all 124 UI checks. At inspection, Hosting still served the previous `main-T44XS7ZH.js`; no Hosting deployment success is claimed.
