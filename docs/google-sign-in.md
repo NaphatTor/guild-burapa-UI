@@ -52,3 +52,9 @@ Pre-deploy follow-up: full API `verify` passed (196 run, 179 passed, 17 opt-in s
 UI source `004e1f687f6cac0e054e0fa85bacf7b9e57b67fd` and API source `a52676e370a293a41301ee87432f5903ed4ebf89` were committed and pushed under the owner's deployment authorization. The API is Live on Render deployment `dep-dbkvc2d9fdbs73cetc4g`; readiness 200 UP and missing-token profile/registration 401 were checked. Hosting publication remains pending: this machine's Firebase CLI still reports no authorized accounts, independently of the signed-in Firebase Console browser session. Console inspection showed only Email/Password enabled; Google still needs enabling before real Google sign-in can work.
 
 The prepared production build has `main-EPLDZU2X.js`, contains no 127.0.0.1 / :8082 / :9098 matches, and passed all 124 UI checks. At inspection, Hosting still served the previous `main-T44XS7ZH.js`; no Hosting deployment success is claimed.
+
+### Hosting published after CLI login
+
+The owner completed Firebase CLI login and Hosting-only deployment of UI `00608ffa9e6a0498c7cd918d74409c03866f5b56` (runtime `004e1f6`) succeeded on 2026-11-03 (+07). Firebase reported version finalized / release complete for `burapa-ed6dd`, publishing 41 build files to https://burapa-ed6dd.web.app. Live HTML now references `main-EPLDZU2X.js`; its downloaded SHA-256 exactly matches the prepared local production build. API readiness returned 200 UP and registration without a token returned 401 after publication. Previous Hosting bundle for identifying the rollback release: `main-T44XS7ZH.js`.
+
+This supersedes the earlier Hosting-authentication blocker. Google provider enablement remains pending from the last Console inspection; deployment alone does not enable it or prove real Google OAuth acceptance. No production account was created/linked and no member data was changed during deployment.
