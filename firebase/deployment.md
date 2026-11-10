@@ -106,3 +106,9 @@ Hosting-only deploy of source commit `d737f3a` (branch `feat/night-garden-ui`, n
 - Previous Hosting release `1794286424588000` (version `4c3a6c1db1a0ffe6`). Main bundle changed from `main-YGICR4GN.js` to `main-DAA6YGCI.js`.
 - All 114 tests passed before release. Eight live JavaScript files matched the build checksums. Chrome with mocked auth and API data verified sidebar navigation, focus, and the prompt for unsaved changes.
 - Before release, the API readiness endpoint returned 200 and the unauthenticated profile endpoint returned 401.
+
+## Inventory sidebar return release (2026-11-10)
+
+- Firebase Hosting release `1794292107355000` (version `7860e88e3c0f6f0e`) built from UI commit `afb37f2`. Previous release `1794291447398000` (version `0da68415035fd1bd`).
+- Main bundle changed from `main-DAA6YGCI.js` to `main-A7GO54JJ.js`. The live main bundle matched the build. The 114 project tests and Chrome navigation checks with mocked auth and API passed, including unsaved draft protection.
+- API readiness returned 200 and unauthenticated profile returned 401 before release.
