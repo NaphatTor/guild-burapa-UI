@@ -2,8 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { ApiClient } from './api-client.service';
 import { apiSegment } from './api-config';
 import type { Registration } from '../auth/auth.models';
-import type { AccountSummary, CreateAccountRequest, CreateMemberRequest, MemberSummary,
-  PatchAccountRequest, PatchMemberRequest, ResetPasswordRequest } from './api.models';
+import type {
+  AccountSummary, CreateAccountRequest, CreateMemberRequest, MemberSummary,
+  PatchAccountRequest, PatchMemberRequest, ResetPasswordRequest
+} from './api.models';
 
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {

@@ -16,6 +16,29 @@ import { SeedSaveAttempt, SaveOutcome, compareSeedReadback, saveOutcomeMessages,
   styleUrls: ['./member-seeds-page.component.scss'],
 })
 export class MemberSeedsPageComponent implements OnInit, OnDestroy {
+
+  get emptyFlowersMessage(): string {
+    if (this.hiddenByFilter) return 'ดอกไม้ชื่อนี้ยังไม่ได้เลือก กดปุ่ม ทั้งหมด เพื่อดูและเลือก';
+    if (this.filter === 'selected' && !this.searchTerm.trim()) {
+      return this.selectedSeeds.length
+        ? 'ไม่มีการ์ดให้แสดง ดอกไม้ที่เลือกไว้ถูกปิดใช้งานทั้งหมด'
+        : 'ยังไม่มีดอกไม้ที่เลือก';
+    }
+    return 'ไม่พบดอกไม้ที่ตรงกัน ดูปุ่มเพิ่มดอกไม้ใหม่ด้านบน';
+  }
+
+  get saveStatusMessage(): string {
+    if (this.saving) return 'กำลังบันทึก…';
+    if (this.saveVerificationPending) return '● ยังไม่ยืนยันผลการบันทึก';
+    if (this.dirty) return '● มีรายการที่ยังไม่ได้บันทึก';
+    return this.justSaved ? this.savedMessage : '✓ ไม่มีรายการค้างบันทึก';
+  }
+
+  get saveButtonLabel(): string {
+    if (this.saving) return 'กำลังบันทึก…';
+    return this.justSaved ? 'บันทึกแล้ว' : 'บันทึกคลังดอกไม้';
+  }
+
   members: MemberSummary[] = [];
   flowers: FlowerSummary[] = [];
   currentMemberId = '';

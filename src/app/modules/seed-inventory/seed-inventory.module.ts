@@ -1,4 +1,6 @@
 import { NgModule } from '@angular/core';
+import { LotusIconComponent } from './components/lotus-icon.component';
+import { SearchIconComponent, SaveIconComponent, CheckIconComponent } from './components/member-seeds-icons.component';
 import { SharedModule } from '../../shared/shared.module';
 import { SeedInventoryRoutingModule } from './seed-inventory-routing.module';
 import { MemberSeedsPageComponent } from './pages/member-seeds/member-seeds-page.component';
@@ -11,6 +13,6 @@ import { PerformanceAdminComponent } from './components/performance-admin/perfor
 @NgModule({
   declarations: [MemberSeedsPageComponent, GuildOverviewPageComponent, GuildLeaguePageComponent, MemberPerformanceStripComponent,
     GuildRosterComponent, PerformanceAdminComponent],
-  imports: [SharedModule, SeedInventoryRoutingModule],
+  imports: [SharedModule, SeedInventoryRoutingModule, LotusIconComponent, SearchIconComponent, SaveIconComponent, CheckIconComponent],
 })
 export class SeedInventoryModule {}
