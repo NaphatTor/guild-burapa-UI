@@ -1,5 +1,5 @@
-<div class="notice" role="status" *ngIf="authorizationPending">ยังยืนยันสิทธิ์ไม่ได้ แบบร่างยังอยู่ แต่ยังบันทึกไม่ได้
-  <button class="outline" type="button" (click)="retryAuthorization()">ลองยืนยันสิทธิ์อีกครั้ง</button></div>
+<output class="notice" *ngIf="authorizationPending">ยังยืนยันสิทธิ์ไม่ได้ แบบร่างยังอยู่ แต่ยังบันทึกไม่ได้
+  <button class="outline" type="button" (click)="retryAuthorization()">ลองยืนยันสิทธิ์อีกครั้ง</button></output>
 <section class="page-head rise" style="--i: 0">
   <div class="eyebrow">ADMIN</div>
   <h1>จัดการบัญชีและสมาชิก</h1>
@@ -11,8 +11,8 @@
   <app-registrations></app-registrations>
   <div class="notice">รายการบัญชีด้านล่างแสดงเฉพาะผลการทำรายการในหน้านี้ หากต้องการแก้บัญชีอื่น ให้กรอก UID
     ที่ตรวจสอบแล้ว ไม่มีการเปลี่ยน username</div>
-  <div class="message loading-line" role="status" *ngIf="membersLoading"><span class="spinner"
-      aria-hidden="true"></span>กำลังโหลดรายชื่อสมาชิก…</div>
+  <output class="message loading-line" *ngIf="membersLoading"><span class="spinner"
+      aria-hidden="true"></span>กำลังโหลดรายชื่อสมาชิก…</output>
   <div class="error" role="alert" *ngIf="membersError">{{ membersError }} <button class="outline" type="button"
       [disabled]="!canManage || busy" (click)="loadMembers(true)">ลองโหลดใหม่</button></div>
   <section class="card">
@@ -167,7 +167,7 @@
   </datalist>
 </ng-container>
 <ng-template #feedback let-state>
-  <div class="message" role="status" *ngIf="state.loading">กำลังส่งข้อมูล กรุณารอสักครู่…</div>
+  <output class="message" *ngIf="state.loading">กำลังส่งข้อมูล กรุณารอสักครู่…</output>
   <div class="error" role="alert" *ngIf="state.error">{{ state.error }}</div>
-  <div class="success" role="status" *ngIf="state.success">{{ state.success }}</div>
+  <output class="success" *ngIf="state.success">{{ state.success }}</output>
 </ng-template>

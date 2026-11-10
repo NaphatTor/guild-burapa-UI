@@ -11,6 +11,8 @@ import { FlowerApiService } from '../../src/app/core/api/flower-api.service';
 import { InventoryApiService } from '../../src/app/core/api/inventory-api.service';
 import { AdminApiService } from '../../src/app/core/api/admin-api.service';
 import { PerformanceApiService } from '../../src/app/core/api/performance-api.service';
+import { LotusIconComponent } from '../../src/app/modules/seed-inventory/components/lotus-icon.component';
+import { SearchIconComponent, SaveIconComponent, CheckIconComponent } from '../../src/app/modules/seed-inventory/components/member-seeds-icons.component';
 import { MemberPerformanceStripComponent } from '../../src/app/modules/seed-inventory/components/member-performance-strip/member-performance-strip.component';
 import { GuildRosterComponent } from '../../src/app/modules/seed-inventory/components/guild-roster/guild-roster.component';
 import { PerformanceAdminComponent } from '../../src/app/modules/seed-inventory/components/performance-admin/performance-admin.component';
@@ -42,7 +44,7 @@ const emptyPerformance = {
 @NgModule({
   declarations: [MemberSeedsPageComponent, GuildOverviewPageComponent, GuildLeaguePageComponent, MemberPerformanceStripComponent,
     GuildRosterComponent, PerformanceAdminComponent],
-  imports: [SharedModule],
+  imports: [SharedModule, LotusIconComponent, SearchIconComponent, SaveIconComponent, CheckIconComponent],
   exports: [MemberSeedsPageComponent, GuildOverviewPageComponent],
   providers: [{ provide: PerformanceApiService, useValue: emptyPerformance }]
 })

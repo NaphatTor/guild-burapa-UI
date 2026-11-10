@@ -1,9 +1,9 @@
-<div class="notice" role="status" *ngIf="authorizationPending">ยังยืนยันสิทธิ์ไม่ได้ รายการที่แก้ไว้ยังอยู่
+<output class="notice" *ngIf="authorizationPending">ยังยืนยันสิทธิ์ไม่ได้ รายการที่แก้ไว้ยังอยู่
   แต่ยังบันทึกไม่ได้ <button type="button" class="outline"
-    (click)="retryAuthorization()">ลองยืนยันสิทธิ์อีกครั้ง</button></div>
-<div class="notice" role="status" *ngIf="draftDiscarded">สิทธิ์ของบัญชีนี้เปลี่ยนไป
+    (click)="retryAuthorization()">ลองยืนยันสิทธิ์อีกครั้ง</button></output>
+<output class="notice" *ngIf="draftDiscarded">สิทธิ์ของบัญชีนี้เปลี่ยนไป
   จึงทิ้งรายการที่ยังไม่ได้บันทึกแล้วโหลดข้อมูลใหม่ <button type="button" class="outline"
-    (click)="draftDiscarded = false">รับทราบ</button></div>
+    (click)="draftDiscarded = false">รับทราบ</button></output>
 <section class="page-head rise" style="--i: 0">
   <div>
     <div class="eyebrow">A LITTLE COLLECTION</div>
@@ -13,8 +13,8 @@
 </section>
 <app-member-performance-strip *ngIf="loaded && currentMemberId" [memberId]="currentMemberId"
   [memberName]="currentMemberName" [startOpen]="!isAdmin"></app-member-performance-strip>
-<div class="message loading-line" role="status" *ngIf="loading"><span class="spinner"
-    aria-hidden="true"></span>กำลังโหลดข้อมูล…</div>
+<output class="message loading-line" *ngIf="loading"><span class="spinner"
+    aria-hidden="true"></span>กำลังโหลดข้อมูล…</output>
 <div class="skeletons" aria-hidden="true" *ngIf="loading && !loaded">
   <div class="skeleton"></div>
   <div class="skeleton"></div>
@@ -27,7 +27,7 @@
   <button class="outline" type="button" [disabled]="busy"
     (click)="loaded ? reloadMember() : loadPage()">โหลดข้อมูลล่าสุด</button>
 </div>
-<div class="notice save-verification" role="status" aria-live="polite" *ngIf="saveVerificationPending">
+<output class="notice save-verification" aria-live="polite" *ngIf="saveVerificationPending">
   {{ saveVerificationMessage }}
   <button class="outline check-save" type="button" [disabled]="!canCheckSave"
     (click)="checkSaveResult()">ตรวจผลอีกครั้ง</button>
@@ -40,7 +40,7 @@
   <button class="outline discard-save" type="button"
     *ngIf="saveOutcome === 'unconfirmed' || saveOutcome === 'notCommitted'" [disabled]="!canDiscardUnconfirmed"
     (click)="reloadMember()">ทิ้งรายการที่แก้และโหลดข้อมูลล่าสุด</button>
-</div>
+</output>
 <div class="empty" *ngIf="loaded && !loading && !members.length">ไม่พบสมาชิกที่เปิดใช้งานและผูกกับบัญชีนี้</div>
 <section class="card garden rise" style="--i: 1" *ngIf="loaded && members.length" [attr.aria-busy]="busy">
   <div class="garden-head">
@@ -65,12 +65,12 @@
   </div>
 
   <ng-container *ngIf="currentMemberId">
-    <div class="notice access-note" role="status" *ngIf="accessRejected && !authorizationPending">
+    <output class="notice access-note" *ngIf="accessRejected && !authorizationPending">
       ระบบปฏิเสธสิทธิ์ของคำขอล่าสุด จึงปิดการแก้ไขไว้ก่อน รายการที่แก้ไว้ยังอยู่
       <span class="access-actions"><button class="outline" type="button" [disabled]="busy"
           (click)="reloadMember()">โหลดข้อมูลล่าสุด</button>
         <button class="outline" type="button" (click)="retryAuthorization()">ลองยืนยันสิทธิ์อีกครั้ง</button></span>
-    </div>
+    </output>
     <section class="finder" [class.ready]="canCreateFlower && !nameMatchCount" aria-labelledby="finder-title">
       <span class="finder-leaf left" aria-hidden="true"></span><span class="finder-leaf right"
         aria-hidden="true"></span>
@@ -97,32 +97,32 @@
         </button>
       </div>
       <ng-container *ngIf="searchTerm.trim()">
-        <p class="finder-status ready" role="status" *ngIf="canCreateFlower && !nameMatchCount">ไม่พบ “{{
+        <output class="finder-status ready" *ngIf="canCreateFlower && !nameMatchCount">ไม่พบ “{{
           searchTerm.trim() }}” ในรายการ กด <strong>เพิ่มดอกไม้</strong> เพื่อเพิ่มชื่อใหม่
-          แล้วระบบจะเลือกให้สวนนี้ทันที</p>
-        <p class="finder-status" role="status" *ngIf="canCreateFlower && nameMatchCount && !hiddenByFilter">พบ {{
+          แล้วระบบจะเลือกให้สวนนี้ทันที</output>
+        <output class="finder-status" *ngIf="canCreateFlower && nameMatchCount && !hiddenByFilter">พบ {{
           nameMatchCount }} ชื่อที่มีคำว่า “{{ searchTerm.trim() }}” แตะการ์ดด้านล่างเพื่อเลือก
-          ถ้ายังไม่ใช่ดอกไม้ที่ต้องการ กด <strong>เพิ่มดอกไม้</strong> เพื่อเพิ่มเป็นชื่อใหม่</p>
-        <p class="finder-status" role="status" *ngIf="!canCreateFlower && !hiddenByFilter">มี “{{ searchTerm.trim() }}”
-          ในรายการแล้ว แตะการ์ดด้านล่างเพื่อเลือก</p>
-        <p class="finder-status" role="status" *ngIf="canCreateFlower && newNameLength > 100">ชื่อยาว {{ newNameLength
-          }} ตัวอักษร ชื่อดอกไม้ใหม่ยาวได้ไม่เกิน 100 ตัวอักษร</p>
-        <p class="finder-status" role="status" *ngIf="hiddenByFilter">มีชื่อที่ตรงกับ “{{ searchTerm.trim() }}” ในรายการ
-          แต่ยังไม่ได้เลือก กดปุ่ม <strong>ทั้งหมด</strong> เพื่อดูการ์ดแล้วเลือก</p>
+          ถ้ายังไม่ใช่ดอกไม้ที่ต้องการ กด <strong>เพิ่มดอกไม้</strong> เพื่อเพิ่มเป็นชื่อใหม่</output>
+        <output class="finder-status" *ngIf="!canCreateFlower && !hiddenByFilter">มี “{{ searchTerm.trim() }}”
+          ในรายการแล้ว แตะการ์ดด้านล่างเพื่อเลือก</output>
+        <output class="finder-status" *ngIf="canCreateFlower && newNameLength > 100">ชื่อยาว {{ newNameLength
+          }} ตัวอักษร ชื่อดอกไม้ใหม่ยาวได้ไม่เกิน 100 ตัวอักษร</output>
+        <output class="finder-status" *ngIf="hiddenByFilter">มีชื่อที่ตรงกับ “{{ searchTerm.trim() }}” ในรายการ
+          แต่ยังไม่ได้เลือก กดปุ่ม <strong>ทั้งหมด</strong> เพื่อดูการ์ดแล้วเลือก</output>
       </ng-container>
-      <div class="message" role="status" *ngIf="creatingFlower">กำลังปรับปรุงรายชื่อดอกไม้…</div>
-      <div class="success" role="status" *ngIf="flowerNotice">{{ flowerNotice }}</div>
+      <output class="message" *ngIf="creatingFlower">กำลังปรับปรุงรายชื่อดอกไม้…</output>
+      <output class="success" *ngIf="flowerNotice">{{ flowerNotice }}</output>
       <div class="error" role="alert" *ngIf="flowerMessage">{{ flowerMessage }}
         <button class="outline" type="button" *ngIf="flowerReloadOffered" [disabled]="!canEdit || busy"
           (click)="refreshFlowers()">โหลดรายชื่อดอกไม้ล่าสุด</button>
       </div>
     </section>
-    <div class="filters" role="group" aria-label="กรองรายการ">
+    <fieldset class="filters" aria-label="กรองรายการ">
       <button type="button" [class.active]="filter === 'all'" [attr.aria-pressed]="filter === 'all'"
         (click)="setFilter('all')">ทั้งหมด</button>
       <button type="button" [class.active]="filter === 'selected'" [attr.aria-pressed]="filter === 'selected'"
         (click)="setFilter('selected')">เลือกแล้ว</button>
-    </div>
+    </fieldset>
     <p class="hint" *ngIf="filter === 'selected' && inactiveSelectedCount">ดอกไม้ที่เลือกไว้ {{ inactiveSelectedCount }}
       ชนิดถูกปิดใช้งานแล้ว จึงไม่มีการ์ดให้แสดง ดูหรือเอาออกได้ในรายการดอกไม้ที่เลือกด้านล่าง</p>
 
@@ -143,15 +143,15 @@
     <div class="empty" *ngIf="!visibleFlowers.length && !loading && seedVersion !== null">
       {{ emptyFlowersMessage }}
     </div>
-    <p class="finder-status" role="status" *ngIf="selectedSeeds.length >= 400">เลือกครบ 400 ชนิดแล้ว
-      เอาดอกไม้ออกก่อนจึงจะเลือกเพิ่มได้</p>
+    <output class="finder-status" *ngIf="selectedSeeds.length >= 400">เลือกครบ 400 ชนิดแล้ว
+      เอาดอกไม้ออกก่อนจึงจะเลือกเพิ่มได้</output>
 
     <div class="section-bar chosen-bar">
       <h3>ดอกไม้ที่เลือก <span>({{ selectedSeeds.length }}/400 ชนิด)</span></h3><button class="outline" type="button"
         id="clear-seeds" [disabled]="!canEdit || busy" (click)="clearSeeds()">ล้างรายการ</button>
     </div>
-    <div class="notice undo" role="status" *ngIf="clearedSeeds">ล้างรายการแล้ว ยังไม่ได้บันทึก <button class="outline"
-        type="button" [disabled]="!canEdit || busy" (click)="undoClear()">เลิกทำ</button></div>
+    <output class="notice undo" *ngIf="clearedSeeds">ล้างรายการแล้ว ยังไม่ได้บันทึก <button class="outline"
+        type="button" [disabled]="!canEdit || busy" (click)="undoClear()">เลิกทำ</button></output>
     <div class="chips" id="selected-chips" *ngIf="selectedSeeds.length; else emptySeeds">
       <span class="chip" *ngFor="let seed of selectedSeeds; let i = index">{{ flowerName(seed) }} <button type="button"
           [disabled]="!canEdit || busy" (click)="removeSeed(i)" [attr.aria-label]="'ลบ ' + flowerName(seed)"><span
@@ -178,6 +178,6 @@
           [attr.aria-label]="pendingCount + ' รายการรอบันทึก'">{{ pendingCount }}</span>
       </button>
     </div>
-    <div class="sr-only" role="status" *ngIf="savedMessage">{{ savedMessage }}</div>
+    <output class="sr-only" *ngIf="savedMessage">{{ savedMessage }}</output>
   </ng-container>
 </section>
