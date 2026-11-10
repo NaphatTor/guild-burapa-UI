@@ -49,8 +49,8 @@ export class AppShellComponent {
       .subscribe(() => {
         this.menuOpen = false;
         this.updateTitle();
-        // Move focus to <main> after the first in-app navigation so keyboard and screen reader users land on the new page.
-        if (++this.navigations > 1 && !this.router.url.startsWith('/auth/')) setTimeout(() => document.getElementById('main')?.focus({ preventScroll: true }));
+        // Move focus to <main> after navigation, including the direct admin entry so keyboard and screen reader users land on the new page.
+        if ((++this.navigations > 1 || this.isAdminPage) && !this.router.url.startsWith('/auth/')) setTimeout(() => document.getElementById('main')?.focus({ preventScroll: true }));
       });
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
       if (state.uid !== this.authState?.uid) this.googleMessage = '';
@@ -139,6 +139,18 @@ export class AppShellComponent {
   }
   /** ปิดเมนูข้างบนมือถือ */
   closeMenu(): void { this.menuOpen = false; }
+
+  get isAdminPage(): boolean {
+    return this.router.url.split(/[?#]/u)[0] === '/admin';
+  }
+
+  /** Open /admin as a document from the sidebar. Keep drafts when the user clicks the current page. */
+  onAdminSidebarClick(event: MouseEvent): void {
+    if (this.isAdminPage && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+    }
+    this.closeMenu();
+  }
 
   /** กด Esc แล้วปิดเมนู */
   @HostListener('document:keydown.escape')
