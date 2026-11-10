@@ -9,7 +9,7 @@
       </a>
       <nav aria-label="เมนูหลัก">
         <span class="nav-group" aria-hidden="true">THE GREENHOUSE</span>
-        <a class="nav-link" routerLink="/inventory/member" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">
+        <a class="nav-link" href="/inventory/member" [class.active]="isSidebarPage('/inventory/member')" [attr.aria-current]="isSidebarPage('/inventory/member') ? 'page' : null" (click)="onSidebarLinkClick($event, '/inventory/member')">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 16c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>
           <span>คลังดอกไม้</span>
         </a>
@@ -21,7 +21,7 @@
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
           <span>คะแนนลีกกิลด์</span>
         </a>
-        <a class="nav-link" *ngIf="isAdmin(state)" href="/admin" [class.active]="isAdminPage" [attr.aria-current]="isAdminPage ? 'page' : null" aria-label="จัดการบัญชีและสมาชิก" (click)="onAdminSidebarClick($event)">
+        <a class="nav-link" *ngIf="isAdmin(state)" href="/admin" [class.active]="isSidebarPage('/admin')" [attr.aria-current]="isSidebarPage('/admin') ? 'page' : null" aria-label="จัดการบัญชีและสมาชิก" (click)="onSidebarLinkClick($event, '/admin')">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>
           <span>จัดการบัญชีและสมาชิก</span>
         </a>
