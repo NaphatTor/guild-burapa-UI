@@ -99,3 +99,10 @@ Hosting-only deploy of source commit `d737f3a` (branch `feat/night-garden-ui`, n
 - Previous Hosting release `1793718379602000` (version `20ba174e3090d3e9`). Published release `1794286424588000` (version `4c3a6c1db1a0ffe6`).
 - Main bundle changed from `main-EPLDZU2X.js` to `main-YGICR4GN.js`. All 114 tests passed in the isolated build. All eight live JavaScript files matched the local SHA-256 checksums and contained zero class static initialization blocks.
 - API readiness was 200 and unauthenticated profile returned 401 before release. Physical iOS 15.8 browser and sign-in validation are pending.
+
+## Admin sidebar navigation release (2026-11-10)
+
+- Firebase Hosting release `1794291447398000` (version `0da68415035fd1bd`), built from UI commit `bd226a41253629e2a6b404ed957367dc748ca7b7`. The release includes the admin and inventory UI and the Sonar accessibility fixes.
+- Previous Hosting release `1794286424588000` (version `4c3a6c1db1a0ffe6`). Main bundle changed from `main-YGICR4GN.js` to `main-DAA6YGCI.js`.
+- All 114 tests passed before release. Eight live JavaScript files matched the build checksums. Chrome with mocked auth and API data verified sidebar navigation, focus, and the prompt for unsaved changes.
+- Before release, the API readiness endpoint returned 200 and the unauthenticated profile endpoint returned 401.
