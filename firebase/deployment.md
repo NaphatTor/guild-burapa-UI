@@ -112,3 +112,10 @@ Hosting-only deploy of source commit `d737f3a` (branch `feat/night-garden-ui`, n
 - Firebase Hosting release `1794292107355000` (version `7860e88e3c0f6f0e`) built from UI commit `afb37f2`. Previous release `1794291447398000` (version `0da68415035fd1bd`).
 - Main bundle changed from `main-DAA6YGCI.js` to `main-A7GO54JJ.js`. The live main bundle matched the build. The 114 project tests and Chrome navigation checks with mocked auth and API passed, including unsaved draft protection.
 - API readiness returned 200 and unauthenticated profile returned 401 before release.
+
+## Flower search handoff release (2026-11-10)
+
+- Firebase Hosting release `1794305765842000` (version `6efb537426c28e86`), built from UI commit `cea51a28508c99d2ab630c453a5cafeaea61bb48`. Previous release for rollback: `1794292107355000` (version `7860e88e3c0f6f0e`).
+- An unmatched flower search links to the inventory and carries over the typed name. An ADMIN still chooses a garden; opening the form does not create a flower or change any selections.
+- All 116 tests and the production build passed. The main bundle changed from `main-A7GO54JJ.js` to `main-XMBVSBRU.js`. All eight live JavaScript files matched the build checksums, and the overview, inventory and admin URLs returned the new app shell.
+- API readiness returned 200 and the unauthenticated profile returned 401 before release. This was a Hosting-only deploy with no production data changes.
