@@ -74,7 +74,7 @@ async function memberFixture() {
   const seeds = new Subject<SeedInventory>(), save = new Subject<SeedInventory>();
   const session = memberAuth();
   await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
-    provideZonelessChangeDetection(), { provide: AuthService, useValue: session },
+    provideZonelessChangeDetection(), provideRouter([]), { provide: AuthService, useValue: session },
     { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => seeds, saveSeeds: () => save } },
     { provide: FlowerApiService, useValue: { list: () => of(flowers) } }
   ] }).compileComponents();
@@ -94,7 +94,7 @@ test('Member Seeds DOM exits loading after an async API response without another
 
 test('ADMIN opens the inventory page with no member chosen and no edit tools', async () => {
   await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
-    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    provideZonelessChangeDetection(), provideRouter([]), { provide: AuthService, useValue: auth() },
     { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => { throw new Error('no inventory read before a member is chosen'); }, saveSeeds: () => new Subject() } },
     { provide: FlowerApiService, useValue: { list: () => of(flowers) } }
   ] }).compileComponents();
@@ -151,7 +151,7 @@ test('Member Seeds DOM offers a substring name but hides exact normalized duplic
 async function overviewFixture() {
   const response = new Subject<InventoryRow[]>();
   await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
-    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    provideZonelessChangeDetection(), provideRouter([]), { provide: AuthService, useValue: auth() },
     { provide: InventoryApiService, useValue: { list: () => response } },
     { provide: MemberApiService, useValue: { list: () => of([member]) } },
     { provide: FlowerApiService, useValue: { list: () => of(flowers) } }
@@ -179,6 +179,40 @@ test('Overview DOM replaces loading with an async error, never an empty result',
   assert.doesNotMatch(root.textContent!, /กำลังโหลดภาพรวม/); assert.ok(root.querySelector('[role="alert"]'));
   assert.equal(root.querySelector('.empty'), null); assert.equal(root.querySelector('.stats'), null);
 });
+
+for (const role of ['MEMBER', 'ADMIN'] as const) {
+  test(`${role} can carry an unmatched Thai flower name from the overview to the add form`, async () => {
+    await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+      provideZonelessChangeDetection(), provideRouter([
+        { path: 'inventory/overview', component: GuildOverviewPageComponent },
+        { path: 'inventory/member', component: MemberSeedsPageComponent }
+      ]),
+      { provide: AuthService, useValue: role === 'MEMBER' ? memberAuth() : auth() },
+      { provide: InventoryApiService, useValue: { list: () => of(rows) } },
+      { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => of({ memberId: 'm1', seedVersion: 0, flowerIds: [] }) } },
+      { provide: FlowerApiService, useValue: { list: () => of(flowers) } }
+    ] }).compileComponents();
+    const harness = await RouterTestingHarness.create('/inventory/overview');
+    const name = 'ป๊อปปี้สีชมพูอ่อน';
+    input(harness.routeNativeElement!, '#overview-search', ` ${name} `);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await harness.fixture.whenStable();
+    const link = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('a[routerLink="/inventory/member"]');
+    assert.ok(link);
+    link.click();
+    await harness.fixture.whenStable();
+    const root = harness.routeNativeElement!;
+    if (role === 'ADMIN') {
+      assert.equal(root.querySelector('#seed-search'), null, 'an admin must choose a garden first');
+      const select = root.querySelector<HTMLSelectElement>('#member-select')!;
+      select.value = 'm1'; select.dispatchEvent(new Event('change', { bubbles: true }));
+      await harness.fixture.whenStable();
+    }
+    assert.equal(root.querySelector<HTMLInputElement>('#seed-search')?.value, name);
+    assert.ok(root.querySelector('.finder .new-flower'));
+    assert.equal(root.querySelector<HTMLButtonElement>('.sticky-save button.save')?.disabled, true, 'opening the add form does not edit inventory');
+  });
+}
 
 test('Admin DOM renders async member list, submission success and error without extra clicks', async () => {
   const members = new Subject<MemberSummary[]>(), create = new Subject<MemberSummary>(), patch = new Subject<MemberSummary>();
@@ -528,7 +562,7 @@ function perfOverview(): PerformanceOverview {
 
 test('Member strip shows latest recorded round, pending round and cumulative donation without round labels', async () => {
   await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
-    provideZonelessChangeDetection(), { provide: AuthService, useValue: memberAuth() },
+    provideZonelessChangeDetection(), provideRouter([]), { provide: AuthService, useValue: memberAuth() },
     { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => of({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }), saveSeeds: () => new Subject() } },
     { provide: FlowerApiService, useValue: { list: () => of(flowers) } },
     { provide: PerformanceApiService, useValue: { ...emptyPerformance,
@@ -560,7 +594,7 @@ test('Member strip shows latest recorded round, pending round and cumulative don
 
 test('Member strip failure stays inside the strip and never blocks seeds', async () => {
   await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
-    provideZonelessChangeDetection(), { provide: AuthService, useValue: memberAuth() },
+    provideZonelessChangeDetection(), provideRouter([]), { provide: AuthService, useValue: memberAuth() },
     { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => of({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }), saveSeeds: () => new Subject() } },
     { provide: FlowerApiService, useValue: { list: () => of(flowers) } },
     { provide: PerformanceApiService, useValue: { ...emptyPerformance, rounds: () => throwError(() => new ApiError('DATA_UNAVAILABLE', 503)) } }

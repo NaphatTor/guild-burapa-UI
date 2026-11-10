@@ -27,5 +27,10 @@
   <div class="more" *ngIf="rows.length > visibleRows.length">
     <button type="button" class="outline" (click)="showMore()">แสดงเพิ่ม (เหลืออีก {{ rows.length - visibleRows.length }} ชนิด)</button>
   </div>
-  <ng-template #noRows><div class="empty">{{ query.trim() ? 'ไม่พบดอกไม้ที่ตรงกับคำค้นหา' : 'ยังไม่มีดอกไม้ในรายการระบบกลาง' }}</div></ng-template>
+  <ng-template #noRows>
+    <div class="empty">{{ query.trim() ? 'ไม่พบดอกไม้ที่ตรงกับคำค้นหา' : 'ยังไม่มีดอกไม้ในรายการระบบกลาง' }}</div>
+    <div class="more" *ngIf="settledQuery as flowerName">
+      <a class="btn outline" routerLink="/inventory/member" [queryParams]="{ flower: flowerName }">ไปที่คลังเพื่อเพิ่มดอกไม้</a>
+    </div>
+  </ng-template>
 </section>

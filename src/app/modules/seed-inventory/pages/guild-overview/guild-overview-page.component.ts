@@ -77,6 +77,11 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   /** ดอกไม้ที่วาดจริงในหน้านี้ (ตัดจากผลค้นหาตาม visibleLimit) */
   get visibleRows(): InventoryRow[] { return this.rows.slice(0, this.visibleLimit); }
 
+  /** Offer the handoff only after the results reflect the current search. */
+  get settledQuery(): string {
+    return this.appliedQuery && this.appliedQuery === this.normalize(this.query) ? this.query.trim() : '';
+  }
+
   /** ข้อความสรุปผลค้นหาสำหรับ screen reader (role=status) อัปเดตตามคำค้นที่ผ่าน debounce แล้วเท่านั้น ใส่คำค้นไว้ด้วยเพื่อให้ประกาศซ้ำเมื่อคำค้นเปลี่ยน */
   get resultSummary(): string {
     if (!this.loaded) return '';

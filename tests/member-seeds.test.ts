@@ -2,6 +2,7 @@ import '@angular/compiler';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ChangeDetectorRef } from '@angular/core';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 import { MemberSeedsPageComponent } from '../src/app/modules/seed-inventory/pages/member-seeds/member-seeds-page.component';
 import { MemberApiService } from '../src/app/core/api/member-api.service';
@@ -37,7 +38,8 @@ function setup(role: 'MEMBER' | 'ADMIN' = 'MEMBER', start = true) {
   const flowers = { list: () => list(), create: ({ name }: { name: string }) => create(name) };
   const page = new MemberSeedsPageComponent(members as unknown as MemberApiService,
     flowers as FlowerApiService, { state$: states.asObservable() } as AuthService,
-    { markForCheck: () => {} } as ChangeDetectorRef);
+    { markForCheck: () => {} } as ChangeDetectorRef,
+    { snapshot: { queryParamMap: convertToParamMap({}) } } as ActivatedRoute);
   if (start) page.ngOnInit();
   return { page, states, saves, reads, setLoad: (fn: typeof load) => { load = fn; },
     setSave: (fn: typeof save) => { save = fn; }, setList: (fn: typeof list) => { list = fn; },

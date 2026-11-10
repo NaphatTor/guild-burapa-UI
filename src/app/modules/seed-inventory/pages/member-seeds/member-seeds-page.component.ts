@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostListener } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { Subscription, forkJoin, take } from 'rxjs';
 import { MemberApiService } from '../../../../core/api/member-api.service';
 import { FlowerApiService } from '../../../../core/api/flower-api.service';
@@ -96,14 +97,16 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   private authSubscription = new Subscription();
   private requests = new Subscription();
   private seedRequest = new Subscription();
+  private pendingFlowerSearch = '';
 
   /** รับ API สมาชิก/ดอกไม้ AuthService และ ChangeDetectorRef */
   constructor(private readonly memberApi: MemberApiService,
     private readonly flowerApi: FlowerApiService, private readonly auth: AuthService,
-    private readonly changeDetector: ChangeDetectorRef) {}
+    private readonly changeDetector: ChangeDetectorRef, private readonly route: ActivatedRoute) {}
 
   /** ติดตามสถานะล็อกอิน: ระหว่างตรวจโปรไฟล์ใหม่ยังเก็บแบบร่างไว้แต่ปิดสิทธิ์เขียน ถ้าเปลี่ยนบัญชีจริงจะล้างข้อมูลทั้งหมดและโหลดใหม่ ถ้าบัญชีเดิมแต่ยังไม่โหลดก็โหลดต่อ */
   ngOnInit(): void {
+    this.pendingFlowerSearch = this.route.snapshot.queryParamMap.get('flower')?.trim() ?? '';
     this.authSubscription = this.auth.state$.subscribe((state) => {
       // Retain the draft owner, but never retain write permission during verification.
       if (state.uid === this.profile?.uid && (state.status === 'loadingProfile'
@@ -455,7 +458,14 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.errorMessage = ''; this.saveError = ''; this.savedMessage = ''; this.flowerMessage = ''; this.flowerNotice = ''; this.searchTerm = '';
     this.seedRequest = this.memberApi.getSeeds(this.currentMemberId).subscribe({
       // A fresh read of this garden succeeded, so an earlier 401/403 no longer blocks editing.
-      next: (inventory) => { this.applyInventory(inventory); this.loading = false; this.conflict = false; this.accessRejected = false; this.changeDetector.markForCheck(); },
+      next: (inventory) => {
+        this.applyInventory(inventory); this.loading = false; this.conflict = false; this.accessRejected = false;
+        if (this.pendingFlowerSearch) {
+          this.onSearch(this.pendingFlowerSearch);
+          this.pendingFlowerSearch = '';
+        }
+        this.changeDetector.markForCheck();
+      },
       error: (error: unknown) => { this.loading = false; this.errorMessage = toApiError(error).message; this.changeDetector.markForCheck(); }
     });
   }
