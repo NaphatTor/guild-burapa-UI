@@ -92,3 +92,10 @@ Hosting-only deploy of source commit `d737f3a` (branch `feat/night-garden-ui`, n
 - After publishing, from outside, signed out: site returned 200; the main chunk SHA-256 matched the local build; both logo assets returned 200 with the local byte sizes; the deep link `/inventory/league` returned 200 through the SPA fallback; `X-Frame-Options: DENY` and `nosniff` were present.
 - Not verified: ADMIN and MEMBER login on the live site, and any run against the real API. Earlier browser checks used the Auth Emulator with mocked API responses only. The Spark plan could not be read from the CLI; it was not changed.
 - Rollback: Firebase Console, project `burapa-ed6dd`, Hosting, select the previous release (the one serving `main-BUEGUR4S.js`), Rollback. This restores site files only.
+
+## Safari iOS 15.8 compatibility release (2026-11-10)
+
+- Hosting only on Spark. Published an isolated build from UI base commit `4555361a78c4cd1e18810702081af9bd0bb9abe1` with `.browserslistrc` adding `ios_saf 15.8`. No API deployment.
+- Previous Hosting release `1793718379602000` (version `20ba174e3090d3e9`). Published release `1794286424588000` (version `4c3a6c1db1a0ffe6`).
+- Main bundle changed from `main-EPLDZU2X.js` to `main-YGICR4GN.js`. All 114 tests passed in the isolated build. All eight live JavaScript files matched the local SHA-256 checksums and contained zero class static initialization blocks.
+- API readiness was 200 and unauthenticated profile returned 401 before release. Physical iOS 15.8 browser and sign-in validation are pending.
