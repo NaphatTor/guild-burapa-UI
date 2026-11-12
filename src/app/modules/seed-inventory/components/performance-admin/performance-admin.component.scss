@@ -27,3 +27,5 @@
   .kinds { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .actions button { flex: 1 1 auto; }
 }
+
+input.field-invalid { border-color: var(--danger); }

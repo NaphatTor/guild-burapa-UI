@@ -136,6 +136,12 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   get invalidRows(): ScoreFormRow[] { return this.rows.filter((row) => row.kind === 'SCORE' && !this.validScore(row.score)); }
   /** แถวนี้ถูกบล็อกการบันทึกเพราะคะแนนไม่ถูกต้อง (แสดงหลังกดบันทึกแล้วเท่านั้น) ใช้ตั้ง aria-invalid */
   isInvalid(row: ScoreFormRow): boolean { return this.scoresChecked && row.kind === 'SCORE' && !this.validScore(row.score); }
+  /** Limits handed to appIntegerRange so the live check uses the same bounds as the save-time check. */
+  readonly maxScore = MAX_SCORE;
+  readonly maxRoundNo = MAX_ROUND_NO;
+  readonly maxDonation = 10 ** MAX_DONATION_DIGITS - 1;
+  /** คะแนนที่พิมพ์อยู่ไม่ใช่จำนวนเต็ม 0..MAX_SCORE: ใช้เตือนทันทีใต้ช่อง (ไม่ผูกกับการกดบันทึก) */
+  hasBadScore(row: ScoreFormRow): boolean { return row.kind === 'SCORE' && !this.validScore(row.score); }
   /** คะแนนที่กรอกต่ำกว่าเกณฑ์ผ่านหรือไม่ (เฉพาะคะแนนที่กรอกถูกต้อง) ใช้เตือนในฟอร์ม */
   isBelow(row: ScoreFormRow): boolean {
     return row.kind === 'SCORE' && this.validScore(row.score) && Number(row.score) < (this.overview?.passThreshold ?? 0);

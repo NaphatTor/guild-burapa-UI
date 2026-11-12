@@ -5,10 +5,11 @@ import { RouterModule } from '@angular/router';
 import { ScoreBarsComponent } from './performance/score-bars.component';
 import { AppModalComponent } from './modal/app-modal.component';
 import { FlowerBloomComponent } from './flower/flower-bloom.component';
+import { IntegerRangeDirective } from './validation/integer-range.directive';
 
 @NgModule({
-  declarations: [ScoreBarsComponent],
+  declarations: [ScoreBarsComponent, IntegerRangeDirective],
   imports: [CommonModule, FormsModule, RouterModule, AppModalComponent, FlowerBloomComponent],
-  exports: [CommonModule, FormsModule, RouterModule, ScoreBarsComponent, AppModalComponent, FlowerBloomComponent],
+  exports: [CommonModule, FormsModule, RouterModule, ScoreBarsComponent, IntegerRangeDirective, AppModalComponent, FlowerBloomComponent],
 })
 export class SharedModule {}

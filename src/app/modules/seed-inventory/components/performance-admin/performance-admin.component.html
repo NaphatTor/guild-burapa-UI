@@ -23,13 +23,14 @@
         <li *ngFor="let row of rows; trackBy: trackMember" [class.below]="isBelow(row)">
           <span class="who">{{ row.name }}</span>
           <label class="sr-only" [for]="'score-' + row.memberId">คะแนนของ {{ row.name }}</label>
-          <input [id]="'score-' + row.memberId" inputmode="numeric" autocomplete="off" [(ngModel)]="row.score" [attr.aria-invalid]="isInvalid(row) ? 'true' : null"
+          <input [id]="'score-' + row.memberId" inputmode="numeric" appIntegerRange [min]="0" [max]="maxScore" autocomplete="off" [(ngModel)]="row.score" [attr.aria-invalid]="isInvalid(row) ? 'true' : null"
             (ngModelChange)="row.kind = row.score.trim() ? 'SCORE' : (row.kind === 'SCORE' ? '' : row.kind)"
             [disabled]="busy || (row.kind !== '' && row.kind !== 'SCORE')" placeholder="คะแนน">
           <span class="kinds" role="group" [attr.aria-label]="'ประเภทผลของ ' + row.name">
             <button type="button" *ngFor="let kind of kinds" [class.on]="row.kind === kind.key" [attr.aria-pressed]="row.kind === kind.key"
               [disabled]="busy" (click)="setKind(row, kind.key)">{{ kind.text }}</button>
           </span>
+          <small class="note invalid-hint" role="status" *ngIf="hasBadScore(row)">กรอกเป็นจำนวนเต็ม 0 ขึ้นไป (ไม่มีทศนิยม ตัวอักษร หรือเครื่องหมายลบ)</small>
           <small class="note" *ngIf="isBelow(row)">{{ row.score.trim() === '0' ? 'ได้ 0 คะแนน · ' : '' }}ต่ำกว่าเกณฑ์</small>
           <small class="note muted" *ngIf="row.kind === '' && row.originalKind !== ''">จะล้างกลับเป็นยังไม่บันทึก</small>
         </li>
@@ -48,7 +49,7 @@
   <form class="pane grid2" (ngSubmit)="createRound()">
     <div>
       <label for="new-round-no">รอบที่</label>
-      <input id="new-round-no" inputmode="numeric" autocomplete="off" name="roundNo" [(ngModel)]="newRoundNo" [disabled]="busy" placeholder="เช่น 1">
+      <input id="new-round-no" inputmode="numeric" appIntegerRange [min]="1" [max]="maxRoundNo" autocomplete="off" name="roundNo" [(ngModel)]="newRoundNo" [disabled]="busy" placeholder="เช่น 1">
     </div>
     <div>
       <label for="new-round-date">วันที่แข่ง</label>
@@ -85,7 +86,7 @@
     </div>
     <div>
       <label for="don-total">ยอดบริจาคสะสม</label>
-      <input id="don-total" inputmode="numeric" name="total" autocomplete="off" [(ngModel)]="donationTotal" (ngModelChange)="confirmLowerTotal = false" [disabled]="busy" placeholder="เช่น ยอดสะสมที่เห็นในเกม">
+      <input id="don-total" inputmode="numeric" appIntegerRange [max]="maxDonation" name="total" autocomplete="off" [(ngModel)]="donationTotal" (ngModelChange)="confirmLowerTotal = false" [disabled]="busy" placeholder="เช่น ยอดสะสมที่เห็นในเกม">
     </div>
     <div>
       <label for="don-date">ข้อมูล ณ วันที่</label>
@@ -102,7 +103,7 @@
   <form class="pane grid2" (ngSubmit)="saveThreshold()">
     <div>
       <label for="threshold">เกณฑ์ผ่านต่อรอบ (คะแนน)</label>
-      <input id="threshold" inputmode="numeric" name="threshold" [(ngModel)]="threshold" [disabled]="busy">
+      <input id="threshold" inputmode="numeric" appIntegerRange [min]="0" [max]="maxScore" name="threshold" [(ngModel)]="threshold" [disabled]="busy">
     </div>
     <p class="hint wide">คะแนนที่ต่ำกว่าเกณฑ์จะแสดงเป็นไม่ผ่าน ค่าเริ่มต้นคือ 230</p>
     <button class="primary wide" type="submit" [disabled]="busy">บันทึกเกณฑ์</button>
