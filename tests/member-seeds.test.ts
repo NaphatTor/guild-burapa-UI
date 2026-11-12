@@ -35,13 +35,14 @@ function setup(role: 'MEMBER' | 'ADMIN' = 'MEMBER', start = true) {
     getSeeds: (id: string) => { reads.push(id); return load(id); },
     saveSeeds: (id: string, request: SaveSeedsRequest) => { saves.push({ id, request }); return save(); }
   };
-  const flowers = { list: () => list(), create: ({ name }: { name: string }) => create(name) };
+  const flowerRequests: boolean[] = [];
+  const flowers = { list: (includeInactive = false) => { flowerRequests.push(includeInactive); return list(); }, create: ({ name }: { name: string }) => create(name) };
   const page = new MemberSeedsPageComponent(members as unknown as MemberApiService,
     flowers as FlowerApiService, { state$: states.asObservable() } as AuthService,
     { markForCheck: () => {} } as ChangeDetectorRef,
     { snapshot: { queryParamMap: convertToParamMap({}) } } as ActivatedRoute);
   if (start) page.ngOnInit();
-  return { page, states, saves, reads, setLoad: (fn: typeof load) => { load = fn; },
+  return { page, states, saves, reads, flowerRequests, setLoad: (fn: typeof load) => { load = fn; },
     setSave: (fn: typeof save) => { save = fn; }, setList: (fn: typeof list) => { list = fn; },
     setCreate: (fn: typeof create) => { create = fn; } };
 }
@@ -159,6 +160,29 @@ test('flower creation uses API ID, validates 100 characters and duplicate confli
   } finally { f.page.ngOnDestroy(); }
 });
 
+test('a held flower an administrator switched off keeps its name instead of showing its ID', () => {
+  const f = setup('MEMBER', false);
+  f.setList(() => of([flower, other, { flowerId: 'f9', name: 'Orchid', normalizedName: 'orchid', active: false }]));
+  f.setLoad(() => of(inventory('m1', 7, ['f1', 'f9'])));
+  try {
+    f.page.ngOnInit();
+    assert.deepEqual(f.flowerRequests, [true]);
+    assert.equal(f.page.flowerName('f9'), 'Orchid (ปิดใช้งานแล้ว)');
+    assert.equal(f.page.flowers.some((item) => item.flowerId === 'f9'), false);
+    assert.equal(f.page.inactiveSelectedCount, 1);
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('flower name length counts code points like the server, not the graphemes the user sees', () => {
+  const f = setup(); const names: string[] = [];
+  f.setCreate((name) => { names.push(name); return of({ ...other, name }); });
+  try {
+    f.page.searchTerm = 'กิ'.repeat(60); // 60 graphemes but 120 code points: the server would answer 400
+    f.page.createFlower(); assert.equal(names.length, 0); assert.match(f.page.flowerMessage, /1–100/);
+    f.page.searchTerm = 'กิ'.repeat(50); // exactly 100 code points
+    f.page.createFlower(); assert.equal(names.length, 1);
+  } finally { f.page.ngOnDestroy(); }
+});
 
 test('same UID unavailable profile preserves draft but locks every write until verified', () => {
   const f = setup(); const verified = f.states.value;

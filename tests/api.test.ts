@@ -35,7 +35,7 @@ test('API services send exact backend methods, paths and DTO bodies only when su
       [auth.me(), 'get', '/auth/me'], [members.list(), 'get', '/members'],
       [members.getSeeds('member-1'), 'get', '/members/member-1/seeds'],
       [members.saveSeeds('member-1', save), 'put', '/members/member-1/seeds', save],
-      [flowers.list(), 'get', '/flowers'], [flowers.create({ name: 'Flower' }), 'post', '/flowers', { name: 'Flower' }],
+      [flowers.list(), 'get', '/flowers'], [flowers.list(true), 'get', '/flowers?includeInactive=true'], [flowers.create({ name: 'Flower' }), 'post', '/flowers', { name: 'Flower' }],
       [inventory.list(), 'get', '/inventory'], [admin.createAccount(createAccount), 'post', '/admin/accounts', createAccount],
       [admin.patchAccount('uid', { active: false }), 'patch', '/admin/accounts/uid', { active: false }],
       [admin.resetPassword('uid', { temporaryPassword: 'test123' }), 'post', '/admin/accounts/uid/reset-password', { temporaryPassword: 'test123' }],
@@ -47,7 +47,7 @@ test('API services send exact backend methods, paths and DTO bodies only when su
       await firstValueFrom(request);
       assert.deepEqual(calls.at(-1), { method, url: base + path, body });
     }
-    assert.equal(calls.length, 12);
+    assert.equal(calls.length, 13);
   } finally { di.destroy(); }
 });
 

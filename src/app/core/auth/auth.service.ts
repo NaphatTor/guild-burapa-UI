@@ -37,6 +37,7 @@ export class AuthService {
     if (!/^[a-z0-9._-]{3,50}$/.test(name)) throw Object.assign(new Error('Invalid username'), { code: 'app/invalid-username' });
     if (password.length < 6 || password.length > 20) throw Object.assign(new Error('Invalid password'), { code: 'app/invalid-password' });
     const body = { gameName: gameName.trim(), username: name };
+    apiBaseUrl(environment.apiBaseUrl); // same address rule as the interceptor and loadProfile
     const pending = await firstValueFrom(this.http.post<Registration>(`${environment.apiBaseUrl}/auth/registration`, body));
     if (this.stateSubject.value.uid !== state.uid || pending.uid !== state.uid) throw new Error('AUTHENTICATION_REQUIRED');
     if (pending.status === 'SETUP') {

@@ -260,7 +260,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   loadPage(): void {
     if (this.saveVerificationPending || this.authorizationPending || !this.profile || this.busy) return;
     this.loading = true; this.loaded = false; this.errorMessage = '';
-    this.requests.add(forkJoin({ members: this.memberApi.list(), flowers: this.flowerApi.list() }).subscribe({
+    this.requests.add(forkJoin({ members: this.memberApi.list(), flowers: this.flowerApi.list(true) }).subscribe({
       next: ({ members, flowers }) => {
         this.members = members.filter((member) => member.active
           && (this.profile?.role === 'ADMIN' || member.memberId === this.profile?.memberId));
@@ -337,7 +337,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   refreshFlowers(): void {
     if (!this.canEdit || this.busy) return;
     this.creatingFlower = true;
-    this.requests.add(this.flowerApi.list().subscribe({
+    this.requests.add(this.flowerApi.list(true).subscribe({
       next: (flowers) => { this.setFlowers(flowers); this.creatingFlower = false; this.flowerMessage = ''; this.flowerNotice = ''; this.changeDetector.markForCheck(); },
       error: (error: unknown) => { this.creatingFlower = false; this.flowerMessage = toApiError(error).message; this.flowerReloadOffered = true; this.changeDetector.markForCheck(); }
     }));
@@ -484,11 +484,11 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.inactiveFlowerNames = new Map<string, string>(flowers.filter((flower) => !flower.active && !seen.has(flower.flowerId))
       .map((flower) => [flower.flowerId, flower.name ?? '']));
   }
-  /** จำนวนตัวอักษรที่ผู้ใช้เห็น (grapheme) ไม่ใช่ UTF-16 code unit ถ้าเบราว์เซอร์ไม่มี Intl.Segmenter นับเป็น code point */
-  charCount(value: string): number {
-    const Segmenter = (Intl as unknown as { Segmenter?: new (locale?: string, options?: { granularity: 'grapheme' }) => { segment(input: string): Iterable<unknown> } }).Segmenter;
-    return Segmenter ? Array.from(new Segmenter('th', { granularity: 'grapheme' }).segment(value)).length : Array.from(value).length;
-  }
+  /**
+   * จำนวน code point ของข้อความ ตรงกับที่เซิร์ฟเวอร์นับ (ภาษาไทยที่มีสระและวรรณยุกต์ซ้อนนับแยกตัว)
+   * ห้ามนับแบบ grapheme เพราะเซิร์ฟเวอร์จะปฏิเสธชื่อที่เกิน 100 code point โดยหน้านี้ยังเห็นว่าไม่เกิน
+   */
+  charCount(value: string): number { return Array.from(value).length; }
   /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก (null/undefined จาก API ถือเป็นข้อความว่าง) */
   private normalize(value: string | null | undefined): string { return (value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
 }
