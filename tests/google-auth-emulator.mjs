@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { initializeApp, deleteApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, createUserWithEmailAndPassword, GoogleAuthProvider,
+import { connectAuthEmulator, getAuth, createUserWithEmailAndPassword, EmailAuthProvider, GoogleAuthProvider,
   linkWithCredential, signInWithCredential, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 
 // Fixed loopback endpoint and synthetic accounts only. Never uses production Auth.
@@ -24,6 +24,22 @@ try {
   await signOut(auth);
   const viaPassword = await signInWithEmailAndPassword(auth, email, password);
   assert.equal(viaPassword.user.uid, uid, 'the original username/password remains usable');
+  await signOut(auth);
+  const newGoogle = GoogleAuthProvider.credential(JSON.stringify({ sub: `onboarding-${suffix}`,
+    email: `onboarding-${suffix}@example.test`, email_verified: true }));
+  const firstGoogle = await signInWithCredential(auth, newGoogle);
+  const newUid = firstGoogle.user.uid;
+  const chosenEmail = `onboarding-${suffix}@burapa-ed6dd.firebaseapp.com`;
+  await linkWithCredential(firstGoogle.user, EmailAuthProvider.credential(chosenEmail, password));
+  assert.equal(auth.currentUser.uid, newUid, 'onboarding preserves the Google UID');
+  assert.equal(auth.currentUser.email, chosenEmail, 'username resolves to the linked password email');
+  await signOut(auth);
+  assert.equal((await signInWithEmailAndPassword(auth, chosenEmail, password)).user.uid, newUid);
+  await signOut(auth);
+  assert.equal((await signInWithCredential(auth, newGoogle)).user.uid, newUid);
+  await signOut(auth);
+  assert.equal((await signInWithEmailAndPassword(auth, chosenEmail, password)).user.uid, newUid,
+    'password login still works after subsequent Google sign-in');
   console.log('Google linking Emulator passed: same UID, Google sign-in, original password login.');
 } finally {
   await signOut(auth);

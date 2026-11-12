@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from './auth.service';
 import { authErrorMessage, isCredentialError } from './auth.errors';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.component';
+import { toApiError } from '../api/api-error';
 
 const USERNAME_RULE = /^[A-Za-z0-9._-]{3,50}$/;
 const CREDENTIAL_MESSAGE = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
@@ -28,6 +29,10 @@ export class LoginPageComponent {
   username = '';
   password = '';
   gameName = '';
+  registrationUsername = '';
+  registrationPassword = '';
+  registrationPasswordConfirm = '';
+  private registrationUid: string | null = null;
   registrationBusy = false;
   showPassword = false;
   submitting = false;
@@ -54,6 +59,18 @@ export class LoginPageComponent {
   constructor() {
     inject(DestroyRef).onDestroy(() => { if (this.shakeTimer) clearTimeout(this.shakeTimer); });
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
+      if (state.uid !== this.registrationUid) {
+        this.registrationUid = state.uid;
+        this.gameName = ''; this.registrationUsername = '';
+        this.registrationPassword = ''; this.registrationPasswordConfirm = '';
+      }
+      if (state.registration?.status === 'SETUP') {
+        this.gameName = state.registration.gameName;
+        this.registrationUsername = state.registration.username ?? '';
+      }
+      if (!state.uid || state.registration?.status === 'PENDING' || state.status === 'authenticated') {
+        this.registrationPassword = ''; this.registrationPasswordConfirm = '';
+      }
       const path = this.route.snapshot.routeConfig?.path;
       // While the shell is signing out (auth.logoutPending) the still-authenticated state must not bounce back.
       if (state.status === 'authenticated' && !this.auth.logoutPending && (path === 'auth/login' ||
@@ -143,10 +160,27 @@ export class LoginPageComponent {
     if (!this.gameName.trim() || this.gameName.trim().length > 100) {
       this.errorMessage = 'กรุณากรอกชื่อในเกม 1–100 ตัวอักษร'; return;
     }
+    if (!USERNAME_RULE.test(this.registrationUsername.trim())) {
+      this.errorMessage = 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, จุด, ขีดกลาง หรือขีดล่าง'; return;
+    }
+    if (this.registrationPassword.length < 6 || this.registrationPassword.length > 20) {
+      this.errorMessage = PASSWORD_LENGTH_MESSAGE; return;
+    }
+    if (this.registrationPassword !== this.registrationPasswordConfirm) {
+      this.errorMessage = 'รหัสผ่านทั้งสองช่องไม่ตรงกัน'; return;
+    }
     this.registrationBusy = true;
-    try { await this.auth.registerGoogle(this.gameName); }
-    catch { this.errorMessage = 'ส่งคำขอไม่สำเร็จ กดตรวจสอบสิทธิ์อีกครั้งเพื่อตรวจสถานะก่อนลองใหม่'; }
-    finally { this.registrationBusy = false; this.cdr.markForCheck(); }
+    try { await this.auth.registerGoogle(this.gameName, this.registrationUsername, this.registrationPassword); }
+    catch (error) {
+      const failure = toApiError(error);
+      this.errorMessage = failure.status === 409 ? 'ชื่อผู้ใช้นี้ถูกใช้แล้ว หรือข้อมูลคำขอไม่ตรงกับที่จองไว้ กรุณาตรวจสอบสิทธิ์อีกครั้ง'
+        : error && typeof error === 'object' && 'code' in error && String(error.code).startsWith('auth/') ? authErrorMessage(error)
+        : 'ส่งคำขอไม่สำเร็จ กดตรวจสอบสิทธิ์อีกครั้งเพื่อตรวจสถานะก่อนลองใหม่';
+    }
+    finally {
+      this.registrationPassword = ''; this.registrationPasswordConfirm = '';
+      this.registrationBusy = false; this.cdr.markForCheck();
+    }
   }
 
   /** ย้าย focus ไปช่องที่ระบุหลังหน้าจออัปเดต ถ้าช่องยังถูกปิดอยู่ (กำลังเปิดกลับหลังส่งฟอร์ม) จะลองอีกครั้งในรอบถัดไป */

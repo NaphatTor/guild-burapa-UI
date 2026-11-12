@@ -51,12 +51,20 @@
       <p class="hint">มีบัญชีสมาชิกแล้ว? เข้าสู่ระบบด้วยชื่อผู้ใช้เดิม แล้วกด “ผูก Google” ในเมนูบัญชีก่อนใช้งานครั้งแรก</p>
     </div>
 
-    <form *ngIf="state.registration?.status === 'NEW'" (ngSubmit)="register()">
+    <form *ngIf="state.registration?.status === 'NEW' || state.registration?.status === 'SETUP'" (ngSubmit)="register()" novalidate>
       <p class="hint">สมาชิกเดิมให้กลับไปเข้าสู่ระบบด้วยชื่อผู้ใช้เดิมแล้วผูก Google เพื่อใช้ข้อมูลเดิม</p>
       <label for="register-game">ชื่อในเกม</label>
-      <input id="register-game" name="gameName" [(ngModel)]="gameName" maxlength="100" required [disabled]="registrationBusy">
+      <input id="register-game" name="gameName" [(ngModel)]="gameName" maxlength="100" required [disabled]="registrationBusy" [readOnly]="state.registration?.status === 'SETUP'">
+      <label for="register-username">ชื่อผู้ใช้</label>
+      <input id="register-username" name="registrationUsername" [(ngModel)]="registrationUsername" maxlength="50" autocomplete="username" autocapitalize="none" spellcheck="false" required [disabled]="registrationBusy" [readOnly]="state.registration?.status === 'SETUP'">
+      <p class="hint">ใช้ 3–50 ตัวอักษร: อังกฤษ ตัวเลข จุด ขีดกลาง หรือขีดล่าง</p>
+      <label for="register-password">ตั้งรหัสผ่าน</label>
+      <input id="register-password" name="registrationPassword" type="password" [(ngModel)]="registrationPassword" autocomplete="new-password" maxlength="20" required [disabled]="registrationBusy">
+      <p class="hint">รหัสผ่าน 6–20 ตัวอักษร</p>
+      <label for="register-password-confirm">ยืนยันรหัสผ่าน</label>
+      <input id="register-password-confirm" name="registrationPasswordConfirm" type="password" [(ngModel)]="registrationPasswordConfirm" autocomplete="new-password" maxlength="20" required [disabled]="registrationBusy">
       <button type="submit" class="primary wide" [disabled]="registrationBusy">{{ registrationBusy ? 'กำลังส่งคำขอ…' : 'ส่งคำขอสมัครสมาชิก' }}</button>
-      <p class="hint">แอดมินจะตรวจสอบและอนุมัติก่อนเริ่มใช้งาน</p>
+      <p class="hint">หลังแอดมินอนุมัติ เข้าสู่ระบบได้ทั้ง Google และชื่อผู้ใช้กับรหัสผ่านที่ตั้งไว้</p>
     </form>
 
     <p *ngIf="state.message" [class.notice]="!!state.registration" [class.error]="!state.registration" [attr.role]="state.registration ? 'status' : 'alert'">{{ state.message }}</p>

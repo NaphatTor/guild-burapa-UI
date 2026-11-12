@@ -274,13 +274,13 @@ test('Login DOM renders an asynchronous Firebase network failure, clears passwor
   assert.equal(root.querySelector<HTMLInputElement>('#username')!.disabled, false);
 });
 
-test('Google registration DOM submits game name and shows pending without application access', async () => {
+test('Google registration DOM validates credentials, submits chosen username and shows pending without access', async () => {
   const state = new BehaviorSubject<AuthState>({ status: 'signedOut', uid: null, profile: null, message: '' });
-  let googleCalls = 0; const names: string[] = [];
+  let googleCalls = 0; const names: string[][] = [];
   await TestBed.configureTestingModule({ imports: [LoginPageComponent], providers: [provideZonelessChangeDetection(), provideRouter([]),
     { provide: ActivatedRoute, useValue: { snapshot: { routeConfig: { path: 'auth/login' }, queryParamMap: new Map() } } },
     { provide: AuthService, useValue: { state$: state, loginGoogle: async () => { googleCalls++; },
-      registerGoogle: async (name: string) => { names.push(name); state.next({ status: 'accessDenied', uid: 'new', profile: null,
+      registerGoogle: async (name: string, username: string, password: string) => { names.push([name, username, password]); state.next({ status: 'accessDenied', uid: 'new', profile: null,
         message: 'ส่งคำขอแล้ว กำลังรอแอดมินอนุมัติ', registration: { uid: 'new', gameName: name, email: 'new@example.test', status: 'PENDING' } }); } } }
   ] }).compileComponents();
   const fixture = TestBed.createComponent(LoginPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
@@ -289,8 +289,16 @@ test('Google registration DOM submits game name and shows pending without applic
   state.next({ status: 'accessDenied', uid: 'new', profile: null, message: '',
     registration: { uid: 'new', gameName: '', email: 'new@example.test', status: 'NEW' } }); await fixture.whenStable();
   input(root, '#register-game', 'New Player'); await fixture.whenStable();
+  input(root, '#register-username', 'newmember');
+  input(root, '#register-password', 'local-secret');
+  input(root, '#register-password-confirm', 'different'); await fixture.whenStable();
   root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await fixture.whenStable();
-  assert.deepEqual(names, ['New Player']); assert.equal(root.querySelector('#register-game'), null);
+  assert.deepEqual(names, []); assert.match(root.textContent!, /รหัสผ่านทั้งสองช่องไม่ตรงกัน/);
+  input(root, '#register-password-confirm', 'local-secret'); await fixture.whenStable();
+  root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await fixture.whenStable();
+  assert.deepEqual(names, [['New Player', 'newmember', 'local-secret']]); assert.equal(root.querySelector('#register-game'), null);
+  assert.equal(fixture.componentInstance.registrationPassword, '');
+  assert.equal(fixture.componentInstance.registrationPasswordConfirm, '');
   assert.match(root.textContent!, /รอแอดมินอนุมัติ/); assert.equal(root.querySelector('a.btn.primary'), null);
 });
 
@@ -303,9 +311,11 @@ test('Registration admin DOM renders asynchronous requests, approves selected ma
   ] }).compileComponents();
   const fixture = TestBed.createComponent(RegistrationsComponent); fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
-  await later(() => { list.next([{ uid: 'new', gameName: 'New Player', email: 'new@example.test', status: 'PENDING' }]); list.complete(); });
+  await later(() => { list.next([{ uid: 'new', username: 'newmember', gameName: 'New Player', email: 'new@example.test', status: 'PENDING' }]); list.complete(); });
   await fixture.whenStable(); assert.match(root.textContent!, /New Player/);
-  input(root, '#reg-name-new', 'newmember'); input(root, '#reg-member-new', 'm2'); await fixture.whenStable();
+  assert.equal(root.querySelector<HTMLInputElement>('#reg-name-new')!.readOnly, true);
+  assert.equal(root.querySelector<HTMLInputElement>('#reg-name-new')!.value, 'newmember');
+  input(root, '#reg-member-new', 'm2'); await fixture.whenStable();
   root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await fixture.whenStable();
   assert.deepEqual(writes, [['new', 'newmember', 'm2']]);
   assert.equal(root.querySelector<HTMLFieldSetElement>('form fieldset')!.disabled, true);

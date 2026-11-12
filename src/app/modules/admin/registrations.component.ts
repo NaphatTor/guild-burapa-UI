@@ -25,7 +25,7 @@ import { toApiError } from '../../core/api/api-error';
         <fieldset [disabled]="!allowed || busy">
           <legend>{{ row.gameName }} · {{ row.email }}</legend>
           <label [for]="'reg-name-' + row.uid">ชื่อผู้ใช้สำหรับบัญชีนี้</label>
-          <input [id]="'reg-name-' + row.uid" name="username" [(ngModel)]="drafts[row.uid].username" required minlength="3" maxlength="50" pattern="[a-zA-Z0-9._-]{3,50}">
+          <input [id]="'reg-name-' + row.uid" name="username" [(ngModel)]="drafts[row.uid].username" [readOnly]="!!row.username" required minlength="3" maxlength="50" pattern="[a-zA-Z0-9._-]{3,50}">
           <label [for]="'reg-member-' + row.uid">สมาชิกที่จะจับคู่ (memberId)</label>
           <input [id]="'reg-member-' + row.uid" name="memberId" [(ngModel)]="drafts[row.uid].memberId" list="admin-member-ids" required>
           <button class="primary" type="submit">อนุมัติเป็นสมาชิก</button>
@@ -71,7 +71,10 @@ export class RegistrationsComponent {
     this.request = this.api.registrations().subscribe({
       next: rows => {
         this.rows = rows;
-        for (const row of rows) this.drafts[row.uid] ??= { username: '', memberId: '' };
+        for (const row of rows) {
+          this.drafts[row.uid] ??= { username: '', memberId: '' };
+          if (row.username) this.drafts[row.uid].username = row.username;
+        }
         this.loaded = true; this.busy = false;
         this.cdr.markForCheck();
       }, error: error => this.fail(error)
@@ -81,13 +84,13 @@ export class RegistrationsComponent {
   approve(row: Registration): void {
     if (!this.allowed || this.busy) return;
     const draft = this.drafts[row.uid];
-    const username = draft.username.trim().toLowerCase(); const memberId = draft.memberId.trim();
+    const username = (row.username ?? draft.username).trim().toLowerCase(); const memberId = draft.memberId.trim();
     if (!/^[a-z0-9._-]{3,50}$/.test(username) || !memberId) {
       this.error = 'กรอกชื่อผู้ใช้ 3–50 ตัว (อังกฤษ ตัวเลข จุด ขีดกลาง ขีดล่าง) และ memberId'; return;
     }
     this.busy = true; this.error = ''; this.message = '';
     this.request = this.api.approveRegistration(row.uid, username, memberId).subscribe({
-      next: () => this.done(row, 'อนุมัติแล้ว สมาชิกเข้าสู่ระบบด้วย Google ได้เลย'),
+      next: () => this.done(row, 'อนุมัติแล้ว สมาชิกเข้าสู่ระบบได้เลย'),
       error: error => this.fail(error)
     });
   }

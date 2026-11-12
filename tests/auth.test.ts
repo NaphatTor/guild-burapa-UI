@@ -23,7 +23,7 @@ function setup() {
   const requests: { url: string; options: { headers: { Authorization: string } }; response: Subject<unknown> }[] = [];
   const signIns: string[][] = [];
   const posts: { url: string; body: unknown; response: Subject<unknown> }[] = [];
-  const social = { signIns: 0, links: 0 };
+  const social = { signIns: 0, links: 0, passwords: [] as string[][] };
   const injector = createEnvironmentInjector([
     AuthService, ApiUnauthorizedEvents,
     { provide: NgZone, useValue: { run: (fn: () => unknown) => fn() } },
@@ -32,6 +32,7 @@ function setup() {
       googleLinked$: new BehaviorSubject(false),
       signInGoogle: async () => { social.signIns++; },
       linkGoogle: async () => { social.links++; },
+      setupPassword: async (...args: string[]) => { social.passwords.push(args); },
       signIn: async (email: string, password: string) => { signIns.push([email, password]); },
       signOut: async () => { users.next(null); }
     } },
@@ -69,7 +70,7 @@ test('Google sign-in delegates to Firebase and linking requires an active applic
   } finally { t.close(); }
 });
 
-test('Google registration stays denied while pending and submits only the game name', async () => {
+test('Google registration reserves username, links password directly in Firebase, and stays denied pending approval', async () => {
   const t = setup();
   try {
     t.users.next(googleUser('new')); await tick();
@@ -77,16 +78,38 @@ test('Google registration stays denied while pending and submits only the game n
     assert.match(t.requests[1].url, /\/auth\/registration$/);
     t.respond({ uid: 'new', gameName: '', email: 'new@example.test', status: 'NEW' });
     assert.equal(t.state.status, 'accessDenied');
-    const pending = t.auth.registerGoogle(' Player ');
-    assert.deepEqual(t.posts[0].body, { gameName: 'Player' });
-    t.posts[0].response.next({}); t.posts[0].response.complete(); await pending; await tick();
+    const pending = t.auth.registerGoogle(' Player ', ' NewMember ', 'local-secret');
+    assert.deepEqual(t.posts[0].body, { gameName: 'Player', username: 'newmember' });
+    t.posts[0].response.next({ uid: 'new', status: 'SETUP' }); t.posts[0].response.complete(); await tick();
+    assert.deepEqual(t.social.passwords, [['new', 'newmember', 'local-secret']]);
+    assert.deepEqual(t.posts[1].body, { gameName: 'Player', username: 'newmember' });
+    t.posts[1].response.next({ uid: 'new', status: 'PENDING' }); t.posts[1].response.complete(); await pending; await tick();
     t.requests.at(-1)!.response.error(new HttpErrorResponse({ status: 403 }));
     t.respond({ uid: 'new', gameName: 'Player', email: 'new@example.test', status: 'PENDING' });
     assert.equal(t.state.status, 'accessDenied'); assert.equal(t.state.registration?.status, 'PENDING');
     assert.deepEqual((await t.guard() as { commands: string[] }).commands, ['/auth/access-denied']);
-    await assert.rejects(t.auth.registerGoogle('Player'));
+    await assert.rejects(t.auth.registerGoogle('Player', 'newmember', 'local-secret'));
     t.auth.retryProfile(); await tick(); t.respond(profile('new'));
     assert.equal(t.state.status, 'authenticated'); assert.equal(await t.guard(), true);
+  } finally { t.close(); }
+});
+
+test('Google onboarding refuses invalid credentials, duplicate usernames, and changed sessions before linking', async () => {
+  const t = setup();
+  try {
+    t.users.next(googleUser('new')); await tick();
+    t.requests[0].response.error(new HttpErrorResponse({ status: 403 }));
+    t.respond({ uid: 'new', gameName: '', email: 'new@example.test', status: 'NEW' });
+    await assert.rejects(t.auth.registerGoogle('Player', 'bad@email', 'local-secret'));
+    await assert.rejects(t.auth.registerGoogle('Player', 'newmember', 'short'));
+    assert.equal(t.posts.length, 0);
+    const duplicate = t.auth.registerGoogle('Player', 'newmember', 'local-secret');
+    t.posts[0].response.error(new HttpErrorResponse({ status: 409 }));
+    await assert.rejects(duplicate); assert.equal(t.social.passwords.length, 0);
+    const changed = t.auth.registerGoogle('Player', 'newmember', 'local-secret');
+    t.users.next(null);
+    t.posts[1].response.next({ uid: 'new', status: 'SETUP' }); t.posts[1].response.complete();
+    await assert.rejects(changed); assert.equal(t.social.passwords.length, 0);
   } finally { t.close(); }
 });
 

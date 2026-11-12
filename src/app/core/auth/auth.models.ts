@@ -13,9 +13,10 @@ export type AuthStatus = 'initializing' | 'signedOut' | 'loadingProfile' | 'auth
 
 export interface Registration {
   uid: string;
+  username?: string | null;
   gameName: string;
   email: string;
-  status: 'NEW' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'BLOCKED';
+  status: 'NEW' | 'SETUP' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'BLOCKED';
 }
 
 export interface AuthState {

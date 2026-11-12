@@ -27,6 +27,7 @@ export function authErrorMessage(error: unknown): string {
     case 'auth/unauthorized-domain': return 'ยังไม่ได้อนุญาตโดเมนนี้ให้เข้าสู่ระบบ กรุณาติดต่อผู้ดูแล';
     case 'auth/credential-already-in-use': return 'Google นี้ผูกกับบัญชีอื่นแล้ว กรุณาติดต่อผู้ดูแล';
     case 'auth/provider-already-linked': return 'บัญชีนี้ผูก Google ไว้แล้ว';
+    case 'auth/email-already-in-use': return 'ชื่อผู้ใช้นี้ถูกใช้แล้ว กรุณาเลือกชื่ออื่น';
     case 'auth/account-exists-with-different-credential': return 'อีเมลนี้มีบัญชีอยู่แล้ว กรุณาเข้าสู่ระบบด้วยวิธีเดิมแล้วผูก Google';
     case 'auth/requires-recent-login': return 'กรุณาออกจากระบบและเข้าสู่ระบบใหม่ก่อนผูก Google';
     // Wrong Firebase web config (API key or project): say so instead of the generic failure.

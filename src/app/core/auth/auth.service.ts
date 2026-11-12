@@ -29,10 +29,25 @@ export class AuthService {
     this.retryProfile();
   }
 
-  async registerGoogle(gameName: string): Promise<void> {
+  async registerGoogle(gameName: string, username: string, password: string): Promise<void> {
     const state = this.stateSubject.value;
-    if (state.status !== 'accessDenied' || state.registration?.status !== 'NEW') throw new Error('REGISTRATION_UNAVAILABLE');
-    await firstValueFrom(this.http.post<Registration>(`${environment.apiBaseUrl}/auth/registration`, { gameName: gameName.trim() }));
+    if (state.status !== 'accessDenied' || !state.uid ||
+        !['NEW', 'SETUP'].includes(state.registration?.status ?? '')) throw new Error('REGISTRATION_UNAVAILABLE');
+    const name = username.trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,50}$/.test(name)) throw Object.assign(new Error('Invalid username'), { code: 'app/invalid-username' });
+    if (password.length < 6 || password.length > 20) throw Object.assign(new Error('Invalid password'), { code: 'app/invalid-password' });
+    const body = { gameName: gameName.trim(), username: name };
+    const pending = await firstValueFrom(this.http.post<Registration>(`${environment.apiBaseUrl}/auth/registration`, body));
+    if (this.stateSubject.value.uid !== state.uid || pending.uid !== state.uid) throw new Error('AUTHENTICATION_REQUIRED');
+    if (pending.status === 'SETUP') {
+      await this.client.setupPassword(state.uid, name, password);
+      if (this.stateSubject.value.uid !== state.uid) throw new Error('AUTHENTICATION_REQUIRED');
+      const completed = await firstValueFrom(this.http.post<Registration>(`${environment.apiBaseUrl}/auth/registration`, body));
+      if (completed.uid !== state.uid || completed.status === 'SETUP') {
+        this.retryProfile();
+        throw new Error('REGISTRATION_INCOMPLETE');
+      }
+    }
     this.retryProfile();
   }
   /**
@@ -138,10 +153,10 @@ export class AuthService {
         if (forbidden && user.providerData?.some(provider => provider.providerId === 'google.com')) {
           return this.http.get<Registration>(`${environment.apiBaseUrl}/auth/registration`).pipe(
             map((registration): AuthState => {
-              if (registration.uid !== user.uid || !['NEW', 'PENDING', 'APPROVED', 'REJECTED', 'BLOCKED'].includes(registration.status))
+              if (registration.uid !== user.uid || !['NEW', 'SETUP', 'PENDING', 'APPROVED', 'REJECTED', 'BLOCKED'].includes(registration.status))
                 throw new Error('Invalid registration');
               return { status: 'accessDenied', uid: user.uid, profile: null, registration,
-                message: registration.status === 'NEW' ? 'กรอกชื่อในเกมเพื่อส่งคำขอสมัครสมาชิก'
+                message: ['NEW', 'SETUP'].includes(registration.status) ? 'กรอกชื่อในเกม ชื่อผู้ใช้ และรหัสผ่าน เพื่อส่งคำขอสมัครสมาชิก'
                   : registration.status === 'PENDING' ? 'ส่งคำขอแล้ว กำลังรอแอดมินอนุมัติ'
                   : registration.status === 'REJECTED' ? 'คำขอสมัครไม่ได้รับอนุมัติ กรุณาติดต่อผู้ดูแล'
                   : 'บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแล' };
