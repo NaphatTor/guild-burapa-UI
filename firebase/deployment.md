@@ -119,3 +119,11 @@ Hosting-only deploy of source commit `d737f3a` (branch `feat/night-garden-ui`, n
 - An unmatched flower search links to the inventory and carries over the typed name. An ADMIN still chooses a garden; opening the form does not create a flower or change any selections.
 - All 116 tests and the production build passed. The main bundle changed from `main-A7GO54JJ.js` to `main-XMBVSBRU.js`. All eight live JavaScript files matched the build checksums, and the overview, inventory and admin URLs returned the new app shell.
 - API readiness returned 200 and the unauthenticated profile returned 401 before release. This was a Hosting-only deploy with no production data changes.
+
+## Integer range validation and review fixes release (2026-11-12)
+
+- Firebase Hosting release `1794467985219000` (version `7f0588e5fbd58394`), built from UI commit `9bbc89d`. Previous release for rollback: `1794467440220000` (version `c029a8d07029a20d`).
+- Included the previously omitted review-branch commits: deactivated flower names/API-aligned name length and the `appIntegerRange` directive, live invalid borders, and malformed-score inline hints. Original source commits: `cd2162c` and `9f35967`; integrated on main as `a32a616` and `9bbc89d`. The original checkout's uncommitted whitespace edits were preserved.
+- All UI test suites and the production build passed. Production bundles contain the Render API URL and validation, without the checked local API/emulator addresses. Angular warns that configured iOS Safari 15.6-15.8 is outside its supported browser range; this release does not establish physical iOS acceptance.
+- Live main is `main-EDIEL6IW.js`; all eight live JavaScript files matched local SHA-256. `/inventory/member`, `/inventory/overview`, and `/admin` returned 200 with the new app shell. Signed-in visual validation was not performed in this release check.
+- The owner confirmed the latest API had already been deployed on Render. Independently observed readiness 200 and unauthenticated profile 401 before publishing; these probes do not establish the API revision. This action deployed Hosting only and made no application-data, Auth, Firestore-rule, or billing changes.
