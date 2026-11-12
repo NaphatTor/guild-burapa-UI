@@ -102,7 +102,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   /** รับ API สมาชิก/ดอกไม้ AuthService และ ChangeDetectorRef */
   constructor(private readonly memberApi: MemberApiService,
     private readonly flowerApi: FlowerApiService, private readonly auth: AuthService,
-    private readonly changeDetector: ChangeDetectorRef, private readonly route: ActivatedRoute) {}
+    private readonly changeDetector: ChangeDetectorRef, private readonly route: ActivatedRoute) { }
 
   /** ติดตามสถานะล็อกอิน: ระหว่างตรวจโปรไฟล์ใหม่ยังเก็บแบบร่างไว้แต่ปิดสิทธิ์เขียน ถ้าเปลี่ยนบัญชีจริงจะล้างข้อมูลทั้งหมดและโหลดใหม่ ถ้าบัญชีเดิมแต่ยังไม่โหลดก็โหลดต่อ */
   ngOnInit(): void {
@@ -110,7 +110,7 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.authSubscription = this.auth.state$.subscribe((state) => {
       // Retain the draft owner, but never retain write permission during verification.
       if (state.uid === this.profile?.uid && (state.status === 'loadingProfile'
-          || (state.status === 'error' && state.profileUnavailable))) {
+        || (state.status === 'error' && state.profileUnavailable))) {
         this.authorizationPending = true;
         this.changeDetector.markForCheck();
         return;
@@ -149,6 +149,27 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   }
 
   /** ชื่อที่แสดงของสมาชิก: ชื่อในเกม และชื่อเล่นในวงเล็บถ้ามี */
+  /** คำที่พิมพ์ค้นหาสมาชิกเหนือช่องเลือก (เฉพาะแอดมิน) */
+  memberQuery = '';
+  /** สมาชิกที่ชื่อตรงกับคำค้น (ชื่อในเกมหรือชื่อเล่น ไม่สนตัวพิมพ์เล็กใหญ่) */
+  private get matchedMembers(): MemberSummary[] {
+    const query = this.memberQuery.trim().toLocaleLowerCase();
+    return query ? this.members.filter((member) => this.memberName(member).toLocaleLowerCase().includes(query)) : this.members;
+  }
+  get matchedMemberCount(): number { return this.matchedMembers.length; }
+  /** รายการใน select: ตัวที่ตรงคำค้น และคงสมาชิกที่เลือกอยู่ไว้เสมอ ไม่งั้น select จะว่างและสวนที่เปิดอยู่ดูเหมือนหลุด */
+  get filteredMembers(): MemberSummary[] {
+    const matched = this.matchedMembers;
+    const current = this.members.find((member) => member.memberId === this.currentMemberId);
+    return current && !matched.includes(current) ? [current, ...matched] : matched;
+  }
+  /** กด Enter ในช่องค้นหา: ถ้ามีสมาชิกตรงคำค้นคนเดียวให้เลือกคนนั้นเลย (ไม่ส่งฟอร์มหรือทำอย่างอื่น) */
+  pickOnlyMatch(event: Event): void {
+    event.preventDefault();
+    const matched = this.matchedMembers;
+    if (this.memberQuery.trim() && matched.length === 1) this.onMemberChange(matched[0].memberId);
+  }
+
   memberName(member: MemberSummary): string {
     return member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName;
   }

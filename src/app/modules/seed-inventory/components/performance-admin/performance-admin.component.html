@@ -19,8 +19,14 @@
       <p class="hint">กรอกแล้ว {{ recordedCount }} / {{ rows.length }} คน · เกณฑ์ผ่าน {{ formatNumber(overview?.passThreshold) }} · ช่องว่าง = ยังไม่บันทึก</p>
       <div class="message loading-line" role="status" *ngIf="rowsLoading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดคะแนนของรอบนี้…</div>
       <div class="error" role="alert" *ngIf="rowsError">{{ rowsError }} <button class="outline" type="button" (click)="retryRows()">ลองโหลดใหม่</button></div>
+      <div class="row-filter" *ngIf="!rowsLoading && !rowsError && rows.length">
+        <label class="sr-only" for="score-member-filter">ค้นหาชื่อสมาชิก</label>
+        <input id="score-member-filter" type="search" autocomplete="off" placeholder="พิมพ์ชื่อสมาชิกเพื่อค้นหา…" [(ngModel)]="memberQuery">
+        <small class="hint" *ngIf="memberQuery.trim()">แสดง {{ visibleRows.length }} / {{ rows.length }} คน (คะแนนที่แก้ไว้ในแถวที่ซ่อนอยู่ยังไม่หาย)</small>
+      </div>
+      <p class="hint" role="status" *ngIf="!rowsLoading && !rowsError && memberQuery.trim() && !visibleRows.length">ไม่พบสมาชิกที่ชื่อมีคำว่า “{{ memberQuery.trim() }}”</p>
       <ul class="score-rows" *ngIf="!rowsLoading && !rowsError">
-        <li *ngFor="let row of rows; trackBy: trackMember" [class.below]="isBelow(row)">
+        <li *ngFor="let row of visibleRows; trackBy: trackMember" [class.below]="isBelow(row)">
           <span class="who">{{ row.name }}</span>
           <label class="sr-only" [for]="'score-' + row.memberId">คะแนนของ {{ row.name }}</label>
           <input [id]="'score-' + row.memberId" inputmode="numeric" appIntegerRange [min]="0" [max]="maxScore" autocomplete="off" [(ngModel)]="row.score" [attr.aria-invalid]="isInvalid(row) ? 'true' : null"

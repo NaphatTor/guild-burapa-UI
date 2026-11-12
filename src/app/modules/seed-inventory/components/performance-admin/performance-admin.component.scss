@@ -8,6 +8,8 @@
 .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
 .wide { grid-column: 1 / -1; }
 .hint { margin: 0; }
+.row-filter { display: grid; gap: 4px; margin-bottom: 8px; }
+.row-filter input { width: 100%; }
 .score-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; }
 .score-rows li { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
 .score-rows li.below { border-color: rgba(var(--rgb-error), .55); background: var(--danger-soft); }
