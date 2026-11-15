@@ -12,7 +12,7 @@
   <div class="list" *ngIf="rows.length; else noRows">
     <article class="flower" *ngFor="let row of visibleRows; trackBy: trackFlower" [class.open]="expandedFlower === row.flowerId">
       <button type="button" class="flower-head" [id]="'flower-head-' + row.flowerId" (click)="toggle(row.flowerId)" [attr.aria-expanded]="expandedFlower === row.flowerId" [attr.aria-controls]="'owners-' + row.flowerId">
-        <app-flower-bloom class="mini" [seed]="row.flowerId"></app-flower-bloom><span class="flower-main"><strong>{{ row.name }}</strong><small>{{ row.owners.length ? 'มีสมาชิก ' + row.owners.length + ' คน' : 'ยังไม่พบคนที่มี' }}</small>
+        <app-flower-bloom class="mini" [seed]="row.flowerId" [name]="row.name" variant="cutout"></app-flower-bloom><span class="flower-main"><strong>{{ row.name }}</strong><small>{{ row.owners.length ? 'มีสมาชิก ' + row.owners.length + ' คน' : 'ยังไม่พบคนที่มี' }}</small>
           <span class="bar" aria-hidden="true"><span class="fill" [style.width.%]="popularity(row)"></span></span></span>
         <svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>

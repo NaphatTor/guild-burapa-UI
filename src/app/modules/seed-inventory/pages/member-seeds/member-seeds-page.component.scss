@@ -196,6 +196,11 @@ output {
   margin: 0 auto 12px;
 }
 
+/* ดอกไม้ที่มีรูปจริง: แสดงภาพเต็มพร้อมกรอบ ตามสัดส่วนเดิมของรูป */
+.flower-card .art.has-art {
+  height: auto;
+}
+
 .flower-card strong {
   display: block;
   font-size: 14px;
@@ -620,6 +625,10 @@ output {
 
   .flower-card .art {
     height: 85px;
+  }
+
+  .flower-card .art.has-art {
+    height: auto;
   }
 
   .member-field select {

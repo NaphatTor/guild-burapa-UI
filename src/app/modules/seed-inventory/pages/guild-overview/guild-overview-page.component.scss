@@ -41,5 +41,6 @@
   .owners-wrap, .chev, .fill { transition: none; }
 }
 .mini { flex: none; width: 56px; height: 48px; }
+.mini.has-art { width: 76px; height: 64px; }
 .flower-head { gap: 14px; }
 .more { display: flex; justify-content: center; margin-top: 12px; }

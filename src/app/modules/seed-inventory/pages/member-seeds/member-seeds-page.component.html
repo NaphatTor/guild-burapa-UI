@@ -136,7 +136,7 @@
         [disabled]="!canEdit || busy || (!isSelected(flower.flowerId) && selectedSeeds.length >= 400)"
         (click)="toggleSeed(flower)">
         <span class="add-mark" aria-hidden="true">{{ isSelected(flower.flowerId) ? '✓' : '＋' }}</span>
-        <app-flower-bloom class="art" [seed]="flower.flowerId"></app-flower-bloom>
+        <app-flower-bloom class="art" [seed]="flower.flowerId" [name]="flower.name" variant="framed"></app-flower-bloom>
         <strong>{{ flower.name }}</strong>
         <small>{{ isSelected(flower.flowerId) ? 'เลือกแล้ว' : 'แตะเพื่อเลือก' }}</small>
       </button>
