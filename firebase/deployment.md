@@ -127,3 +127,11 @@ Hosting-only deploy of source commit `d737f3a` (branch `feat/night-garden-ui`, n
 - All UI test suites and the production build passed. Production bundles contain the Render API URL and validation, without the checked local API/emulator addresses. Angular warns that configured iOS Safari 15.6-15.8 is outside its supported browser range; this release does not establish physical iOS acceptance.
 - Live main is `main-EDIEL6IW.js`; all eight live JavaScript files matched local SHA-256. `/inventory/member`, `/inventory/overview`, and `/admin` returned 200 with the new app shell. Signed-in visual validation was not performed in this release check.
 - The owner confirmed the latest API had already been deployed on Render. Independently observed readiness 200 and unauthenticated profile 401 before publishing; these probes do not establish the API revision. This action deployed Hosting only and made no application-data, Auth, Firestore-rule, or billing changes.
+
+## Flower pictures release (2026-11-15)
+
+- Hosting release `1794734190310000`, version `aaa705a7a1dffb1d`, source UI `a3fec1c` (includes `0ca689f`). Previous release for rollback: `1794467985219000`, version `7f0588e5fbd58394`.
+- Published real flower pictures (19 framed and 19 cutout assets), dolphin-name suffix matching, and the previously merged member-search UI.
+- All UI test suites and production build passed. Live `main-KC6ZKQIT.js` was confirmed in the app shell; all eight JavaScript bundles and 38 flower images matched local SHA-256 checksums.
+- API checkout `220330b` is clean and matches origin/main, with no new local API commit to publish. Production readiness returned 200 and unauthenticated profile 401. These probes do not establish the running API revision; no Render redeploy was performed. Render deploy credentials at the documented C:\tools\guild-burapa\deploy.env path remain unavailable.
+- Hosting only: no application-data, Auth, rules, or billing changes. Signed-in visual acceptance was not performed. Angular continues to warn that configured iOS Safari 15.6-15.8 is outside its supported range.
