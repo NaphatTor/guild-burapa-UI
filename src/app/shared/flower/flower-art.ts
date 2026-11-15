@@ -14,7 +14,8 @@ export interface FlowerArt {
 export type FlowerArtVariant = 'framed' | 'cutout';
 
 export function normalizeFlowerName(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('th');
+  // ไม่สนช่องว่างรอบวงเล็บ เช่น "ล่าเงาสีน้ำเงิน (โลมา)" กับ "ล่าเงาสีน้ำเงิน(โลมา)" ถือเป็นชื่อเดียวกัน
+  return name.trim().replace(/\s+/g, ' ').replace(/\s*([()])\s*/g, '$1').toLocaleLowerCase('th');
 }
 
 const FLOWER_ART_ENTRIES: [string, FlowerArt][] = [
@@ -30,9 +31,9 @@ const FLOWER_ART_ENTRIES: [string, FlowerArt][] = [
   ['พุดตานสีม่วง', { slug: 'purple-cotton-rose', framed: [720, 494], cutout: [450, 480] }],
   ['พุดตานสีส้ม', { slug: 'orange-cotton-rose', framed: [720, 487], cutout: [443, 480] }],
   ['ฟักทองหรรษา', { slug: 'merry-pumpkin', framed: [720, 510], cutout: [480, 462] }],
-  ['ล่าเงาสีน้ำเงิน', { slug: 'blue-shadow-hunt', framed: [720, 480], cutout: [480, 411] }],
+  ['ล่าเงาสีน้ำเงิน(โลมา)', { slug: 'blue-shadow-hunt', framed: [720, 480], cutout: [480, 411] }],
   ['วิญญาณจอมป่วน', { slug: 'mischief-spirits', framed: [720, 494], cutout: [480, 391] }],
-  ['วิญญาณโต้คลื่น', { slug: 'wave-spirits', framed: [720, 504], cutout: [480, 412] }],
+  ['วิญญาณโต้คลื่น(โลมา)', { slug: 'wave-spirits', framed: [720, 504], cutout: [480, 412] }],
   ['สีเขียวแท่นหยก', { slug: 'jade-pedestal-green', framed: [720, 506], cutout: [476, 480] }],
   ['หมึกหนึ่งในใต้หล้า', { slug: 'peerless-ink', framed: [720, 496], cutout: [480, 440] }],
   ['เบญจมาศโบตั๋นสีม่วงองุ่น', { slug: 'grape-peony-chrysanthemum', framed: [720, 480], cutout: [480, 422] }],
