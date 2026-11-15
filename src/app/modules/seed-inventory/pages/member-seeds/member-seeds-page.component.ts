@@ -151,10 +151,10 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   /** ชื่อที่แสดงของสมาชิก: ชื่อในเกม และชื่อเล่นในวงเล็บถ้ามี */
   /** คำที่พิมพ์ค้นหาสมาชิกเหนือช่องเลือก (เฉพาะแอดมิน) */
   memberQuery = '';
-  /** สมาชิกที่ชื่อตรงกับคำค้น (ชื่อในเกมหรือชื่อเล่น ไม่สนตัวพิมพ์เล็กใหญ่) */
+  /** สมาชิกที่ชื่อตรงกับคำค้น (ชื่อในเกมหรือชื่อเล่น ไม่สนตัวพิมพ์เล็กใหญ่และช่องว่าง เหมือนช่องค้นหาดอกไม้) */
   private get matchedMembers(): MemberSummary[] {
-    const query = this.memberQuery.trim().toLocaleLowerCase();
-    return query ? this.members.filter((member) => this.memberName(member).toLocaleLowerCase().includes(query)) : this.members;
+    const query = this.matchKey(this.memberQuery);
+    return query ? this.members.filter((member) => this.matchKey(this.memberName(member)).includes(query)) : this.members;
   }
   get matchedMemberCount(): number { return this.matchedMembers.length; }
   /** รายการใน select: ตัวที่ตรงคำค้น และคงสมาชิกที่เลือกอยู่ไว้เสมอ ไม่งั้น select จะว่างและสวนที่เปิดอยู่ดูเหมือนหลุด */
@@ -213,8 +213,8 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
 
   /** Flowers matching the search box and the "all / selected" filter. */
   get filteredFlowers(): FlowerSummary[] {
-    const q = this.normalize(this.searchTerm);
-    return this.flowers.filter((flower) => (!q || this.normalize(flower.name).includes(q))
+    const q = this.matchKey(this.searchTerm);
+    return this.flowers.filter((flower) => (!q || this.matchKey(flower.name).includes(q))
       && (this.filter === 'all' || this.selectedSeeds.includes(flower.flowerId)));
   }
   /** จำนวนดอกไม้ทั้งหมดที่ชื่อมีคำค้นอยู่ (ไม่สนตัวกรองเลือกแล้ว) ใช้บอกว่าพบชื่อใกล้เคียงหรือไม่พบเลย */
@@ -222,8 +222,8 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   get hiddenByFilter(): boolean { return this.filter === 'selected' && this.nameMatchCount > 0 && !this.filteredFlowers.length; }
 
   get nameMatchCount(): number {
-    const q = this.normalize(this.searchTerm);
-    return q ? this.flowers.filter((flower) => this.normalize(flower.name).includes(q)).length : 0;
+    const q = this.matchKey(this.searchTerm);
+    return q ? this.flowers.filter((flower) => this.matchKey(flower.name).includes(q)).length : 0;
   }
 
   /** ถามก่อนออกจากหน้าเมื่อยังมีรายการที่ยังไม่ได้บันทึก (เรียกจาก canDeactivate ของ route) */
@@ -273,8 +273,9 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
 
   /** ปุ่ม 'เพิ่มชื่อดอกไม้ใหม่' แสดงเมื่อมีคำค้นและยังไม่มีดอกไม้ชื่อเดียวกัน */
   get canCreateFlower(): boolean {
-    const q = this.normalize(this.searchTerm);
-    return !!q && !this.flowers.some((flower) => this.normalize(flower.name) === q);
+    // "กุหลาบ ชมพู" is the same flower as "กุหลาบชมพู": never offer a second card that differs only by spaces.
+    const q = this.matchKey(this.searchTerm);
+    return !!q && !this.flowers.some((flower) => this.matchKey(flower.name) === q);
   }
 
   /** โหลดสมาชิกกับดอกไม้ที่ active พร้อมกัน MEMBER เห็นเฉพาะสมาชิกที่ผูกกับบัญชี แล้วเปิดสวนของตัวเอง ส่วน ADMIN ต้องเลือกเอง */
@@ -380,6 +381,8 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     if (!this.canEdit || this.busy || !this.selectedSeeds.length) return;
     this.clearedSeeds = [...this.selectedSeeds];
     this.selectedSeeds = []; this.savedMessage = '';
+    // "ล้างรายการ" is now disabled (nothing left to clear): keep the keyboard on the undo button once it has rendered.
+    setTimeout(() => { if (typeof document !== 'undefined') document.querySelector<HTMLButtonElement>('.notice.undo button')?.focus(); });
   }
 
   /** เลิกทำการล้างรายการ คืนรายการที่เก็บไว้ */
@@ -512,4 +515,6 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   charCount(value: string): number { return Array.from(value).length; }
   /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก (null/undefined จาก API ถือเป็นข้อความว่าง) */
   private normalize(value: string | null | undefined): string { return (value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
+  /** คีย์สำหรับจับคู่ชื่อ: normalize แล้วตัดช่องว่างทั้งหมด ชื่อภาษาไทยเขียนติดกัน ผู้ใช้ที่เว้นวรรคจึงยังเจอชื่อเดิม */
+  private matchKey(value: string | null | undefined): string { return this.normalize(value).replace(/\s/gu, ''); }
 }

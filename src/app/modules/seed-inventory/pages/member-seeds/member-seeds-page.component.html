@@ -151,7 +151,7 @@
 
     <div class="section-bar chosen-bar">
       <h3>ดอกไม้ที่เลือก <span>({{ selectedSeeds.length }}/400 ชนิด)</span></h3><button class="outline" type="button"
-        id="clear-seeds" [disabled]="!canEdit || busy" (click)="clearSeeds()">ล้างรายการ</button>
+        id="clear-seeds" [disabled]="!canEdit || busy || !selectedSeeds.length" (click)="clearSeeds()">ล้างรายการ</button>
     </div>
     <output class="notice undo" *ngIf="clearedSeeds">ล้างรายการแล้ว ยังไม่ได้บันทึก <button class="outline"
         type="button" [disabled]="!canEdit || busy" (click)="undoClear()">เลิกทำ</button></output>

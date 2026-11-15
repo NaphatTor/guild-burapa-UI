@@ -135,3 +135,12 @@ Hosting-only deploy of source commit `d737f3a` (branch `feat/night-garden-ui`, n
 - All UI test suites and production build passed. Live `main-KC6ZKQIT.js` was confirmed in the app shell; all eight JavaScript bundles and 38 flower images matched local SHA-256 checksums.
 - API checkout `220330b` is clean and matches origin/main, with no new local API commit to publish. Production readiness returned 200 and unauthenticated profile 401. These probes do not establish the running API revision; no Render redeploy was performed. Render deploy credentials at the documented C:\tools\guild-burapa\deploy.env path remain unavailable.
 - Hosting only: no application-data, Auth, rules, or billing changes. Signed-in visual acceptance was not performed. Angular continues to warn that configured iOS Safari 15.6-15.8 is outside its supported range.
+
+## League layout, comma input and score search release (2026-11-15)
+
+- Owner selected UI main commit `27ce953ba64ae3355133b12d78241bbb1234b082` for this release. Published Hosting release `1794746745547000`, version `33c886768fe98dbd`, at 19:45:45 (+07).
+- All UI test suites passed. Production build passed with bundled Node 24.22.1; system Node 24.7.0 was below the Angular CLI minimum. Angular still warns that configured iOS Safari 15.6-15.8 is outside its supported browser range.
+- Main bundle changed from `main-GXJTVSQK.js` to `main-RSLLIEOG.js`. All eight live JavaScript files matched local SHA-256. `/inventory/member`, `/inventory/overview`, `/inventory/league` and `/admin` returned 200 with the new app shell.
+- Before publishing, API readiness returned 200 and unauthenticated profile returned 401. API checkout HEAD was `166c3139afd7afa3e8e83a2cb37320118599895b`. No Render deployment was performed: the documented `C:\tools\guild-burapa\deploy.env` and loader are absent. Health probes do not establish the running API revision.
+- Rollback target: the previous Hosting release shown at 2026-11-15 18:50:38 (+07), serving `main-GXJTVSQK.js`; its release/version IDs were not captured. Select that release in Firebase Console Hosting history if rollback is needed.
+- Hosting only; no application-data, Auth, Firestore-rule or billing change. Signed-in browser acceptance was not performed.

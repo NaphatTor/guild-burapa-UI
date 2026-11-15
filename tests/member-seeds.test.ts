@@ -145,6 +145,25 @@ test('same-account token refresh preserves draft; logout cancels pending save', 
   } finally { f.page.ngOnDestroy(); }
 });
 
+test('flower search and the new-flower check ignore spaces, so a spaced name is not offered as a duplicate', () => {
+  const f = setup();
+  try {
+    f.page.searchTerm = 'Li ly';
+    assert.deepEqual(f.page.filteredFlowers.map((item) => item.flowerId), ['f2']);
+    assert.equal(f.page.nameMatchCount, 1);
+    assert.equal(f.page.canCreateFlower, false, '"Li ly" is the existing "Lily", not a new flower');
+    f.page.searchTerm = 'Tulip'; assert.equal(f.page.canCreateFlower, true);
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('admin member search ignores repeated spaces like the flower search', () => {
+  const f = setup('ADMIN');
+  try {
+    f.page.memberQuery = '  M 1 '; assert.equal(f.page.matchedMemberCount, 1);
+    f.page.memberQuery = 'm2'; assert.equal(f.page.matchedMemberCount, 1);
+  } finally { f.page.ngOnDestroy(); }
+});
+
 test('flower creation uses API ID, validates 100 characters and duplicate conflict keeps draft', () => {
   const f = setup(); const names: string[] = [];
   f.setCreate((name) => { names.push(name); return of({ ...other, name }); });

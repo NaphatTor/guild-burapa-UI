@@ -71,7 +71,9 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   /** รายการดอกไม้ตามคำค้นที่ผ่าน debounce แล้ว ค้นจากชื่อที่แสดงในแถว (ยังไม่แสดงอะไรจนกว่าโหลดครบ) */
   get rows(): InventoryRow[] {
     if (!this.loaded) return [];
-    return this.inventory.filter((row) => this.normalize(row.name).includes(this.appliedQuery));
+    // Spaces are ignored on both sides: "กุหลาบ ชมพู" finds "กุหลาบชมพู" (the same rule as the seeds page).
+    const query = this.appliedQuery.replace(/\s/gu, '');
+    return this.inventory.filter((row) => this.normalize(row.name).replace(/\s/gu, '').includes(query));
   }
 
   /** ดอกไม้ที่วาดจริงในหน้านี้ (ตัดจากผลค้นหาตาม visibleLimit) */

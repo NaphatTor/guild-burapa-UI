@@ -85,6 +85,19 @@ test('search normalizes case and whitespace, waits for typing, and sends no sear
   } finally { f.page.ngOnDestroy(); }
 });
 
+test('search ignores spaces inside the name: "redrose" and "Red  Rose" both find Red Rose', async () => {
+  const f = setup();
+  try {
+    f.page.ngOnInit();
+    f.page.onQueryChange('redrose');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.deepEqual(f.page.rows.map((row) => row.flowerId), ['f1']);
+    f.page.onQueryChange('RED  ROSE');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.deepEqual(f.page.rows.map((row) => row.flowerId), ['f1']);
+  } finally { f.page.ngOnDestroy(); }
+});
+
 test('failure of any API stays an error instead of a successful empty/unowned overview; retry recovers', () => {
   for (const key of ['inventory', 'members', 'flowers'] as const) {
     const f = setup(); const original = f.sources[key];
