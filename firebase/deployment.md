@@ -144,3 +144,11 @@ Hosting-only deploy of source commit `d737f3a` (branch `feat/night-garden-ui`, n
 - Before publishing, API readiness returned 200 and unauthenticated profile returned 401. API checkout HEAD was `166c3139afd7afa3e8e83a2cb37320118599895b`. No Render deployment was performed: the documented `C:\tools\guild-burapa\deploy.env` and loader are absent. Health probes do not establish the running API revision.
 - Rollback target: the previous Hosting release shown at 2026-11-15 18:50:38 (+07), serving `main-GXJTVSQK.js`; its release/version IDs were not captured. Select that release in Firebase Console Hosting history if rollback is needed.
 - Hosting only; no application-data, Auth, Firestore-rule or billing change. Signed-in browser acceptance was not performed.
+## Whitespace search and clear undo release (2026-11-15)
+
+- Owner approved committing all current UI changes, including the bug-report PDF, pushing to NaphatTor/guild-burapa-UI main, and publishing Firebase Hosting.
+- Source commit `ed05797`: flower/member search ignores whitespace, spaced duplicate flower names are not offered as new flowers, the empty clear button is disabled, and clearing moves focus to undo. Includes regression tests and the supplied bug-report PDF.
+- All UI test suites and production build passed using Node 24.22.1. Angular continues to warn about configured iOS Safari 15.6-15.8; physical iOS acceptance was not performed.
+- Published at 21:55:27 (+07): Hosting release `1794754527192000`, version `de5665ccccb8b32c`. Main changed from `main-RSLLIEOG.js` to `main-LUGAMUVS.js`. All eight live JavaScript files matched local SHA-256; `/inventory/member`, `/inventory/overview` and `/admin` returned 200 with the new app shell.
+- Rollback target: previous Hosting release `1794746745547000`, version `33c886768fe98dbd`, serving `main-RSLLIEOG.js`.
+- API readiness was 200 before publication. No API source changes or Render deployment occurred; the documented deploy.env is still absent. No application-data, Auth, Firestore-rule or billing change. Signed-in browser acceptance remains unverified.
