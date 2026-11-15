@@ -639,3 +639,45 @@ output {
     margin-bottom: 24px;
   }
 }
+/* ช่องเลือกสมาชิก: PC วาง dropdown (ซ้าย) กับช่องพิมพ์ชื่อ (ขวา) เคียงกัน, มือถือกว้างเท่ากันเต็มแถว */
+@media (min-width: 601px) {
+  .member-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 12px;
+  }
+
+  .member-field label {
+    flex: 0 0 100%;
+  }
+
+  .member-field select {
+    order: 1;
+    flex: 0 1 280px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .member-field input[type='search'] {
+    order: 2;
+    flex: 0 1 280px;
+    width: auto;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+
+  .member-field .hint {
+    order: 3;
+    flex: 0 0 100%;
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .member-field input[type='search'],
+  .member-field select {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
