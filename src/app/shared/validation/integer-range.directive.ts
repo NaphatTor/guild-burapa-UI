@@ -1,6 +1,9 @@
 import { Directive, Input } from '@angular/core';
 import { AbstractControl, NG_VALIDATORS, ValidationErrors, Validator } from '@angular/forms';
 
+/** ตัดจุลภาคคั่นหลักพันและช่องว่างออก: " 1,208 " -> "1208" (ใช้ทั้งตอนตรวจและตอนส่งค่าให้ API) */
+export function stripDigitGrouping(value: string): string { return String(value ?? '').replace(/[\s,]/gu, ''); }
+
 /**
  * Validates a text input as a whole number within [min, max] (ngModel stays a string, matching the API limits).
  * An empty value is valid on purpose: "required" is a separate concern (a blank score row means "not recorded").
@@ -29,9 +32,10 @@ export class IntegerRangeDirective implements Validator {
   }
 
   private check(raw: unknown): ValidationErrors | null {
-    const text = (raw ?? '').toString().trim();
+    // Thousands separators and spaces are allowed (the site itself shows "1,208"); they are stripped before the check.
+    const text = stripDigitGrouping((raw ?? '').toString());
     if (text === '') return null;
-    // Digits only: rejects letters, "-5", "12.5", "1e3" and thousands separators, and caps the length before Number() loses precision.
+    // Digits only: rejects letters, "-5", "12.5" and "1e3", and caps the length before Number() loses precision.
     if (!/^\d{1,16}$/.test(text)) return this.fail('format');
     const value = Number(text);
     if (value < this.min) return this.fail('min');

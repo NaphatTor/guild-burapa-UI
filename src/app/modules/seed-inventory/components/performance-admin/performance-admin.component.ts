@@ -4,6 +4,7 @@ import { PerformanceApiService } from '../../../../core/api/performance-api.serv
 import { toApiError } from '../../../../core/api/api-error';
 import type { CompetitionRound, MemberPerformance, PerformanceOverview, ScoreKind, ScoreWrite } from '../../../../core/api/api.models';
 import { formatNumber, thaiDate, todayIso } from '../../../../shared/performance/performance-view';
+import { stripDigitGrouping } from '../../../../shared/validation/integer-range.directive';
 
 export type AdminTab = 'scores' | 'round' | 'donation' | 'threshold';
 type EntryKind = ScoreKind | '';
@@ -127,7 +128,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   memberName(member: MemberPerformance): string { return member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName; }
 
   /** แถวที่ผู้ดูแลแก้แล้วต่างจากค่าที่เก็บไว้ (ประเภทเปลี่ยน หรือคะแนนเปลี่ยน) ส่งเฉพาะแถวเหล่านี้ตอนบันทึก */
-  get dirtyRows(): ScoreFormRow[] { return this.rows.filter((row) => row.kind !== row.originalKind || (row.kind === 'SCORE' && row.score.trim() !== row.originalScore)); }
+  get dirtyRows(): ScoreFormRow[] { return this.rows.filter((row) => row.kind !== row.originalKind || (row.kind === 'SCORE' && stripDigitGrouping(row.score) !== row.originalScore)); }
   /** จำนวนแถวที่แก้ค้างอยู่ ใช้เปิดปุ่มบันทึกและกันการโหลดทับ */
   get dirtyCount(): number { return this.dirtyRows.length; }
   /** จำนวนแถวที่มีการบันทึกแล้ว (ประเภทไม่ว่าง) 0 กับยังไม่บันทึกแยกกัน */
@@ -140,8 +141,10 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   memberQuery = '';
   /** แถวที่ตรงกับคำค้น (ไม่สนตัวพิมพ์เล็กใหญ่) ถ้าไม่พิมพ์อะไรแสดงทุกแถว แถวที่ซ่อนยังอยู่ใน rows จึงยังนับและบันทึกตามปกติ */
   get visibleRows(): ScoreFormRow[] {
-    const query = this.memberQuery.trim().toLocaleLowerCase();
-    return query ? this.rows.filter((row) => row.name.toLocaleLowerCase().includes(query)) : this.rows;
+    /** NFC + ช่องว่างซ้ำเหลือช่องเดียว + ตัวพิมพ์เล็ก ให้ตรงกับช่องค้นหาในแท็บภาพรวม */
+    const normalize = (value: string) => value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase();
+    const query = normalize(this.memberQuery);
+    return query ? this.rows.filter((row) => normalize(row.name).includes(query)) : this.rows;
   }
   /** Limits handed to appIntegerRange so the live check uses the same bounds as the save-time check. */
   readonly maxScore = MAX_SCORE;
@@ -151,7 +154,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   hasBadScore(row: ScoreFormRow): boolean { return row.kind === 'SCORE' && !this.validScore(row.score); }
   /** คะแนนที่กรอกต่ำกว่าเกณฑ์ผ่านหรือไม่ (เฉพาะคะแนนที่กรอกถูกต้อง) ใช้เตือนในฟอร์ม */
   isBelow(row: ScoreFormRow): boolean {
-    return row.kind === 'SCORE' && this.validScore(row.score) && Number(row.score) < (this.overview?.passThreshold ?? 0);
+    return row.kind === 'SCORE' && this.validScore(row.score) && Number(stripDigitGrouping(row.score)) < (this.overview?.passThreshold ?? 0);
   }
 
   /** ยอดบริจาคสะสมปัจจุบันของสมาชิกที่เลือก หรือ null ถ้ายังไม่เคยบันทึก */
@@ -253,7 +256,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     }
     const dirty = this.dirtyRows;
     const entries: ScoreWrite[] = dirty.map((row) => row.kind === 'SCORE'
-      ? { memberId: row.memberId, kind: 'SCORE', score: Number(row.score) }
+      ? { memberId: row.memberId, kind: 'SCORE', score: Number(stripDigitGrouping(row.score)) }
       : { memberId: row.memberId, kind: row.kind === '' ? 'CLEAR' : row.kind });
     const batches: Observable<void>[] = [];
     let savedCount = 0;
@@ -262,7 +265,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
       batches.push(this.api.saveScores(this.roundNo, chunk).pipe(tap({ complete: () => { savedCount += chunk.length; } })));
     }
     /** ทำให้แถวตรงกับค่าที่เก็บแล้ว (ประเภทและคะแนนปัจจุบันกลายเป็นค่าเดิม) */
-    const markSaved = (row: ScoreFormRow) => { row.originalKind = row.kind; row.originalScore = row.kind === 'SCORE' ? row.score.trim() : ''; };
+    const markSaved = (row: ScoreFormRow) => { row.originalKind = row.kind; row.originalScore = row.kind === 'SCORE' ? stripDigitGrouping(row.score) : ''; };
     this.run(concat(...batches).pipe(toArray()), () => {
       this.rows.forEach(markSaved);
       return `บันทึกคะแนนรอบ ${this.roundNo} แล้ว ${entries.length} คน`;
@@ -314,10 +317,10 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     if (!this.donationMemberId || !/^\d{4}-\d{2}-\d{2}$/.test(this.donationDate)) {
       this.errorMessage = 'เลือกสมาชิก กรอกยอดสะสมเป็นจำนวนเต็ม และเลือกวันที่'; return;
     }
-    if (!new RegExp(`^\\d{1,${MAX_DONATION_DIGITS}}$`).test(this.donationTotal.trim())) {
+    if (!new RegExp(`^\\d{1,${MAX_DONATION_DIGITS}}$`).test(stripDigitGrouping(this.donationTotal))) {
       this.errorMessage = `กรอกยอดสะสมเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป ไม่เกิน ${MAX_DONATION_DIGITS} หลัก`; return;
     }
-    const total = Number(this.donationTotal.trim());
+    const total = Number(stripDigitGrouping(this.donationTotal));
     const current = this.currentDonation;
     // Cumulative totals do not normally go down; ask once before storing a lower value.
     if (current !== null && total < current && !this.confirmLowerTotal) { this.confirmLowerTotal = true; return; }
@@ -332,7 +335,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     if (this.busy) return;
     // Same cap as a score: a threshold above the highest possible score would fail everyone.
     if (!this.validScore(this.threshold)) { this.errorMessage = `กรอกเกณฑ์เป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป ไม่เกิน ${formatNumber(MAX_SCORE)}`; return; }
-    const value = Number(this.threshold.trim());
+    const value = Number(stripDigitGrouping(this.threshold));
     this.run(this.api.saveThreshold(value), () => `ตั้งเกณฑ์ผ่านเป็น ${formatNumber(value)} คะแนนแล้ว`);
   }
 
@@ -370,7 +373,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   }
 
   /** ตรวจว่าเป็นเลขจำนวนเต็มตั้งแต่ 0 ถึง MAX_SCORE (ขอบเขตเดียวกับ API ไม่ให้ส่งค่าที่เซิร์ฟเวอร์ปฏิเสธเป็น "Request is invalid") */
-  private validScore(value: string): boolean { return /^\d{1,8}$/.test(value.trim()) && Number(value.trim()) <= MAX_SCORE; }
+  private validScore(value: string): boolean { const text = stripDigitGrouping(value); return /^\d{1,8}$/.test(text) && Number(text) <= MAX_SCORE; }
 
   /** ตั้งรอบที่จะแก้วันที่ และเติมวันที่ที่เก็บไว้ของรอบนั้น (ไม่มีรอบ = ล้างค่า) */
   private seedEditRound(round: CompetitionRound | undefined): void {
