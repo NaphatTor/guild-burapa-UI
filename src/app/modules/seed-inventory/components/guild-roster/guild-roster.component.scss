@@ -47,7 +47,7 @@ tbody tr { border-top: 1px solid var(--line); background: var(--surface); }
 tbody tr.selected { background: var(--accent-soft); }
 tbody th, tbody td { padding: 6px 8px; text-align: right; vertical-align: middle; }
 tbody .name-col { text-align: left; padding-left: 12px; }
-.name-btn { border: 0; background: transparent; padding: 0; min-height: var(--tap); font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+.name-btn { border: 0; background: transparent; padding: 0; min-height: var(--tap); font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; white-space: nowrap; }
 .name-btn:hover { color: var(--accent); text-decoration: underline; }
 td.fail { background: var(--danger-soft); color: var(--danger); font-weight: 700; }
 td.round-col { white-space: nowrap; }

@@ -54,7 +54,7 @@
     <label for="member-select">สมาชิก</label>
     <input id="member-filter" type="search" autocomplete="off" aria-label="พิมพ์ชื่อสมาชิกเพื่อค้นหา" placeholder="พิมพ์ชื่อสมาชิกเพื่อค้นหา…"
       [(ngModel)]="memberQuery" (keydown.enter)="pickOnlyMatch($event)" [disabled]="saveVerificationPending || authorizationPending || busy">
-    <small class="hint" role="status" *ngIf="memberQuery.trim()">{{ filteredMembers.length ? 'พบ ' + matchedMemberCount + ' คน' + (matchedMemberCount === 1 ? ' · กด Enter เพื่อเลือก' : '') : 'ไม่พบสมาชิกที่ชื่อมีคำว่า “' + memberQuery.trim() + '”' }}</small>
+    <small class="hint" role="status" *ngIf="memberQuery.trim()">{{ matchedMemberCount ? 'พบ ' + matchedMemberCount + ' คน' + (matchedMemberCount === 1 ? ' · กด Enter เพื่อเลือก' : '') : 'ไม่พบสมาชิกที่ชื่อมีคำว่า “' + memberQuery.trim() + '”' }}</small>
     <select id="member-select" #memberSelect [ngModel]="currentMemberId"
       (ngModelChange)="onMemberChange($event); memberSelect.value = currentMemberId"
       [disabled]="saveVerificationPending || authorizationPending || busy">

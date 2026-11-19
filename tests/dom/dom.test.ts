@@ -655,6 +655,23 @@ test('League overview tab shows the latest recorded round and filters failures',
   assert.match(root.querySelector('tbody tr')!.textContent!, /Board Missing/);
 });
 
+test('League name searches ignore spaces, and a grouped round number is read like the field check', async () => {
+  const { fixture, root } = await rosterFixture('ADMIN');
+  // Same rule as the flower searches: "domplayer" and "DOM  Pla yer" both find "DOM Player".
+  input(root, '#roster-search', 'domplayer'); await fixture.whenStable();
+  assert.equal(root.querySelectorAll('tbody tr').length, 1); assert.match(root.querySelector('tbody tr')!.textContent!, /DOM Player/);
+  input(root, '#roster-search', 'DOM  Pla yer'); await fixture.whenStable();
+  assert.equal(root.querySelectorAll('tbody tr').length, 1);
+  root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
+  const admin = root.querySelector('app-performance-admin') as HTMLElement;
+  input(admin, '#score-member-filter', 'lowplayer'); await fixture.whenStable();
+  assert.equal(admin.querySelectorAll('.score-rows li').length, 1); assert.match(admin.querySelector('.score-rows li')!.textContent!, /Low Player/);
+  assert.doesNotMatch(admin.querySelector('.row-filter')!.textContent!, /แถวที่ซ่อนอยู่/, 'no "hidden edits" note while nothing is edited');
+  admin.querySelector<HTMLButtonElement>('#admin-tab-round')!.click(); await fixture.whenStable();
+  input(admin, '#new-round-no', '1,000'); await fixture.whenStable();
+  assert.match(admin.querySelector('#admin-panel-round form button.primary')!.textContent!, /สร้างรอบ 1000/, '"1,000" passes the field check, so it is round 1000, not an empty number');
+});
+
 test('ADMIN saves only changed score entries and clears back to not recorded', async () => {
   const saves: { round: number; entries: ScoreWrite[] }[] = [];
   const { fixture, root } = await rosterFixture('ADMIN', saves);

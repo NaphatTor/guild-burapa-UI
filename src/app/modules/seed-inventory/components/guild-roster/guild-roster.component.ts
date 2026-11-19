@@ -138,11 +138,12 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
 
   /** แถวที่แสดงจริง: กรองด้วยคำค้นกับสถานะรอบล่าสุด แล้วเรียงตามที่เลือก (คะแนนว่างอยู่ท้ายสุด) */
   get rows(): RosterRow[] {
-    const term = this.normalize(this.query);
+    // Spaces are ignored on both sides: "เสี่ยว ฮวา" finds "เสี่ยวฮวา" (the same rule as the flower searches and the seeds page member box).
+    const term = this.normalize(this.query).replace(/\s/gu, '');
     // Rounds exist but none has any entry yet: everyone is waiting to be recorded, so "รอบันทึก" matches every row.
     const noneRecorded = this.noneRecorded;
     const rows = this.allRows.filter((row) => {
-      if (term && !this.normalize(row.name).includes(term)) return false;
+      if (term && !this.normalize(row.name).replace(/\s/gu, '').includes(term)) return false;
       const state = row.latest?.state;
       if (this.filter === 'fail') return state === 'fail';
       if (this.filter === 'noScore') return state === 'noScore';

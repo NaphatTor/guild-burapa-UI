@@ -92,7 +92,7 @@
       <div class="row-filter" *ngIf="!rowsLoading && !rowsError && rows.length">
         <label class="sr-only" for="score-member-filter">ค้นหาชื่อสมาชิก</label>
         <input id="score-member-filter" type="search" autocomplete="off" placeholder="พิมพ์ชื่อสมาชิกเพื่อค้นหา…" [(ngModel)]="memberQuery">
-        <small class="hint" *ngIf="memberQuery.trim()">แสดง {{ visibleRows.length }} / {{ rows.length }} คน (คะแนนที่แก้ไว้ในแถวที่ซ่อนอยู่ยังไม่หาย)</small>
+        <small class="hint" *ngIf="memberQuery.trim()">แสดง {{ visibleRows.length }} / {{ rows.length }} คน{{ dirtyCount ? ' (คะแนนที่แก้ไว้ในแถวที่ซ่อนอยู่ยังไม่หาย)' : '' }}</small>
       </div>
       <p class="hint" role="status" *ngIf="!rowsLoading && !rowsError && memberQuery.trim() && !visibleRows.length">ไม่พบสมาชิกที่ชื่อมีคำว่า “{{ memberQuery.trim() }}”</p>
       <ul class="score-rows" *ngIf="!rowsLoading && !rowsError">
@@ -106,7 +106,7 @@
             <button type="button" *ngFor="let kind of kinds" [class.on]="row.kind === kind.key" [attr.aria-pressed]="row.kind === kind.key"
               [disabled]="busy" (click)="setKind(row, kind.key)">{{ kind.text }}</button>
           </span>
-          <small class="note invalid-hint" role="status" *ngIf="hasBadScore(row)">กรอกเป็นจำนวนเต็ม 0 ขึ้นไป (ไม่มีทศนิยม ตัวอักษร หรือเครื่องหมายลบ)</small>
+          <small class="note invalid-hint" role="status" *ngIf="hasBadScore(row)">กรอกเป็นจำนวนเต็ม 0 ถึง {{ formatNumber(maxScore) }} (ไม่มีทศนิยม ตัวอักษร หรือเครื่องหมายลบ)</small>
           <small class="note" *ngIf="isBelow(row)">{{ row.score.trim() === '0' ? 'ได้ 0 คะแนน · ' : '' }}ต่ำกว่าเกณฑ์</small>
           <small class="note muted" *ngIf="row.kind === '' && row.originalKind !== ''">จะล้างกลับเป็นยังไม่บันทึก</small>
         </li>

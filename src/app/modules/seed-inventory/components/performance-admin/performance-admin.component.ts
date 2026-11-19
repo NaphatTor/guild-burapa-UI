@@ -154,7 +154,8 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   get roundsNewestFirst(): CompetitionRound[] { return [...(this.overview?.rounds ?? [])].sort((a, b) => b.roundNo - a.roundNo); }
   /** เลขรอบใหม่ที่กรอก ถ้าเป็นจำนวนเต็มตั้งแต่ 1 (ไม่เกิน 8 หลัก) หรือ null ถ้ายังว่างหรือไม่ถูกต้อง */
   get newRoundNoValue(): number | null {
-    const text = String(this.newRoundNo ?? '').trim();
+    // Same parsing as the live field check (appIntegerRange): "1,000" is a valid round number, not an empty one.
+    const text = stripDigitGrouping(String(this.newRoundNo ?? ''));
     return /^\d{1,8}$/.test(text) && Number(text) >= 1 && Number(text) <= MAX_ROUND_NO ? Number(text) : null;
   }
   /** ชื่อที่แสดง: ชื่อในเกม และชื่อเล่นในวงเล็บถ้ามี */
@@ -174,8 +175,8 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   memberQuery = '';
   /** แถวที่ตรงกับคำค้น (ไม่สนตัวพิมพ์เล็กใหญ่) ถ้าไม่พิมพ์อะไรแสดงทุกแถว แถวที่ซ่อนยังอยู่ใน rows จึงยังนับและบันทึกตามปกติ */
   get visibleRows(): ScoreFormRow[] {
-    /** NFC + ช่องว่างซ้ำเหลือช่องเดียว + ตัวพิมพ์เล็ก ให้ตรงกับช่องค้นหาในแท็บภาพรวม */
-    const normalize = (value: string) => value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase();
+    /** NFC + ตัดช่องว่างทั้งหมด + ตัวพิมพ์เล็ก ให้ตรงกับช่องค้นหาในแท็บภาพรวมและหน้าคลังดอกไม้ ("เสี่ยว ฮวา" เจอ "เสี่ยวฮวา") */
+    const normalize = (value: string) => value.normalize('NFC').replace(/\s/gu, '').toLocaleLowerCase();
     const query = normalize(this.memberQuery);
     return query ? this.rows.filter((row) => normalize(row.name).includes(query)) : this.rows;
   }
@@ -262,8 +263,11 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     this.errorMessage = '';
     this.loadRound();
     this.changeDetector.detectChanges();
-    const select = document.getElementById('admin-round');
-    (select instanceof HTMLSelectElement && !select.disabled ? select : document.getElementById('admin-tab-scores'))?.focus();
+    // NgModel applies [disabled] in a microtask, so the select is still disabled right after detectChanges: wait one task.
+    setTimeout(() => {
+      const select = document.getElementById('admin-round');
+      (select instanceof HTMLSelectElement && !select.disabled ? select : document.getElementById('admin-tab-scores'))?.focus();
+    });
   }
 
   /**
