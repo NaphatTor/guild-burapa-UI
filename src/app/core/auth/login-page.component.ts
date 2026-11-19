@@ -35,6 +35,10 @@ export class LoginPageComponent {
   registrationPasswordConfirm = '';
   private registrationUid: string | null = null;
   registrationBusy = false;
+  /** ข้อความผิดพลาดของฟอร์มสมัคร แสดงเหนือปุ่มส่งคำขอ (ไม่ใช่ท้ายการ์ดที่มือถือต้องเลื่อนลงไปหา) */
+  registrationError = '';
+  /** ส่งคำขอสมัครสำเร็จแล้วในหน้านี้ แสดงข้อความยืนยันจนกว่าบัญชีจะเปลี่ยน */
+  registrationSent = false;
   showPassword = false;
   submitting = false;
   errorMessage = '';
@@ -65,6 +69,7 @@ export class LoginPageComponent {
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
       if (state.uid !== this.registrationUid) {
         this.registrationUid = state.uid;
+        this.registrationError = ''; this.registrationSent = false;
         this.gameName = ''; this.registrationUsername = '';
         this.registrationPassword = ''; this.registrationPasswordConfirm = '';
       }
@@ -107,7 +112,7 @@ export class LoginPageComponent {
     const name = this.username.trim();
     if (!only || only === 'username') {
       this.usernameError = !name ? 'กรุณากรอกชื่อผู้ใช้'
-        : !USERNAME_RULE.test(name) ? 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, จุด, ขีดกลาง หรือขีดล่าง' : '';
+        : !USERNAME_RULE.test(name) ? 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, . - หรือ _' : '';
     }
     if (!only || only === 'password') {
       this.passwordError = !this.password ? 'กรุณากรอกรหัสผ่าน'
@@ -160,24 +165,31 @@ export class LoginPageComponent {
 
   async register(): Promise<void> {
     if (this.registrationBusy) return;
-    this.errorMessage = '';
+    this.errorMessage = ''; this.registrationError = '';
+    // The game name may be Thai or any language; only the username (the sign-in name) is limited to a-z, 0-9, . - _.
     if (!this.gameName.trim() || this.gameName.trim().length > 100) {
-      this.errorMessage = 'กรุณากรอกชื่อในเกม 1–100 ตัวอักษร'; return;
+      this.failRegistration('register-game', 'กรุณากรอกชื่อในเกม 1–100 ตัวอักษร (พิมพ์ภาษาไทยได้)'); return;
     }
-    if (!USERNAME_RULE.test(this.registrationUsername.trim())) {
-      this.errorMessage = 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, จุด, ขีดกลาง หรือขีดล่าง'; return;
+    const username = this.registrationUsername.trim();
+    if (!USERNAME_RULE.test(username)) {
+      this.failRegistration('register-username', /[\u0E00-\u0E7F]/u.test(username)
+        ? 'ชื่อผู้ใช้ใช้ภาษาไทยไม่ได้ เพราะใช้เป็นชื่อเข้าสู่ระบบ ใช้ A–Z, a–z, 0–9, . - หรือ _ (ชื่อในเกมพิมพ์ภาษาไทยได้ตามปกติ)'
+        : 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, . - หรือ _'); return;
     }
     if (this.registrationPassword.length < 6 || this.registrationPassword.length > 20) {
-      this.errorMessage = PASSWORD_LENGTH_MESSAGE; return;
+      this.failRegistration('register-password', PASSWORD_LENGTH_MESSAGE); return;
     }
     if (this.registrationPassword !== this.registrationPasswordConfirm) {
-      this.errorMessage = 'รหัสผ่านทั้งสองช่องไม่ตรงกัน'; return;
+      this.failRegistration('register-password-confirm', 'รหัสผ่านทั้งสองช่องไม่ตรงกัน'); return;
     }
     this.registrationBusy = true;
-    try { await this.auth.registerGoogle(this.gameName, this.registrationUsername, this.registrationPassword); }
+    try {
+      await this.auth.registerGoogle(this.gameName, this.registrationUsername, this.registrationPassword);
+      this.registrationSent = true;
+    }
     catch (error) {
       const failure = toApiError(error);
-      this.errorMessage = failure.status === 409 ? 'ชื่อผู้ใช้นี้ถูกใช้แล้ว หรือข้อมูลคำขอไม่ตรงกับที่จองไว้ กรุณาตรวจสอบสิทธิ์อีกครั้ง'
+      this.registrationError = failure.status === 409 ? 'ชื่อผู้ใช้นี้ถูกใช้แล้ว หรือข้อมูลคำขอไม่ตรงกับที่จองไว้ กรุณาตรวจสอบสิทธิ์อีกครั้ง'
         : error && typeof error === 'object' && 'code' in error && String(error.code).startsWith('auth/') ? authErrorMessage(error)
         : 'ส่งคำขอไม่สำเร็จ กดตรวจสอบสิทธิ์อีกครั้งเพื่อตรวจสถานะก่อนลองใหม่';
     }
@@ -185,6 +197,12 @@ export class LoginPageComponent {
       this.registrationPassword = ''; this.registrationPasswordConfirm = '';
       this.registrationBusy = false; this.cdr.markForCheck();
     }
+  }
+
+  /** แสดงข้อผิดพลาดของฟอร์มสมัครเหนือปุ่มส่ง แล้วพา focus ไปช่องที่ต้องแก้ */
+  private failRegistration(field: string, message: string): void {
+    this.registrationError = message;
+    setTimeout(() => document.getElementById(field)?.focus());
   }
 
   /** ย้าย focus ไปช่องที่ระบุหลังหน้าจออัปเดต ถ้าช่องยังถูกปิดอยู่ (กำลังเปิดกลับหลังส่งฟอร์ม) จะลองอีกครั้งในรอบถัดไป */

@@ -237,6 +237,8 @@ button.google:hover:not(:disabled) .google-mark { transform: rotate(360deg); }
 .register label { margin-top: 13px; }
 .register .hint { margin-top: 6px; }
 .register .wide { margin-top: 22px; }
+.register .register-error { margin: 16px 0 0; }
+.register-sent { margin: 16px 0 0; padding: 12px 14px; border-radius: 14px; border: 1px solid #7ee2a866; background: #7ee2a81f; color: var(--lg-ink); font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .actions > * { flex: 1 1 auto; }
 form.shake { animation: lg-shake 480ms var(--ease); }

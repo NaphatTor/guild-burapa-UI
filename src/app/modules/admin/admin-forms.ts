@@ -52,7 +52,7 @@ function active(value: ActiveChoice): boolean {
 export function createAccountPayload(form: { username: string; password: string; role: string; memberId: string },
   knownMemberIds: readonly string[] = []): CreateAccountRequest {
   const username = form.username.trim().toLowerCase();
-  requireValue(/^[a-z0-9._-]{3,50}$/.test(username), 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว ใช้เฉพาะ A–Z, 0–9, จุด, ขีดกลาง หรือขีดล่าง');
+  requireValue(/^[a-z0-9._-]{3,50}$/.test(username), 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว ใช้เฉพาะ A–Z, 0–9, . - หรือ _');
   const selectedRole = role(form.role);
   const mapping = form.memberId.trim() ? memberId(form.memberId, knownMemberIds) : null;
   requireValue(selectedRole !== 'MEMBER' || mapping !== null, 'บัญชี MEMBER ต้องระบุ memberId');

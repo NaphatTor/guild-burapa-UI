@@ -58,7 +58,8 @@
 .mobile-nav, .menu-scrim { display: none; }
 
 /* Login and access-denied: no header or menu, the scene fills the viewport. */
-.auth-mode .layout { grid-template-columns: minmax(0, 1fr); }
+/* .app-shell.auth-mode outranks .has-nav, so the tablet rule below cannot bring back an empty menu column on these pages. */
+.app-shell.auth-mode .layout { display: grid; grid-template-columns: minmax(0, 1fr); }
 .auth-mode .side, .auth-mode .topbar, .auth-mode .connecting, .auth-mode .mobile-nav { display: none; }
 .auth-mode .content { padding: 0; max-width: none; animation: none; }
 

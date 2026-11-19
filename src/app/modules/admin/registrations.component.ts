@@ -86,7 +86,7 @@ export class RegistrationsComponent {
     const draft = this.drafts[row.uid];
     const username = (row.username ?? draft.username).trim().toLowerCase(); const memberId = draft.memberId.trim();
     if (!/^[a-z0-9._-]{3,50}$/.test(username) || !memberId) {
-      this.error = 'กรอกชื่อผู้ใช้ 3–50 ตัว (อังกฤษ ตัวเลข จุด ขีดกลาง ขีดล่าง) และ memberId'; return;
+      this.error = 'กรอกชื่อผู้ใช้ 3–50 ตัว (อังกฤษ ตัวเลข . - หรือ _) และ memberId'; return;
     }
     this.busy = true; this.error = ''; this.message = '';
     this.request = this.api.approveRegistration(row.uid, username, memberId).subscribe({
