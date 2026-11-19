@@ -12,13 +12,83 @@
     <div class="empty" *ngIf="!overview?.rounds?.length">ยังไม่มีรอบแข่ง สร้างรอบแรกก่อน <button class="outline" type="button" (click)="startNewRound()">สร้างรอบใหม่</button></div>
     <ng-container *ngIf="overview?.rounds?.length">
       <label for="admin-round">รอบที่บันทึก</label>
-      <select id="admin-round" [ngModel]="roundNo" (ngModelChange)="onRoundChange($event)" [disabled]="busy || dirtyCount > 0">
+      <select id="admin-round" [ngModel]="roundNo" (ngModelChange)="onRoundChange($event)" [disabled]="busy || dirtyCount > 0 || pasteOpen">
         <option *ngFor="let round of roundsNewestFirst" [ngValue]="round.roundNo">รอบ {{ round.roundNo }} · {{ thaiDate(round.date) }}</option>
       </select>
       <p class="hint" *ngIf="dirtyCount > 0">บันทึกหรือยกเลิกการแก้ไขก่อนเปลี่ยนรอบ</p>
+      <p class="hint" *ngIf="pasteOpen">ปิดแผงวางรายชื่อก่อนเปลี่ยนรอบ</p>
       <p class="hint">กรอกแล้ว {{ recordedCount }} / {{ rows.length }} คน · เกณฑ์ผ่าน {{ formatNumber(overview?.passThreshold) }} · ช่องว่าง = ยังไม่บันทึก</p>
       <div class="message loading-line" role="status" *ngIf="rowsLoading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดคะแนนของรอบนี้…</div>
       <div class="error" role="alert" *ngIf="rowsError">{{ rowsError }} <button class="outline" type="button" (click)="retryRows()">ลองโหลดใหม่</button></div>
+      <div class="paste-open" *ngIf="!pasteOpen && !rowsLoading && !rowsError && rows.length">
+        <button id="paste-open" type="button" class="outline" [disabled]="!canPaste" (click)="openPaste()">วางรายชื่อและคะแนน</button>
+        <small class="hint" *ngIf="dirtyCount > 0">บันทึกหรือยกเลิกคะแนนที่กรอกทีละคนก่อน จึงวางรายชื่อได้</small>
+        <small class="hint" *ngIf="!dirtyCount && pasteText.trim()">มีข้อความที่วางไว้ค้างอยู่ กดเพื่อกลับไปตรวจต่อ</small>
+      </div>
+
+      <div class="paste" *ngIf="pasteOpen" role="region" aria-labelledby="paste-title">
+        <h3 id="paste-title">วางรายชื่อและคะแนน · รอบ {{ roundNo }}</h3>
+        <label for="paste-text">ข้อความจากแชตหรือตารางที่คัดลอกจากชีต</label>
+        <p class="hint" id="paste-help">หนึ่งบรรทัดต่อหนึ่งคน: <code>ชื่อ⇥คะแนน</code> (คัดลอกจากชีต), <code>ชื่อ,คะแนน</code> หรือตาราง <code>| อันดับ | ชื่อ | คะแนน |</code>
+          · จับคู่กับชื่อในเกมของสมาชิกที่ยังอยู่ในกิลด์ · คะแนน 0 บันทึกได้ · สมาชิกที่ไม่อยู่ในข้อความคงคะแนนเดิม</p>
+        <textarea id="paste-text" rows="8" spellcheck="false" autocomplete="off" aria-describedby="paste-help" [(ngModel)]="pasteText" [disabled]="busy"
+          placeholder="เช่น&#10;มะลิ ขาว&#9;512&#10;Rose Queen,1,208&#10;| 6 | ดาวเรือง | 0 |"></textarea>
+        <div class="actions">
+          <button type="button" class="outline" [disabled]="busy" (click)="closePaste()">กลับไปกรอกทีละคน</button>
+          <button type="button" class="outline" [disabled]="busy || (!pasteText && !pasteRows.length)" (click)="clearPaste()">ล้างข้อความ</button>
+          <button type="button" class="primary" [disabled]="busy || !pasteText.trim()" (click)="checkPaste()">{{ pasteCheckedText === null ? 'ตรวจรายการ' : 'ตรวจใหม่' }}</button>
+        </div>
+        <p class="hint" role="status" *ngIf="pasteNote">{{ pasteNote }}</p>
+        <div class="notice warn" role="status" *ngIf="pasteStale && pasteRows.length">ข้อความถูกแก้หลังตรวจ กด “ตรวจใหม่” ก่อนบันทึก</div>
+
+        <ng-container *ngIf="pasteRows.length">
+          <p class="hint paste-summary" role="status">
+            จะบันทึก {{ pasteCount('save') }} คน · คะแนนเท่าเดิม {{ pasteCount('same') }} · มีปัญหา {{ pasteCount('problem') }} · ข้าม {{ pasteCount('skip') }}
+          </p>
+          <div class="table-wrap">
+            <table class="paste-table">
+              <caption class="sr-only">ตัวอย่างคะแนนรอบ {{ roundNo }} ก่อนบันทึก</caption>
+              <thead><tr><th scope="col">บันทึก</th><th scope="col">บรรทัด</th><th scope="col">ชื่อที่วาง</th><th scope="col">สมาชิก</th>
+                <th scope="col" class="num">คะแนนเดิม</th><th scope="col" class="num">คะแนนใหม่</th><th scope="col">สถานะ</th></tr></thead>
+              <tbody>
+                <tr *ngFor="let row of pasteRows; trackBy: trackPaste" [class]="'paste-' + pasteStatus(row)">
+                  <td><input type="checkbox" [id]="'paste-include-' + row.lineNo" [attr.aria-label]="'บันทึกบรรทัด ' + row.lineNo"
+                    [checked]="row.include && canIncludePaste(row)" [disabled]="busy || pasteStale || !canIncludePaste(row)" (change)="togglePaste(row, $any($event.target).checked)"></td>
+                  <td>{{ row.lineNo }}</td>
+                  <td class="pasted">{{ row.name || row.text }}</td>
+                  <td>
+                    <ng-container *ngIf="row.matchCount === 1"><span>{{ pasteMemberName(row) }}</span></ng-container>
+                    <ng-container *ngIf="row.matchCount !== 1 && row.name">
+                      <label class="sr-only" [for]="'paste-member-' + row.lineNo">เลือกสมาชิกของบรรทัด {{ row.lineNo }}</label>
+                      <select [id]="'paste-member-' + row.lineNo" [ngModel]="row.memberId" (ngModelChange)="choosePasteMember(row, $event)" [disabled]="busy || pasteStale"
+                        [attr.aria-invalid]="row.memberId ? null : 'true'">
+                        <option value="">— {{ row.matchCount > 1 ? 'เลือกคนที่ถูกต้อง' : 'เลือกสมาชิก' }} —</option>
+                        <option *ngFor="let choice of row.choices" [value]="choice.memberId">{{ choice.name }}</option>
+                      </select>
+                    </ng-container>
+                    <span *ngIf="!row.name">—</span>
+                  </td>
+                  <td class="num">{{ pasteOld(row) }}</td>
+                  <td class="num">{{ row.score === null ? (row.scoreText || '—') : formatNumber(row.score) }}</td>
+                  <td class="status">
+                    <span *ngIf="pasteStatus(row) === 'save'">จะบันทึก</span>
+                    <span *ngIf="pasteStatus(row) === 'same'">คะแนนเท่าเดิม ไม่ส่ง</span>
+                    <span *ngIf="pasteStatus(row) === 'skip'">ข้าม</span>
+                    <ul class="problems" *ngIf="pasteProblems(row).length"><li *ngFor="let problem of pasteProblems(row)">{{ problem }}</li></ul>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="actions">
+            <button type="button" class="primary" [disabled]="busy || pasteStale || !pasteToSave.length" (click)="confirmPaste()">
+              <span class="spinner" *ngIf="busy" aria-hidden="true"></span>ยืนยันบันทึกคะแนนรอบ {{ roundNo }} ({{ pasteToSave.length }} คน)
+            </button>
+          </div>
+        </ng-container>
+      </div>
+
+      <ng-container *ngIf="!pasteOpen">
       <div class="row-filter" *ngIf="!rowsLoading && !rowsError && rows.length">
         <label class="sr-only" for="score-member-filter">ค้นหาชื่อสมาชิก</label>
         <input id="score-member-filter" type="search" autocomplete="off" placeholder="พิมพ์ชื่อสมาชิกเพื่อค้นหา…" [(ngModel)]="memberQuery">
@@ -47,6 +117,7 @@
           <span class="spinner" *ngIf="busy" aria-hidden="true"></span>บันทึกคะแนนรอบ {{ roundNo }}{{ dirtyCount ? ' (' + dirtyCount + ' คน)' : '' }}
         </button>
       </div>
+      </ng-container>
     </ng-container>
   </div>
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { authErrorMessage, isCredentialError } from './auth.errors';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.component';
 import { toApiError } from '../api/api-error';
+import { startLoginMotion } from './login-motion';
 
 const USERNAME_RULE = /^[A-Za-z0-9._-]{3,50}$/;
 const CREDENTIAL_MESSAGE = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
@@ -46,18 +47,21 @@ export class LoginPageComponent {
   shaking = false;
   /** The access-denied route reuses this page; say why the user landed here. */
   readonly deniedPage = this.route.snapshot.routeConfig?.path === 'auth/access-denied';
-  // Decorative petals only; each one drifts at its own pace (hidden for reduced motion and from assistive technology).
-  readonly petals = [
-    { x: '6%', size: 14, duration: '19s', delay: '-3s', dx: '7vw' }, { x: '17%', size: 10, duration: '23s', delay: '-11s', dx: '-5vw' },
-    { x: '29%', size: 18, duration: '27s', delay: '-7s', dx: '9vw' }, { x: '41%', size: 12, duration: '21s', delay: '-16s', dx: '-8vw' },
-    { x: '54%', size: 16, duration: '25s', delay: '-2s', dx: '6vw' }, { x: '66%', size: 10, duration: '20s', delay: '-13s', dx: '-6vw' },
-    { x: '78%', size: 20, duration: '29s', delay: '-9s', dx: '8vw' }, { x: '90%', size: 12, duration: '22s', delay: '-5s', dx: '-9vw' }
-  ];
+  private sceneEl: HTMLElement | null = null;
+  private stopMotion: (() => void) | null = null;
+  /** เริ่ม motion ตกแต่ง (หิ่งห้อย, parallax, การ์ดเอียง) เมื่อฉากถูกสร้าง และหยุดเมื่อฉากหายไป */
+  @ViewChild('scene') set scene(ref: ElementRef<HTMLElement> | undefined) {
+    const el = ref?.nativeElement ?? null;
+    if (el === this.sceneEl) return;
+    this.stopMotion?.();
+    this.sceneEl = el;
+    this.stopMotion = el ? startLoginMotion(el) : null;
+  }
   private shakeTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** ล้าง timer ตอนปิดหน้า และเมื่อล็อกอินสำเร็จพาไปหน้าที่ขอ (เฉพาะ /inventory หรือ /admin ภายในแอป ไม่รับ URL ภายนอก) */
   constructor() {
-    inject(DestroyRef).onDestroy(() => { if (this.shakeTimer) clearTimeout(this.shakeTimer); });
+    inject(DestroyRef).onDestroy(() => { if (this.shakeTimer) clearTimeout(this.shakeTimer); this.stopMotion?.(); });
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
       if (state.uid !== this.registrationUid) {
         this.registrationUid = state.uid;

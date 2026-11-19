@@ -670,6 +670,121 @@ test('ADMIN saves only changed score entries and clears back to not recorded', a
   assert.match(admin.querySelector('.success')!.textContent!, /บันทึกคะแนนรอบ 7 แล้ว 2 คน/);
 });
 
+async function openPaste(fixture: { whenStable(): Promise<unknown> }, root: HTMLElement) {
+  root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
+  const admin = root.querySelector('app-performance-admin') as HTMLElement;
+  admin.querySelector<HTMLButtonElement>('#paste-open')!.click(); await fixture.whenStable();
+  return admin;
+}
+const button = (root: HTMLElement, text: string) => [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes(text))!;
+function textarea(root: HTMLElement, value: string): void {
+  const element = root.querySelector<HTMLTextAreaElement>('#paste-text')!;
+  element.value = value; element.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+test('ADMIN pastes names and scores: preview shows old/new and problems, saves only chosen changed rows', async () => {
+  const saves: { round: number; entries: ScoreWrite[] }[] = [];
+  const { fixture, root } = await rosterFixture('ADMIN', saves);
+  root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
+  const admin = root.querySelector('app-performance-admin') as HTMLElement;
+  admin.querySelector<HTMLSelectElement>('#admin-round')!.value = admin.querySelector<HTMLSelectElement>('#admin-round')!.options[1].value;
+  admin.querySelector<HTMLSelectElement>('#admin-round')!.dispatchEvent(new Event('change')); await fixture.whenStable();
+  assert.match(admin.querySelector<HTMLSelectElement>('#admin-round')!.selectedOptions[0].textContent!, /รอบ 6/);
+  admin.querySelector<HTMLButtonElement>('#paste-open')!.click(); await fixture.whenStable();
+  assert.equal(admin.querySelector('#admin-round')!.hasAttribute('disabled'), true, 'the round is locked while pasting');
+  assert.equal(admin.querySelector('.score-rows'), null, 'the one-by-one list steps aside while pasting');
+  textarea(admin, ['| อันดับ | ชื่อ | คะแนน |', '|---|---|---|', '| 6 |  DOM Player  | 1,021 |', '| 7 | Low Player | 0 |',
+    '| 8 | Nobody Here | 300 |', '| 9 | Board Missing |  |'].join('\n'));
+  await fixture.whenStable();
+  button(admin, 'ตรวจรายการ').click(); await fixture.whenStable();
+  const rows = [...admin.querySelectorAll('.paste-table tbody tr')];
+  assert.equal(rows.length, 4);
+  assert.match(rows[0].textContent!, /DOM Player.*1,021.*1,021.*คะแนนเท่าเดิม/s, 'same score is not sent');
+  assert.match(rows[1].textContent!, /Low Player/); assert.match(rows[1].textContent!, /ข้าม|คะแนนเท่าเดิม/, 'round 6 already holds 0 for Low Player');
+  assert.match(rows[2].textContent!, /ไม่พบชื่อนี้ในสมาชิกที่ยังอยู่ในกิลด์/);
+  assert.match(rows[3].textContent!, /ไม่มีคะแนน.*ไม่มีข้อมูลคะแนน/s, 'old NO_SCORE shown; empty cell reported as no data');
+  assert.match(admin.querySelector('.paste-summary')!.textContent!, /จะบันทึก 0 คน/);
+  assert.equal(button(admin, 'ยืนยันบันทึกคะแนนรอบ 6').disabled, true);
+  // Fix the text: change Low Player to 50 and give Board Missing a score, then check again.
+  textarea(admin, 'DOM Player\t1021\nLow Player,50\nBoard Missing\t0\nNobody Here,300'); await fixture.whenStable();
+  assert.match(admin.textContent!, /ข้อความถูกแก้หลังตรวจ/);
+  assert.equal(button(admin, 'ยืนยันบันทึกคะแนนรอบ 6').disabled, true, 'a stale preview cannot be saved');
+  button(admin, 'ตรวจใหม่').click(); await fixture.whenStable();
+  assert.match(admin.querySelector('.paste-summary')!.textContent!, /จะบันทึก 2 คน · คะแนนเท่าเดิม 1 · มีปัญหา 1/);
+  button(admin, 'ยืนยันบันทึกคะแนนรอบ 6 (2 คน)').click(); await fixture.whenStable();
+  assert.deepEqual(saves, [{ round: 6, entries: [{ memberId: 'm2', kind: 'SCORE', score: 50 }, { memberId: 'm3', kind: 'SCORE', score: 0 }] }],
+    'only selected, changed rows; nobody else in round 6 is touched');
+  assert.match(admin.querySelector('.success')!.textContent!, /วางคะแนนรอบ 6: บันทึกสำเร็จ 2 คน/);
+  assert.equal(admin.querySelector('.paste'), null, 'the panel closes after a full save');
+  assert.ok(admin.querySelector('.score-rows'), 'one-by-one entry is still there');
+});
+
+test('ADMIN picks the right member for duplicate in-game names and skips a row', async () => {
+  const saves: { round: number; entries: ScoreWrite[] }[] = [];
+  const overview = perfOverview();
+  overview.members.push({ memberId: 'm4', gameName: 'Twin', nickname: 'หนึ่ง', donation: null, scores: [] },
+    { memberId: 'm5', gameName: 'Twin', nickname: 'สอง', donation: null, scores: [] });
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    { provide: InventoryApiService, useValue: { list: () => of(rows) } },
+    { provide: MemberApiService, useValue: { list: () => of([member]) } },
+    { provide: FlowerApiService, useValue: { list: () => of(flowers) } },
+    { provide: PerformanceApiService, useValue: { ...emptyPerformance, overview: () => of(overview),
+      saveScores: (round: number, entries: ScoreWrite[]) => { saves.push({ round, entries }); return of(undefined); } } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(GuildLeaguePageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  const admin = await openPaste(fixture, fixture.nativeElement as HTMLElement);
+  textarea(admin, 'Twin,400\nDOM Player,700\nDOM Player,710'); await fixture.whenStable();
+  button(admin, 'ตรวจรายการ').click(); await fixture.whenStable();
+  const rowsNow = [...admin.querySelectorAll('.paste-table tbody tr')];
+  assert.match(rowsNow[0].textContent!, /ตรงกับสมาชิก 2 คน/);
+  assert.match(rowsNow[1].textContent!, /ชื่อซ้ำกับบรรทัดที่ 3/); assert.match(rowsNow[2].textContent!, /ชื่อซ้ำกับบรรทัดที่ 2/);
+  const choose = admin.querySelector<HTMLSelectElement>('#paste-member-1')!;
+  assert.deepEqual([...choose.options].map((o) => o.textContent!.trim()).slice(1).sort(), ['Twin (สอง)', 'Twin (หนึ่ง)'].sort(), 'only the matching members are offered');
+  choose.value = 'm5'; choose.dispatchEvent(new Event('change')); await fixture.whenStable();
+  const keep = admin.querySelector<HTMLInputElement>('#paste-include-3')!;
+  keep.click(); await fixture.whenStable();
+  assert.equal(admin.querySelector<HTMLInputElement>('#paste-include-2')!.disabled, true, 'the other line for the same member cannot also be chosen');
+  assert.match(admin.querySelector('.paste-summary')!.textContent!, /จะบันทึก 2 คน/);
+  button(admin, 'ยืนยันบันทึกคะแนนรอบ 7').click(); await fixture.whenStable();
+  assert.deepEqual(saves, [{ round: 7, entries: [{ memberId: 'm5', kind: 'SCORE', score: 400 }, { memberId: 'm1', kind: 'SCORE', score: 710 }] }]);
+});
+
+test('A failed paste save keeps the text and preview for another try', async () => {
+  let fail = true; const saves: ScoreWrite[][] = [];
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    { provide: InventoryApiService, useValue: { list: () => of(rows) } },
+    { provide: MemberApiService, useValue: { list: () => of([member]) } },
+    { provide: FlowerApiService, useValue: { list: () => of(flowers) } },
+    { provide: PerformanceApiService, useValue: { ...emptyPerformance, overview: () => of(perfOverview()),
+      saveScores: (_: number, entries: ScoreWrite[]) => { saves.push(entries); return fail ? throwError(() => new ApiError('DATA_UNAVAILABLE', 503)) : of(undefined); } } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(GuildLeaguePageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  const admin = await openPaste(fixture, fixture.nativeElement as HTMLElement);
+  textarea(admin, 'Low Player\t0'); await fixture.whenStable();
+  button(admin, 'ตรวจรายการ').click(); await fixture.whenStable();
+  button(admin, 'ยืนยันบันทึกคะแนนรอบ 7 (1 คน)').click(); await fixture.whenStable();
+  assert.match(admin.querySelector('.error')!.textContent!, /บันทึกคะแนนที่วางไม่สำเร็จ.*ข้อความและตัวอย่างยังอยู่/s);
+  assert.equal(admin.querySelector<HTMLTextAreaElement>('#paste-text')!.value, 'Low Player\t0');
+  assert.equal(admin.querySelectorAll('.paste-table tbody tr').length, 1);
+  fail = false;
+  button(admin, 'ยืนยันบันทึกคะแนนรอบ 7 (1 คน)').click(); await fixture.whenStable();
+  assert.deepEqual(saves, [[{ memberId: 'm2', kind: 'SCORE', score: 0 }], [{ memberId: 'm2', kind: 'SCORE', score: 0 }]]);
+  assert.match(admin.querySelector('.success')!.textContent!, /บันทึกสำเร็จ 1 คน/);
+});
+
+test('Paste is blocked while one-by-one edits are unsaved', async () => {
+  const { fixture, root } = await rosterFixture('ADMIN');
+  root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
+  const admin = root.querySelector('app-performance-admin') as HTMLElement;
+  input(admin, '#score-m1', '5'); await fixture.whenStable();
+  assert.equal(admin.querySelector<HTMLButtonElement>('#paste-open')!.disabled, true);
+  assert.match(admin.textContent!, /บันทึกหรือยกเลิกคะแนนที่กรอกทีละคนก่อน/);
+});
+
 test('Theme toggle switches dark and light on <html>, remembers the choice and names the next mode', async () => {
   const root = document.documentElement;
   root.removeAttribute('data-theme'); window.localStorage.removeItem(THEME_STORAGE_KEY);

@@ -40,13 +40,17 @@ export function toApiError(error: unknown): ApiError {
     if (body && typeof body === 'object' && 'error' in body) {
       const detail: unknown = body.error;
       if (detail && typeof detail === 'object' && 'code' in detail && typeof detail.code === 'string'
-          && backendCodes.has(detail.code as BackendErrorCode)) {
+        && backendCodes.has(detail.code as BackendErrorCode)) {
         return new ApiError(detail.code as BackendErrorCode, error.status);
       }
     }
     const fallback: Partial<Record<number, BackendErrorCode>> = {
-      400: 'INVALID_REQUEST', 401: 'AUTHENTICATION_REQUIRED', 403: 'ACCESS_DENIED',
-      404: 'NOT_FOUND', 409: 'CONFLICT', 503: 'DATA_UNAVAILABLE'
+      400: 'INVALID_REQUEST', 
+      401: 'AUTHENTICATION_REQUIRED', 
+      403: 'ACCESS_DENIED',
+      404: 'NOT_FOUND', 
+      409: 'CONFLICT', 
+      503: 'DATA_UNAVAILABLE'
     };
     return new ApiError(fallback[error.status] ?? 'UNKNOWN_ERROR', error.status);
   }

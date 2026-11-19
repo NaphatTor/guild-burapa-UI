@@ -5,6 +5,7 @@ import { toApiError } from '../../../../core/api/api-error';
 import type { CompetitionRound, MemberPerformance, PerformanceOverview, ScoreKind, ScoreWrite } from '../../../../core/api/api.models';
 import { formatNumber, thaiDate, todayIso } from '../../../../shared/performance/performance-view';
 import { stripDigitGrouping } from '../../../../shared/validation/integer-range.directive';
+import { matchByGameName, parsePastedScores, type PasteParseIssue } from '../../../../shared/performance/score-paste';
 
 export type AdminTab = 'scores' | 'round' | 'donation' | 'threshold';
 type EntryKind = ScoreKind | '';
@@ -12,10 +13,30 @@ type EntryKind = ScoreKind | '';
 export interface ScoreFormRow {
   memberId: string;
   name: string;
+  /** ชื่อในเกมล้วน ใช้จับคู่ตอนวางรายชื่อและคะแนน */
+  gameName: string;
   kind: EntryKind;
   score: string;
   originalKind: EntryKind;
   originalScore: string;
+}
+
+/** หนึ่งบรรทัดในตัวอย่างก่อนบันทึกของ “วางรายชื่อและคะแนน” */
+export interface PastePreviewRow {
+  lineNo: number;
+  text: string;
+  name: string;
+  scoreText: string;
+  score: number | null;
+  parseIssue: PasteParseIssue | null;
+  /** จำนวนสมาชิกที่ชื่อในเกมตรงกับชื่อที่วาง (0 = ไม่พบ, >1 = ชื่อซ้ำกันหลายคน) */
+  matchCount: number;
+  /** สมาชิกที่ให้แอดมินเลือกเองเมื่อจับคู่อัตโนมัติไม่ได้ (คนที่ชื่อตรง หรือทุกคนถ้าไม่พบ) */
+  choices: { memberId: string; name: string }[];
+  /** สมาชิกที่จะบันทึก ('' = ยังไม่ได้เลือก) */
+  memberId: string;
+  /** แอดมินเลือกให้บันทึกแถวนี้ (ติ๊กออก = ข้าม) */
+  include: boolean;
 }
 
 const MAX_BATCH = 200;
@@ -66,6 +87,18 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   confirmLowerTotal = false;
   // Threshold
   threshold = '';
+  // Paste names and scores
+  /** แผง “วางรายชื่อและคะแนน” เปิดอยู่ (ซ่อนรายการกรอกทีละคนชั่วคราว ข้อความที่วางไม่หายเมื่อปิด) */
+  pasteOpen = false;
+  pasteText = '';
+  /** ข้อความที่ใช้สร้างตัวอย่างล่าสุด null = ยังไม่ได้ตรวจ ถ้าต่างจาก pasteText ต้องตรวจใหม่ก่อนบันทึก */
+  pasteCheckedText: string | null = null;
+  /** รอบที่ตัวอย่างนี้ตรวจไว้ ถ้ารอบเปลี่ยนตัวอย่างใช้ไม่ได้แล้ว */
+  pasteRound = 0;
+  pasteRows: PastePreviewRow[] = [];
+  pasteNote = '';
+  /** คะแนนที่เก็บไว้ของแต่ละสมาชิก ณ ตอนตรวจ (ใช้แสดงคะแนนเดิมและตัดคนที่คะแนนเท่าเดิมออก) */
+  private pasteBaseline = new Map<string, { kind: EntryKind; score: string }>();
 
   readonly thaiDate = thaiDate;
   readonly formatNumber = formatNumber;
@@ -200,6 +233,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
   loadRound(): void {
     const overview = this.overview;
     this.rowsRequest.unsubscribe(); this.rowsLoading = false; this.rowsError = ''; this.scoresChecked = false;
+    if (this.pasteRound !== this.roundNo) this.resetPastePreview();
     if (!overview || !this.roundNo) { this.rows = []; return; }
     if (overview.scoreRounds.includes(this.roundNo)) { this.rows = this.formRows(overview.members); return; }
     // Window = this round and every newer one (by roundNo, whatever the API order). A round just created and not in
@@ -339,6 +373,159 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
     this.run(this.api.saveThreshold(value), () => `ตั้งเกณฑ์ผ่านเป็น ${formatNumber(value)} คะแนนแล้ว`);
   }
 
+  // ---------- วางรายชื่อและคะแนน ----------
+
+  /** เปิดปุ่มวางได้เมื่อโหลดรายชื่อรอบนี้แล้ว และไม่มีคะแนนที่กรอกทีละคนค้างอยู่ (กันสองทางเขียนทับกัน) */
+  get canPaste(): boolean { return !this.busy && !this.rowsLoading && !this.rowsError && this.rows.length > 0 && !this.dirtyCount; }
+
+  /** เปิดแผงวางข้อความ (ข้อความและตัวอย่างเดิมยังอยู่) แล้วพา focus ไปที่ช่องวาง */
+  openPaste(): void {
+    if (!this.canPaste) return;
+    this.pasteOpen = true; this.message = ''; this.errorMessage = '';
+    this.changeDetector.detectChanges();
+    document.getElementById('paste-text')?.focus();
+  }
+
+  /** ปิดแผงกลับไปกรอกทีละคน ข้อความที่วางยังเก็บไว้ (ล้างเองด้วยปุ่มล้างข้อความ) */
+  closePaste(): void {
+    this.pasteOpen = false; this.errorMessage = '';
+    this.changeDetector.detectChanges();
+    document.getElementById('paste-open')?.focus();
+  }
+
+  /** ล้างข้อความและตัวอย่าง */
+  clearPaste(): void { this.pasteText = ''; this.resetPastePreview(); }
+
+  /** อ่านข้อความ จับคู่ชื่อในเกมกับสมาชิกที่ยังอยู่ในกิลด์ แล้วสร้างตัวอย่างพร้อมปัญหาของแต่ละแถว */
+  checkPaste(): void {
+    this.errorMessage = ''; this.message = '';
+    const parsed = parsePastedScores(this.pasteText, MAX_SCORE);
+    this.pasteBaseline = new Map(this.rows.map((row) => [row.memberId, { kind: row.originalKind, score: row.originalScore }]));
+    this.pasteRound = this.roundNo;
+    this.pasteCheckedText = this.pasteText;
+    const everyone = this.rows.map((row) => ({ memberId: row.memberId, name: row.name }));
+    this.pasteRows = parsed.map((line) => {
+      const matches = line.name ? matchByGameName(line.name, this.rows) : [];
+      return {
+        lineNo: line.lineNo, text: line.text, name: line.name, scoreText: line.scoreText, score: line.score, parseIssue: line.issue,
+        matchCount: matches.length,
+        choices: matches.length > 1 ? matches.map((row) => ({ memberId: row.memberId, name: row.name })) : everyone,
+        memberId: matches.length === 1 ? matches[0].memberId : '', include: false
+      };
+    });
+    // ติ๊กให้อัตโนมัติเฉพาะแถวที่ไม่มีปัญหาเลย แถวที่สมาชิกซ้ำกันปล่อยให้แอดมินเลือกเองว่าจะเก็บบรรทัดไหน
+    this.pasteRows.forEach((row) => { row.include = this.pasteUsable(row) && !this.pasteSameMember(row).length; });
+    this.pasteNote = this.pasteRows.length ? '' : 'ไม่พบรายชื่อและคะแนนในข้อความ วางข้อความก่อนแล้วกดตรวจ';
+  }
+
+  /** แอดมินเลือกสมาชิกเองให้แถวที่ชื่อไม่ตรงหรือตรงหลายคน ถ้าชนกับแถวอื่นที่ติ๊กไว้แล้วจะไม่ติ๊กให้ */
+  choosePasteMember(row: PastePreviewRow, memberId: string): void {
+    row.memberId = memberId ?? '';
+    row.include = this.pasteUsable(row) && !this.pasteConflicts(row);
+  }
+
+  /** ติ๊ก/ไม่ติ๊กบันทึกแถวนี้ */
+  togglePaste(row: PastePreviewRow, include: boolean): void { row.include = include && this.canIncludePaste(row); }
+
+  /** ข้อความถูกแก้หลังตรวจแล้ว ต้องกดตรวจใหม่ก่อนบันทึก */
+  get pasteStale(): boolean { return this.pasteCheckedText !== null && this.pasteText !== this.pasteCheckedText; }
+
+  /** แถวมีสมาชิก และคะแนนถูกต้อง (ยังไม่ดูเรื่องซ้ำ) */
+  pasteUsable(row: PastePreviewRow): boolean { return !row.parseIssue && row.score !== null && row.memberId !== ''; }
+  /** บรรทัดอื่นที่ชี้ไปสมาชิกคนเดียวกัน */
+  pasteSameMember(row: PastePreviewRow): PastePreviewRow[] {
+    return row.memberId ? this.pasteRows.filter((other) => other !== row && other.memberId === row.memberId) : [];
+  }
+  /** มีบรรทัดอื่นของสมาชิกคนเดียวกันที่ติ๊กบันทึกอยู่ */
+  private pasteConflicts(row: PastePreviewRow): boolean { return this.pasteSameMember(row).some((other) => other.include); }
+  /** ติ๊กบันทึกได้: ข้อมูลครบ และไม่มีบรรทัดอื่นของคนเดียวกันที่ติ๊กไว้ */
+  canIncludePaste(row: PastePreviewRow): boolean { return this.pasteUsable(row) && !this.pasteConflicts(row); }
+
+  /** ชื่อที่แสดงของสมาชิกที่จับคู่ได้ในแถวนี้ */
+  pasteMemberName(row: PastePreviewRow): string { return this.rows.find((item) => item.memberId === row.memberId)?.name ?? row.name; }
+
+  /** คะแนนเดิมของสมาชิกในแถวนี้ (ข้อความสำหรับแสดง) */
+  pasteOld(row: PastePreviewRow): string {
+    if (!row.memberId) return '—';
+    const old = this.pasteBaseline.get(row.memberId);
+    if (!old || old.kind === '') return 'ยังไม่บันทึก';
+    if (old.kind === 'SCORE') return formatNumber(Number(old.score));
+    return old.kind === 'NO_SCORE' ? 'ไม่มีคะแนน' : 'ไม่อยู่';
+  }
+  /** คะแนนใหม่ต่างจากที่เก็บไว้ (ต่างประเภท หรือคนละตัวเลข 0 กับยังไม่บันทึกถือว่าต่างกัน) */
+  pasteChanged(row: PastePreviewRow): boolean {
+    if (row.score === null || !row.memberId) return false;
+    const old = this.pasteBaseline.get(row.memberId);
+    return !old || old.kind !== 'SCORE' || old.score !== String(row.score);
+  }
+  /** ปัญหาของแถวที่ต้องให้แอดมินดู (ว่าง = ใช้ได้) */
+  pasteProblems(row: PastePreviewRow): string[] {
+    const problems: string[] = [];
+    if (row.parseIssue === 'format') problems.push('อ่านบรรทัดนี้ไม่ได้ ใช้ ชื่อ⇥คะแนน, ชื่อ,คะแนน หรือ | อันดับ | ชื่อ | คะแนน |');
+    if (row.parseIssue === 'missingName') problems.push('ไม่มีชื่อ');
+    if (row.parseIssue === 'missingScore') problems.push('ไม่มีข้อมูลคะแนน');
+    if (row.parseIssue === 'badScore') problems.push(`คะแนนไม่ถูกต้อง “${row.scoreText}” ต้องเป็นจำนวนเต็ม 0 ถึง ${formatNumber(MAX_SCORE)}`);
+    if (row.name && !row.memberId) {
+      problems.push(row.matchCount > 1 ? `ชื่อนี้ตรงกับสมาชิก ${row.matchCount} คน เลือกให้ถูกคน` : 'ไม่พบชื่อนี้ในสมาชิกที่ยังอยู่ในกิลด์ เลือกสมาชิกเองหรือข้ามแถวนี้');
+    }
+    const same = this.pasteSameMember(row);
+    if (same.length) problems.push(`ชื่อซ้ำกับบรรทัดที่ ${same.map((other) => other.lineNo).join(', ')} เลือกบันทึกได้บรรทัดเดียว`);
+    return problems;
+  }
+  /** สถานะสั้น ๆ ของแถว */
+  pasteStatus(row: PastePreviewRow): 'save' | 'same' | 'skip' | 'problem' {
+    if (row.include && this.canIncludePaste(row)) return this.pasteChanged(row) ? 'save' : 'same';
+    return this.pasteProblems(row).length ? 'problem' : 'skip';
+  }
+  /** แถวที่จะส่งจริง: ติ๊กไว้ ข้อมูลครบ ไม่ชนกับแถวอื่น และคะแนนต่างจากเดิม */
+  get pasteToSave(): PastePreviewRow[] { return this.pasteRows.filter((row) => this.pasteStatus(row) === 'save'); }
+  /** จำนวนแถวตามสถานะ สำหรับบรรทัดสรุปเหนือตาราง */
+  pasteCount(status: 'save' | 'same' | 'skip' | 'problem'): number { return this.pasteRows.filter((row) => this.pasteStatus(row) === status).length; }
+
+  /**
+   * ส่งเฉพาะแถวที่เลือกและคะแนนเปลี่ยนผ่าน API บันทึกคะแนนรายรอบเดิม (PUT .../rounds/{roundNo}/scores) ทีละไม่เกิน 200 คน
+   * สมาชิกที่ไม่อยู่ในข้อความไม่ถูกส่งไป คะแนนเดิมจึงคงอยู่ ถ้าไม่สำเร็จข้อความและตัวอย่างยังอยู่ให้ลองใหม่
+   */
+  confirmPaste(): void {
+    if (this.busy || this.pasteStale || this.pasteRound !== this.roundNo) return;
+    const rows = this.pasteToSave;
+    if (!rows.length) return;
+    const roundNo = this.roundNo;
+    const entries: ScoreWrite[] = rows.map((row) => ({ memberId: row.memberId, kind: 'SCORE', score: row.score! }));
+    const batches: Observable<void>[] = [];
+    let savedCount = 0;
+    for (let start = 0; start < entries.length; start += MAX_BATCH) {
+      const chunk = entries.slice(start, start + MAX_BATCH);
+      batches.push(this.api.saveScores(roundNo, chunk).pipe(tap({ complete: () => { savedCount += chunk.length; } })));
+    }
+    /** ทำให้ฟอร์มกรอกทีละคนและค่าเดิมในตัวอย่างตรงกับที่บันทึกแล้ว */
+    const markSaved = (entry: ScoreWrite) => {
+      const score = entry.kind === 'SCORE' ? String(entry.score) : '';
+      this.pasteBaseline.set(entry.memberId, { kind: 'SCORE', score });
+      const formRow = this.rows.find((row) => row.memberId === entry.memberId);
+      if (formRow) { formRow.kind = 'SCORE'; formRow.score = score; formRow.originalKind = 'SCORE'; formRow.originalScore = score; }
+    };
+    const skipped = this.pasteRows.length - rows.length;
+    this.run(concat(...batches).pipe(toArray()), () => {
+      entries.forEach(markSaved);
+      this.pasteOpen = false; this.clearPaste();
+      return `วางคะแนนรอบ ${roundNo}: บันทึกสำเร็จ ${entries.length} คน` + (skipped ? ` (ไม่ได้บันทึก ${skipped} บรรทัดที่ข้าม คะแนนเท่าเดิม หรือมีปัญหา)` : '');
+    }, undefined, (message) => {
+      if (!savedCount) return `บันทึกคะแนนที่วางไม่สำเร็จ (${message}) ข้อความและตัวอย่างยังอยู่ กดยืนยันอีกครั้งเพื่อลองใหม่`;
+      entries.slice(0, savedCount).forEach(markSaved);
+      this.changed.emit();
+      return `วางคะแนนรอบ ${roundNo}: บันทึกสำเร็จ ${savedCount} คน แต่อีก ${entries.length - savedCount} คนยังไม่ได้บันทึก (${message}) กดยืนยันอีกครั้งเพื่อส่งส่วนที่เหลือ`;
+    });
+  }
+
+  /** trackBy ของตัวอย่างการวาง ใช้เลขบรรทัด */
+  trackPaste(_: number, row: PastePreviewRow): number { return row.lineNo; }
+
+  /** ล้างตัวอย่าง (ข้อความยังอยู่) */
+  private resetPastePreview(): void {
+    this.pasteRows = []; this.pasteCheckedText = null; this.pasteNote = ''; this.pasteBaseline = new Map(); this.pasteRound = this.roundNo;
+  }
+
   /** trackBy ของแถวฟอร์มคะแนน ใช้ memberId */
   trackMember(_: number, row: ScoreFormRow): string { return row.memberId; }
 
@@ -368,7 +555,7 @@ export class PerformanceAdminComponent implements OnChanges, OnDestroy {
       const stored = member.scores.find((score) => score.roundNo === this.roundNo);
       const kind: EntryKind = stored?.kind ?? '';
       const score = stored?.kind === 'SCORE' && stored.score !== null ? String(stored.score) : '';
-      return { memberId: member.memberId, name: this.memberName(member), kind, score, originalKind: kind, originalScore: score };
+      return { memberId: member.memberId, name: this.memberName(member), gameName: member.gameName, kind, score, originalKind: kind, originalScore: score };
     }).sort((a, b) => a.name.localeCompare(b.name, 'th'));
   }
 

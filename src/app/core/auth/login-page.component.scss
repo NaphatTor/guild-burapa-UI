@@ -1,64 +1,223 @@
+/* Login "Liquid Glass": the moonlit greenhouse behind a frosted glass card, fireflies, and gentle motion.
+   Local colours (--lg-*) are set per theme here; fonts, buttons and inputs still come from the global design system. */
 :host { display: block; }
-.login-scene { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; position: relative; }
 
-.login-form {
-  display: flex; flex-direction: column; justify-content: center; padding: 28px 12% 35px; position: relative;
-  background: radial-gradient(ellipse at 0% 20%, rgba(var(--rgb-raised), .38), transparent 60%), var(--bg);
+.login-scene {
+  --lg-bg: #100b15;
+  --lg-ink: #f8edf6;
+  --lg-muted: #d2bfd4;
+  --lg-quiet: #b9a6be;
+  --lg-line: #786380;
+  --lg-accent: #eac5de;
+  --lg-button-ink: #29182c;
+  --lg-primary: linear-gradient(110deg, #e9c9d8, #d2bad9 80%);
+  --lg-primary-glow: #c47fb03c;
+  --lg-glass-fallback: #291e34;
+  --lg-glass: radial-gradient(ellipse at 6% 0%, #f6bde329, transparent 57%), #281c35a3;
+  --lg-glass-edge: #e2bfd749;
+  --lg-rim-bright: #fff1eeca;
+  --lg-rim-soft: #e1b6df2e;
+  --lg-control: #17101ec7;
+  --lg-card-shadow: 0 22px 65px #0b061193, inset 0 1px 1px #fff5fc4a, inset 0 -2px 4px #eebce72b;
+  --lg-art-bg: #211529;
+  --lg-art-filter: none;
+  --lg-art-fade: linear-gradient(90deg, var(--lg-bg) 0%, transparent 49%), linear-gradient(0deg, #100b15d6, transparent 43%);
+  --lg-art-fade-mobile: linear-gradient(0deg, var(--lg-bg) 0%, transparent 59%), linear-gradient(175deg, #140b219e, transparent 40%);
+
+  position: relative; z-index: 1; isolation: isolate; overflow: clip;
+  min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 80px clamp(24px, 5vw, 80px) 45px;
+  background: var(--lg-bg); color: var(--lg-ink);
 }
-.login-theme { position: absolute; top: 20px; right: 20px; z-index: 3; }
-.login-brand { width: 180px; margin: 0 0 16px; }
-.login-brand .guild-wordmark { width: 180px; height: 180px; }
-h1 { font: 400 44px/1.2 var(--font-display); margin: 16px 0; }
-h1 em { color: var(--em-accent); font-style: italic; font-weight: 400; }
-.intro { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+/* Light: a pink-lilac dusk instead of white. */
+:host-context(html[data-theme="light"]) .login-scene {
+  --lg-bg: #e6cfe6;
+  --lg-ink: #331e37;
+  --lg-muted: #5e4562;
+  --lg-quiet: #6a4a6c;
+  --lg-line: #b98fb5;
+  --lg-accent: #754463;
+  --lg-primary: linear-gradient(110deg, #e6a9c9, #b99be3 80%);
+  --lg-primary-glow: #a5639a33;
+  --lg-glass-fallback: #f0d4ec;
+  --lg-glass: radial-gradient(ellipse at 6% 0%, #ffd9f080, transparent 57%), linear-gradient(160deg, #f5cfe6c9, #dcc4f0c4);
+  --lg-glass-edge: #b685b47a;
+  --lg-rim-bright: #fffaf5ef;
+  --lg-rim-soft: #9d789c51;
+  --lg-control: #f7e1f3d9;
+  --lg-card-shadow: 0 22px 60px #6b3f6a33, inset 0 1px 1px #ffffffb0, inset 0 -2px 4px #d9a9cf33;
+  --lg-art-bg: #dcc2de;
+  --lg-art-filter: brightness(1.12) saturate(.95) contrast(.92) hue-rotate(-4deg);
+  --lg-art-fade: linear-gradient(90deg, var(--lg-bg) 0%, color-mix(in srgb, var(--lg-bg) 45%, transparent) 26%, transparent 55%),
+                 linear-gradient(0deg, color-mix(in srgb, var(--lg-bg) 88%, transparent), transparent 45%),
+                 linear-gradient(#e9b8e033, #c9a6e633);
+  --lg-art-fade-mobile: linear-gradient(0deg, var(--lg-bg) 0%, transparent 59%), linear-gradient(175deg, #efcde899, transparent 42%);
+}
+
+/* ---------- Background art: breathes slowly and follows the pointer a little ---------- */
+.login-art {
+  position: absolute; z-index: -2; top: -16px; right: -24px; bottom: -16px; left: 32%;
+  overflow: hidden; container-type: size; background: var(--lg-art-bg);
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0); transition: transform 1.2s cubic-bezier(.2, .7, .2, 1);
+}
+.login-art::before, .login-art::after { content: ''; position: absolute; inset: 0; }
+.login-art::before {
+  background: url('/assets/brand/login-garden.webp') right -5px / max(210cqw, 282cqh) auto no-repeat;
+  filter: var(--lg-art-filter); transform-origin: 70% 40%;
+  animation: lg-art-in 2.6s cubic-bezier(.2, .7, .2, 1) both, lg-art-breathe 22s ease-in-out 2.6s infinite alternate;
+}
+.login-art::after { background: var(--lg-art-fade); }
+.fireflies { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+
+.login-theme { position: absolute; top: 22px; right: clamp(20px, 5vw, 80px); z-index: 3; animation: lg-drop .9s cubic-bezier(.2, .8, .2, 1) .15s both; }
+
+/* ---------- Glass card ---------- */
+.login-card {
+  position: relative; isolation: isolate; width: min(100%, 420px); padding: 31px 34px 27px;
+  border: 1px solid var(--lg-glass-edge); border-radius: 36px; background: var(--lg-glass-fallback);
+  box-shadow: var(--lg-card-shadow);
+  transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .6s cubic-bezier(.2, .7, .2, 1); will-change: transform;
+  animation: lg-card-in 1.1s cubic-bezier(.16, .84, .24, 1) .2s both;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .login-card { background: var(--lg-glass); -webkit-backdrop-filter: blur(12px) saturate(145%); backdrop-filter: blur(12px) saturate(145%); }
+}
+/* Rim light that slowly travels around the glass edge, plus a faint inner line. */
+@property --lg-rim { syntax: '<angle>'; inherits: false; initial-value: 137deg; }
+.login-card::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--lg-rim, 137deg), var(--lg-rim-bright), transparent 18% 50%, var(--lg-rim-soft) 62%, transparent 78%, var(--lg-rim-bright));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude;
+  animation: lg-rim 14s linear infinite;
+}
+.login-card::after { content: ''; position: absolute; inset: 5px; border: 1px solid #ffe6f317; border-radius: inherit; pointer-events: none; }
+:host-context(html[data-theme="light"]) .login-card::after { border-color: #ffffff5c; }
+.spot {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .5s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--lg-accent) 20%, transparent), transparent 60%);
+}
+.login-card:hover .spot { opacity: 1; }
+
+/* Guild emblem above the title (the light emblem is swapped in by the global .guild-wordmark rule). */
+.login-logo {
+  display: block; width: 132px; height: 132px; margin: -10px auto 2px; object-fit: contain;
+  filter: drop-shadow(0 6px 18px color-mix(in srgb, var(--lg-accent) 35%, transparent));
+  /* Round soft edge so the emblem's smoky backdrop melts into the glass instead of showing a square. */
+  -webkit-mask-image: radial-gradient(ellipse 62% 60% at 50% 48%, #000 80%, transparent); -webkit-mask-composite: source-over;
+  mask-image: radial-gradient(ellipse 62% 60% at 50% 48%, #000 80%, transparent); mask-composite: add;
+}
+:host-context(html[data-theme="light"]) .login-logo {
+  mix-blend-mode: multiply; filter: saturate(1.25) contrast(1.12) drop-shadow(0 4px 14px #a5639a33);
+}
+.login-logo.rise { animation: lg-rise .9s cubic-bezier(.2, .8, .2, 1) .3s both, lg-logo-glow 5s ease-in-out 1.3s infinite alternate; }
+
+h1 {
+  margin: 0 0 4px; text-align: center; font-size: 34px; line-height: 1.35; font-weight: 700; color: var(--lg-ink);
+  background: linear-gradient(100deg, var(--lg-ink) 40%, var(--lg-accent) 50%, var(--lg-ink) 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+h1.rise { animation: lg-rise .9s cubic-bezier(.2, .8, .2, 1) .35s both, lg-title-shine 6s ease-in-out 1.6s infinite; }
+.intro { text-align: center; color: var(--lg-muted); margin: 0 0 20px; }
+
+/* ---------- Fields ---------- */
 form { display: block; }
-label { margin: 13px 0 6px; }
+.field + .field { margin-top: 14px; }
+label { margin: 0 0 6px; font-weight: 600; color: var(--lg-ink); transition: color .25s; }
+.field:focus-within label { color: var(--lg-accent); }
+input:not([type='checkbox']) {
+  min-height: 49px; padding: 0 14px; border-radius: 13px;
+  background: var(--lg-control); color: var(--lg-ink); border: 1px solid var(--lg-line);
+  transition: border-color .25s, box-shadow .3s, background-color .3s;
+}
+input:not([type='checkbox']):hover { border-color: var(--lg-accent); }
+input::placeholder { color: var(--lg-quiet); }
+input:not([type='checkbox']):focus { outline: none; border-color: var(--lg-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lg-accent) 22%, transparent), 0 6px 20px color-mix(in srgb, var(--lg-accent) 18%, transparent); }
 .password-wrap { position: relative; }
 .password-wrap input { padding-right: 52px; }
-.reveal { position: absolute; right: 2px; top: 0; bottom: 0; min-width: var(--tap); min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); }
-.reveal:hover:not(:disabled) { background: none; transform: none; color: var(--text); }
-.wide { width: 100%; margin-top: 25px; }
-.google-signin { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
-.google-signin > .wide, .google-signin > .hint { margin: 0; }
-form.shake { animation: shake 480ms var(--ease); }
+.reveal { position: absolute; right: 2px; top: 0; bottom: 0; min-width: var(--tap); min-height: 0; padding: 0; border: 0; background: none; color: var(--lg-muted); }
+.reveal:hover:not(:disabled) { background: none; transform: none; color: var(--lg-accent); }
+.reveal:active:not(:disabled) { transform: scale(.88); }
+.field-error:not([hidden]) { animation: lg-rise .35s ease both; }
+
+/* ---------- Buttons ---------- */
+.wide { width: 100%; min-height: 49px; border-radius: 14px; font-weight: 700; }
+button.primary.wide {
+  position: relative; isolation: isolate; overflow: hidden; margin-top: 19px;
+  color: var(--lg-button-ink); background: var(--lg-primary); border: 1px solid #f4d9e5; box-shadow: 0 5px 25px var(--lg-primary-glow);
+}
+button.primary.wide:hover:not(:disabled) { background: var(--lg-primary); border-color: #f4d9e5; transform: translateY(-2px); box-shadow: 0 10px 34px var(--lg-primary-glow); }
+/* Shine sweeping across the main button on hover. */
+button.primary.wide::after {
+  content: ''; position: absolute; z-index: -1; inset: 0; transform: translateX(-100%); transition: transform 420ms ease-out;
+  background: linear-gradient(100deg, transparent 20%, #fff7f6a8 50%, transparent 80%);
+}
+button.primary.wide:hover:not(:disabled)::after { transform: translateX(100%); }
+.google-signin { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.divider { display: flex; gap: 11px; align-items: center; color: var(--lg-quiet); font-size: 14px; }
+.divider::before, .divider::after { content: ''; height: 1px; flex: 1; background: var(--lg-line); }
+button.google { margin: 0; color: var(--lg-ink); background: var(--lg-control); border: 1px solid var(--lg-line); }
+button.google:hover:not(:disabled) { background: var(--lg-control); border-color: var(--lg-accent); transform: translateY(-2px); }
+.google-mark {
+  display: inline-block; font: 800 19px/1 Arial, sans-serif; transition: transform .6s cubic-bezier(.3, 1.6, .5, 1);
+  background: conic-gradient(#4285f4 0deg 103deg, #34a853 103deg 188deg, #fbbc05 188deg 234deg, #ea4335 234deg 319deg, #4285f4 319deg);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+button.google:hover:not(:disabled) .google-mark { transform: rotate(360deg); }
+.hint { color: var(--lg-quiet); line-height: 1.55; }
+.google-signin > .hint { margin: 2px 0 0; }
+
+/* Registration and signed-in states keep their layout, inside the same card. */
+.register { margin-top: 16px; }
+.register label { margin-top: 13px; }
+.register .hint { margin-top: 6px; }
+.register .wide { margin-top: 22px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.actions > * { flex: 1 1 auto; }
+form.shake { animation: lg-shake 480ms var(--ease); }
 
-/* Art side: the greenhouse picture, a slow moon glow and drifting petals (all hidden for reduced motion). */
-.login-art {
-  position: relative; min-height: 100vh; overflow: hidden; border-left: 1px solid rgba(var(--rgb-rose), .25);
-  background: var(--art-overlay), var(--art-image) var(--art-position) / var(--art-size);
-}
-.login-art::before {
-  content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 70% 25%, rgba(var(--rgb-gold), .09), transparent 60%);
-  animation: moon 9s ease-in-out infinite;
-}
-.petals { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.petal { position: absolute; top: 0; border-radius: 80% 0 80% 0; background: rgba(var(--rgb-petal), .67); animation: drift linear infinite; }
-.login-caption { position: absolute; bottom: 65px; left: 45px; right: 30px; }
-.login-caption small { font-size: 14px; letter-spacing: .3em; color: var(--art-caption-small); }
-.login-caption h2 { font: 400 38px/1.3 var(--font-display); margin: 14px 0; color: var(--art-caption); }
-.login-caption p { font-size: 14px; color: var(--art-caption-muted); }
+/* ---------- Entrance ---------- */
+.rise { animation: lg-rise .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.35s + var(--i, 0) * 70ms); }
 
-@media (max-width: 600px) {
-  .login-scene { display: flex; flex-direction: column; }
-  .login-form {
-    min-height: 100vh; padding: 24px 28px 40px;
-    background: linear-gradient(0deg, var(--bg) 42%, rgba(var(--rgb-bg), .85) 70%, rgba(var(--rgb-bg), .44)), var(--art-image) var(--art-mobile-position) / var(--art-mobile-size);
-  }
-  .login-brand, .login-brand .guild-wordmark { width: 154px; }
-  .login-brand .guild-wordmark { height: 154px; }
-  h1 { font-size: 36px; }
-  .intro { max-width: 290px; margin-left: auto; margin-right: auto; }
-  /* Phone: logo and welcome text sit on the centre line; the form keeps full width. */
-  .login-brand { margin-left: auto; margin-right: auto; }
-  .login-form > .eyebrow, .login-form > h1, .login-form > .intro { text-align: center; }
-  .login-form > .eyebrow { display: block; }
-  .login-art { display: none; }
+@keyframes lg-art-in { from { scale: 1.16; opacity: 0; } 40% { opacity: 1; } to { scale: 1.04; } }
+@keyframes lg-art-breathe { from { scale: 1.04; } to { scale: 1.09; translate: -1% .5%; } }
+@keyframes lg-rise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+@keyframes lg-drop { from { opacity: 0; translate: 0 -14px; } to { opacity: 1; translate: 0 0; } }
+@keyframes lg-card-in { from { opacity: 0; translate: 0 40px; scale: .96; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes lg-rim { to { --lg-rim: 497deg; } }
+@keyframes lg-title-shine { 0%, 60% { background-position: 100% 0; } 100% { background-position: -50% 0; } }
+@keyframes lg-logo-glow { to { translate: 0 -3px; } }
+@keyframes lg-shake { 20%, 60% { translate: -8px 0; } 40%, 80% { translate: 8px 0; } }
+
+/* ---------- Phone and tablet: picture on top, card overlapping it ---------- */
+@media (max-width: 819px) {
+  .login-scene { justify-content: flex-start; padding: 13px 16px max(23px, env(safe-area-inset-bottom)); }
+  .login-art { top: 0; right: 0; bottom: auto; left: 0; height: 465px; }
+  .login-art::before { background-position: right -28px; background-size: max(211cqw, 270cqh) auto; }
+  .login-art::after { background: var(--lg-art-fade-mobile); }
+  .login-theme { top: 14px; right: 16px; }
+  .login-card { width: min(100%, 430px); margin-top: clamp(60px, 11svh, 100px); padding: 22px clamp(16px, 5vw, 25px) 24px; border-radius: 26px; }
+  .login-logo { width: 104px; height: 104px; margin-top: -6px; }
+  h1 { font-size: 29px; }
+  .intro { margin-bottom: 16px; }
+  .field + .field { margin-top: 11px; }
+  button.primary.wide { margin-top: 15px; }
 }
-@media (min-width: 601px) and (max-width: 1000px) {
-  .login-form { padding: 28px 8% 35px; }
-  h1 { font-size: 38px; }
-  .login-caption { left: 28px; bottom: 48px; }
-  .login-caption h2 { font-size: 30px; }
+/* Short phones (e.g. iPhone SE): pull the card higher so the main button stays on screen. */
+@media (max-width: 819px) and (max-height: 700px) {
+  .login-card { margin-top: 44px; }
+  .login-logo { width: 84px; height: 84px; }
 }
-@media (prefers-reduced-motion: reduce) { .petals { display: none; } .login-art::before { animation: none; } }
+@media (max-width: 360px) {
+  .login-card { padding-inline: 14px; }
+  h1 { font-size: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fireflies { display: none; }
+  .login-card, .login-art { transform: none; }
+  h1 { -webkit-text-fill-color: currentColor; background: none; }
+}
