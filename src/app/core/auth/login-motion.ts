@@ -9,7 +9,8 @@ export function startLoginMotion(scene: HTMLElement): () => void {
   const win = scene.ownerDocument.defaultView;
   const canvas = scene.querySelector<HTMLCanvasElement>('canvas.fireflies');
   if (!win || !canvas || typeof win.requestAnimationFrame !== 'function' || /jsdom/i.test(win.navigator.userAgent)) return () => {};
-  if (win.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return () => {};
+  // Reduced motion (Windows "Show animations" off) keeps a gentle twinkle: no petals, drift or pointer effects.
+  const gentle = !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let ctx: CanvasRenderingContext2D | null = null;
   try { ctx = canvas.getContext('2d'); } catch { ctx = null; }
   if (!ctx) return () => {};
@@ -91,8 +92,8 @@ export function startLoginMotion(scene: HTMLElement): () => void {
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
     const area = width * height;
     ambient = [
-      ...Array.from({ length: Math.round(Math.min(64, area / 18000)) }, () => spawn('mote', true)),
-      ...Array.from({ length: Math.round(Math.min(24, area / 50000)) }, () => spawn('petal', true)),
+      ...Array.from({ length: Math.round(Math.min(gentle ? 24 : 64, area / 18000)) }, () => spawn('mote', true)),
+      ...Array.from({ length: Math.round(gentle ? 0 : Math.min(24, area / 50000)) }, () => spawn('petal', true)),
       ...Array.from({ length: Math.round(Math.min(70, area / 16000)) }, () => spawn('star', true))
     ];
   };
@@ -116,7 +117,8 @@ export function startLoginMotion(scene: HTMLElement): () => void {
     for (const p of ambient) {
       p.ph += p.sp * dt;
       if (p.kind === 'mote') {
-        p.x += (p.vx + Math.sin(p.ph * .7) * .25) * dt; p.y += p.vy * dt;
+        const md = gentle ? dt * .3 : dt;
+        p.x += (p.vx + Math.sin(p.ph * .7) * .25) * md; p.y += p.vy * md;
         if (p.y < -20 || p.x < -20 || p.x > width + 20) Object.assign(p, spawn('mote', false));
         c.globalCompositeOperation = blend; c.globalAlpha = .25 + .5 * (.5 + .5 * Math.sin(p.ph * 2));
         const d = p.r * 2; c.drawImage(glow(p.c), p.x - d, p.y - d, d * 2, d * 2);
@@ -135,14 +137,14 @@ export function startLoginMotion(scene: HTMLElement): () => void {
       }
     }
     // ประกายผุดเองรอบ ๆ การ์ด และดาวตกเป็นพัก ๆ
-    if (card && Math.random() < .12 * dt) {
+    if (card && Math.random() < (gentle ? .04 : .12) * dt) {
       const b = card.getBoundingClientRect(), o = scene.getBoundingClientRect();
       const edge = Math.random();
       const x = b.left - o.left + (edge < .5 ? Math.random() * b.width : (edge < .75 ? 0 : b.width));
       const y = b.top - o.top + (edge < .5 ? (Math.random() < .5 ? 0 : b.height) : Math.random() * b.height);
       sparkle(x, y, 1 + Math.floor(Math.random() * 3), .5);
     }
-    if (Math.random() < .004 * dt) {
+    if (!gentle && Math.random() < .004 * dt) {
       const sx = Math.random() * width * .8, sy = Math.random() * height * .35;
       for (let i = 0; i < 14; i++) sparks.push({ kind: 'spark', x: sx + i * 9, y: sy + i * 5, vx: 4.5, vy: 2.4, r: 3.2 - i * .15,
         ph: 0, sp: 0, c: starColor(), rot: Math.random() * 6.28, vr: .1, life: 1 - i * .02, decay: .03 });
@@ -188,7 +190,7 @@ export function startLoginMotion(scene: HTMLElement): () => void {
   });
 
   /* ---------- pointer: glitter trail, parallax, card tilt, spotlight (mouse / trackpad only) ---------- */
-  if (finePointer && art && card) {
+  if (finePointer && art && card && !gentle) {
     let pending = 0, mx = 0, my = 0, lastTrail = 0;
     listen(win, 'pointermove', (e: PointerEvent) => {
       mx = e.clientX; my = e.clientY;

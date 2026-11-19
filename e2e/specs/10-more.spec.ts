@@ -22,10 +22,10 @@ test.describe('login page extras (A1, A10, J3, L1)', () => {
     await expect(page).toHaveTitle('คลังดอกไม้ | วังบูรพา');
   });
 
-  test('A10 + J3 with reduced motion the petals are hidden and a failed sign-in plays no visible animation', async ({ page }) => {
+  test('A10 + J3 with reduced motion the sparkle layer stays (gentle twinkle) and a failed sign-in plays no visible animation', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/auth/login');
-    await expect(page.locator('.petals')).toBeHidden();
+    await expect(page.locator('.petals')).toBeVisible();
     await page.locator('#username').fill(MEMBER.user);
     await page.locator('#password').fill('Wrong-Pass-9');
     await page.getByRole('button', { name: SUBMIT }).click();

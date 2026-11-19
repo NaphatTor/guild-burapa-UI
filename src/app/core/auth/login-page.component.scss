@@ -68,7 +68,7 @@
 .login-art::before, .login-art::after { content: ''; position: absolute; inset: 0; }
 .login-art::before {
   inset: -12px; /* room for the blur so its soft edge never shows */
-  background: url('/assets/brand/login-garden.webp') center / cover no-repeat;
+  background: url('/assets/brand/login-moonlit-garden.webp') center / cover no-repeat;
   filter: var(--lg-art-filter); transform-origin: 50% 40%;
   animation: lg-art-in 2.6s cubic-bezier(.2, .7, .2, 1) both, lg-art-breathe 24s ease-in-out 2.6s infinite alternate;
 }
@@ -288,7 +288,7 @@ form.shake { animation: lg-shake 480ms var(--ease); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fireflies { display: none; }
+  .fireflies { opacity: .8; }
   .login-card, .login-art { transform: none; }
   h1 > span { -webkit-text-fill-color: currentColor; background: none; }
 }
