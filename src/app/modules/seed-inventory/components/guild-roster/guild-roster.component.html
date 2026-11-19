@@ -9,6 +9,25 @@
     <div class="stat"><span>ไม่ผ่านเกณฑ์{{ latestRound ? ' รอบ ' + latestRound.roundNo : '' }}</span><strong class="fail">{{ count('fail') }}</strong></div>
     <div class="stat"><span>ไม่มีคะแนน{{ latestRound ? ' รอบ ' + latestRound.roundNo : '' }}</span><strong class="warn">{{ count('noScore') }}</strong></div>
   </div>
+  <section class="card league-summary" *ngIf="overview.rounds.length" aria-labelledby="league-summary-title">
+    <div class="summary-head">
+      <h2 id="league-summary-title">สรุปผลลีก</h2>
+      <label class="sr-only" for="summary-round">เลือกรอบที่จะสรุป</label>
+      <select id="summary-round" [ngModel]="summaryRoundNo" (ngModelChange)="selectSummaryRound($event)">
+        <option *ngFor="let round of roundsNewestFirst; trackBy: trackRound" [ngValue]="round.roundNo">รอบ {{ round.roundNo }} · {{ thaiDate(round.date) }}</option>
+      </select>
+      <button type="button" (click)="copySummary()" [disabled]="!canCopy">คัดลอกสรุปผลลีก</button>
+    </div>
+    <div class="message loading-line" role="status" *ngIf="summaryLoading"><span class="spinner" aria-hidden="true"></span>กำลังสรุปผลรอบ {{ summaryRoundNo }}…</div>
+    <div class="error" role="alert" *ngIf="summaryError">{{ summaryError }} <button class="outline" type="button" (click)="loadSummary()">ลองใหม่</button></div>
+    <ng-container *ngIf="summary && summary.roundNo === summaryRoundNo && !summaryLoading">
+      <p class="pending-note" *ngIf="!hasAnyResult(summary)">รอบ {{ summary.roundNo }} ยังไม่มีผลที่บันทึก จึงยังคัดลอกสรุปไม่ได้</p>
+      <p class="provisional" *ngIf="hasAnyResult(summary) && !summary.complete">ผลชั่วคราว · ยังไม่ได้บันทึก {{ summary.notRecorded }} จาก {{ summary.activeMembers }} คน</p>
+      <pre class="summary-preview" *ngIf="summaryText" aria-label="ตัวอย่างข้อความสรุป">{{ summaryText }}</pre>
+    </ng-container>
+    <p class="copy-status" role="status" aria-live="polite">{{ copyStatus }}</p>
+  </section>
+
   <p class="pending-note" *ngIf="pendingRound">รอบ {{ pendingRound.roundNo }} ({{ thaiDate(pendingRound.date) }}) สร้างแล้ว ยังไม่มีคะแนนที่บันทึก</p>
 
   <div class="layout">
@@ -65,6 +84,8 @@
               <td class="latest-col" [ngClass]="row.latest?.state || 'pending'">
                 <strong>{{ row.latest?.score !== null && row.latest?.score !== undefined ? formatNumber(row.latest?.score) : '-' }}</strong>
                 <small>{{ row.latest ? label[row.latest.state] : (noneRecorded ? 'ยังไม่มีคะแนน' : 'ยังไม่มีรอบ') }}</small>
+                <small class="rank-line" *ngIf="rankStandings && rankLine(standingFor(row.member.memberId)) as line"
+                  [class.provisional]="!rankStandings.complete" [title]="rankStandings.complete ? '' : 'อันดับชั่วคราว รอบนี้ยังบันทึกไม่ครบ'">{{ line }}{{ rankStandings.complete ? '' : ' (ชั่วคราว)' }}</small>
               </td>
               <td class="don-col">{{ formatNumber(row.member.donation?.total) }}</td>
               <td class="rounds-col">

@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Ho
 import { Subscription, forkJoin } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
-import type { CompetitionRound, DonationHistory, MemberPerformance, PerformanceOverview, RoundScore } from '../../../../core/api/api.models';
+import type {
+  CompetitionRound, DonationHistory, MemberPerformance, PerformanceOverview, RoundScore, RoundStandings, StandingEntry
+} from '../../../../core/api/api.models';
+import { hasAnyResult, leagueSummaryText, noRankReason, rankLine } from '../../../../shared/performance/league-summary';
 import {
   STATE_LABEL, ScoreCell, cellFor, cellsFor, formatNumber, latestRecordedRound, newestDonationsFirst, thaiDate
 } from '../../../../shared/performance/performance-view';
@@ -42,7 +45,21 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   detailLoading = false;
   detailError = '';
 
+  /** สรุปผลลีก: รอบที่เลือก (ค่าเริ่มต้น = รอบล่าสุดที่มีผล) และตารางอันดับของรอบนั้นจาก API (ไม่ขึ้นกับช่องค้นหา/ตัวกรอง) */
+  summaryRoundNo: number | null = null;
+  summary: RoundStandings | null = null;
+  summaryLoading = false;
+  summaryError = '';
+  copyStatus = '';
+  /** ตารางอันดับของรอบล่าสุดที่มีผล ใช้แสดงอันดับและการขยับในตาราง */
+  rankStandings: RoundStandings | null = null;
+  private summaryRequest = new Subscription();
+  private rankRequest = new Subscription();
+
   readonly label = STATE_LABEL;
+  readonly rankLine = rankLine;
+  readonly noRankReason = noRankReason;
+  readonly hasAnyResult = hasAnyResult;
   readonly thaiDate = thaiDate;
   readonly formatNumber = formatNumber;
   readonly filters: { key: RosterFilter; text: string }[] = [
@@ -78,6 +95,7 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   /** ยกเลิก request ที่ค้างอยู่ทั้งหมด กันผลตอบกลับมาเขียนทับหลังออกจากหน้า */
   ngOnDestroy(): void {
     this.request.unsubscribe(); this.detailRequest.unsubscribe();
+    this.summaryRequest.unsubscribe(); this.rankRequest.unsubscribe();
     this.narrowQuery?.removeEventListener('change', this.onNarrowChange);
   }
 
@@ -160,6 +178,10 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
           this.overview = overview; this.load(); return;
         }
         this.overview = overview; this.loading = false; this.overviewChange.emit(overview);
+        // Keep the chosen summary round if it still exists, otherwise default to the latest recorded (or newest) round.
+        if (this.summaryRoundNo === null || !overview.rounds.some((round) => round.roundNo === this.summaryRoundNo))
+          this.summaryRoundNo = (this.latestRound ?? this.roundsNewestFirst[0])?.roundNo ?? null;
+        this.loadSummary(); this.loadRanks();
         // Rounds or the pass threshold may have changed: re-derive the open member's rows from the new overview.
         this.rebuildDetailCells();
         if (this.selectedId && !overview.members.some((member) => member.memberId === this.selectedId)) this.closeDetail();
@@ -170,6 +192,74 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
         this.changeDetector.markForCheck();
       }
     });
+  }
+
+  /** รอบทั้งหมดเรียงใหม่ไปเก่า สำหรับตัวเลือกรอบของสรุปผล */
+  get roundsNewestFirst(): CompetitionRound[] {
+    return [...(this.overview?.rounds ?? [])].sort((a, b) => b.roundNo - a.roundNo);
+  }
+
+  /** ข้อความสรุปของรอบที่เลือก หรือ '' ถ้ายังโหลดไม่เสร็จหรือรอบนั้นยังไม่มีผลเลย */
+  get summaryText(): string {
+    const summary = this.summary;
+    return summary && summary.roundNo === this.summaryRoundNo && hasAnyResult(summary) ? leagueSummaryText(summary) : '';
+  }
+
+  /** ปุ่มคัดลอกใช้ได้เมื่อโหลดสรุปของรอบที่เลือกแล้ว และรอบนั้นมีผลบันทึกอย่างน้อยหนึ่งคน */
+  get canCopy(): boolean { return !this.summaryLoading && !!this.summaryText; }
+
+  /** อันดับของสมาชิกในรอบล่าสุดที่มีผล (จาก API) หรือ null ถ้ายังไม่โหลด */
+  standingFor(memberId: string): StandingEntry | null {
+    return this.rankStandings?.entries.find((entry) => entry.memberId === memberId) ?? null;
+  }
+
+  /** เลือกรอบของสรุปผลแล้วโหลดตารางอันดับของรอบนั้น */
+  selectSummaryRound(roundNo: number | string): void {
+    this.summaryRoundNo = Number(roundNo); this.copyStatus = ''; this.loadSummary();
+  }
+
+  /** โหลดตารางอันดับของรอบที่เลือกสำหรับสรุปผล (ยกเลิกคำขอเก่าก่อน) */
+  loadSummary(): void {
+    this.summaryRequest.unsubscribe();
+    this.summary = null; this.summaryError = '';
+    const roundNo = this.summaryRoundNo;
+    if (roundNo === null) { this.summaryLoading = false; return; }
+    this.summaryLoading = true;
+    this.summaryRequest = this.api.standings(roundNo).subscribe({
+      next: (standings) => {
+        if (roundNo !== this.summaryRoundNo) return;
+        this.summary = standings; this.summaryLoading = false; this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        if (roundNo !== this.summaryRoundNo) return;
+        this.summaryLoading = false; this.summaryError = toApiError(error).message; this.changeDetector.markForCheck();
+      }
+    });
+  }
+
+  /** โหลดอันดับของรอบล่าสุดที่มีผล ถ้าโหลดไม่ได้ ตารางยังใช้งานได้ เพียงไม่แสดงอันดับ */
+  private loadRanks(): void {
+    this.rankRequest.unsubscribe();
+    const latest = this.latestRound;
+    if (!latest) { this.rankStandings = null; return; }
+    this.rankRequest = this.api.standings(latest.roundNo).subscribe({
+      next: (standings) => { this.rankStandings = standings; this.changeDetector.markForCheck(); },
+      error: () => { this.rankStandings = null; this.changeDetector.markForCheck(); }
+    });
+  }
+
+  /** คัดลอกข้อความสรุปไปคลิปบอร์ด ถ้าเบราว์เซอร์ไม่ยอม ให้ผู้ใช้เลือกข้อความในกล่องตัวอย่างเอง */
+  async copySummary(): Promise<void> {
+    const text = this.summaryText;
+    if (!text) return;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text); copied = true;
+    } catch {
+      copied = copyWithSelection(text);
+    }
+    this.copyStatus = copied ? 'คัดลอกแล้ว วางในแชตกิลด์ได้เลย' : 'คัดลอกอัตโนมัติไม่ได้ เลือกข้อความในกล่องด้านล่างแล้วคัดลอกเอง';
+    this.changeDetector.markForCheck();
   }
 
   /** สลับระหว่างแสดง 6 รอบล่าสุดกับทุกรอบ แล้วโหลดข้อมูลใหม่ให้ตรงกับช่วงรอบ */
@@ -238,4 +328,12 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
 
   /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก ใช้กับช่องค้นหา */
   private normalize(value: string): string { return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
+}
+
+/** วิธีสำรองเมื่อไม่มี Clipboard API (เช่นหน้าไม่ใช่ https): ใช้ textarea ชั่วคราวกับ execCommand('copy') */
+function copyWithSelection(text: string): boolean {
+  const area = document.createElement('textarea');
+  area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
+  document.body.appendChild(area); area.select();
+  try { return document.execCommand('copy'); } catch { return false; } finally { area.remove(); }
 }

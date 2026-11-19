@@ -21,7 +21,7 @@
 .chev { flex: none; color: var(--muted); transition: transform var(--t-enter) var(--ease); }
 .open .perf-head .chev, .chev.flip { transform: rotate(180deg); }
 .perf-body { border-top: 1px solid var(--line); padding: 16px; display: grid; gap: 14px; }
-.perf-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.perf-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .stat-box { background: var(--surface-soft); border-radius: var(--radius-m); padding: 10px 12px; display: flex; flex-direction: column; }
 .stat-box small { color: var(--muted); font-size: 14px; }
 .stat-box strong { font: 700 22px/1.25 var(--font-head); color: var(--accent); overflow-wrap: anywhere; }

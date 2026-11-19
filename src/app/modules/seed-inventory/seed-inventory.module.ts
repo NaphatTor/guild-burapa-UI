@@ -9,10 +9,23 @@ import { GuildLeaguePageComponent } from './pages/guild-league/guild-league-page
 import { MemberPerformanceStripComponent } from './components/member-performance-strip/member-performance-strip.component';
 import { GuildRosterComponent } from './components/guild-roster/guild-roster.component';
 import { PerformanceAdminComponent } from './components/performance-admin/performance-admin.component';
+import { ScoreHistoryComponent } from './components/score-history/score-history.component';
 
 @NgModule({
-  declarations: [MemberSeedsPageComponent, GuildOverviewPageComponent, GuildLeaguePageComponent, MemberPerformanceStripComponent,
-    GuildRosterComponent, PerformanceAdminComponent],
-  imports: [SharedModule, SeedInventoryRoutingModule, LotusIconComponent, SearchIconComponent, SaveIconComponent, CheckIconComponent],
+  declarations: [
+    MemberSeedsPageComponent, 
+    GuildOverviewPageComponent, 
+    GuildLeaguePageComponent, 
+    MemberPerformanceStripComponent,
+    GuildRosterComponent, 
+    PerformanceAdminComponent,
+    ScoreHistoryComponent],
+  imports: [
+    SharedModule, 
+    SeedInventoryRoutingModule, 
+    LotusIconComponent, 
+    SearchIconComponent, 
+    SaveIconComponent, 
+    CheckIconComponent],
 })
-export class SeedInventoryModule {}
+export class SeedInventoryModule { }

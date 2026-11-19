@@ -19,6 +19,7 @@
           <strong *ngIf="latest">{{ latest.score !== null ? formatNumber(latest.score) : label[latest.state] }}</strong>
           <span class="tag" *ngIf="latest" [ngClass]="latest.state">{{ latest.state === 'pass' || latest.state === 'fail' ? label[latest.state] + 'เกณฑ์ ' + formatNumber(threshold) : label[latest.state] }}</span>
         </span>
+        <small class="rank" *ngIf="standings && rankText">{{ rankText }} · รอบ {{ standings.roundNo }}{{ standings.complete ? '' : ' (ชั่วคราว)' }}</small>
         <small *ngIf="donations?.latest">บริจาคสะสม {{ formatNumber(donations?.latest?.total) }}</small>
       </span>
       <svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -30,6 +31,12 @@
           <small>คะแนนล่าสุด{{ latest ? ' · รอบ ' + latest.roundNo : '' }}</small>
           <strong>{{ latest && latest.score !== null ? formatNumber(latest.score) : '-' }}</strong>
           <span class="delta" *ngIf="delta !== null" [class.up]="delta > 0">{{ deltaText }}</span>
+        </div>
+        <div class="stat-box" *ngIf="standings">
+          <small>อันดับในกิลด์ · รอบ {{ standings.roundNo }}{{ standings.complete ? '' : ' (ชั่วคราว)' }}</small>
+          <strong>{{ standing?.rank ?? '-' }}</strong>
+          <span class="delta" *ngIf="rankText">{{ rankText }}</span>
+          <span class="delta" *ngIf="noRankText">ไม่มีอันดับ · {{ noRankText }}</span>
         </div>
         <div class="stat-box">
           <small>บริจาคสะสม</small>

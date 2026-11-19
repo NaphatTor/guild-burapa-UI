@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnChanges
 import { Subscription, forkJoin } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
-import type { DonationHistory } from '../../../../core/api/api.models';
+import type { DonationHistory, RoundStandings, StandingEntry } from '../../../../core/api/api.models';
+import { noRankReason, rankLine } from '../../../../shared/performance/league-summary';
 import {
   STATE_LABEL, ScoreCell, cellsFor, formatNumber, lastCells, latestRecorded, newestDonationsFirst, previousScored, thaiDate
 } from '../../../../shared/performance/performance-view';
@@ -33,6 +34,9 @@ export class MemberPerformanceStripComponent implements OnChanges, OnDestroy {
   threshold = 0;
   cells: ScoreCell[] = [];
   donations: DonationHistory | null = null;
+  /** อันดับของกิลด์ในรอบล่าสุดที่มีผล (จาก API เดียวกับหน้าลีก) ถ้าโหลดไม่ได้จะไม่แสดง แต่ส่วนอื่นยังใช้ได้ */
+  standings: RoundStandings | null = null;
+  private standingsRequest = new Subscription();
   readonly label = STATE_LABEL;
   readonly thaiDate = thaiDate;
   readonly formatNumber = formatNumber;
@@ -48,7 +52,16 @@ export class MemberPerformanceStripComponent implements OnChanges, OnDestroy {
   }
 
   /** ยกเลิก request ที่ค้างอยู่เมื่อออกจากหน้า */
-  ngOnDestroy(): void { this.request.unsubscribe(); }
+  ngOnDestroy(): void { this.request.unsubscribe(); this.standingsRequest.unsubscribe(); }
+
+  /** แถวอันดับของสมาชิกคนนี้ในรอบล่าสุดที่มีผล หรือ null */
+  get standing(): StandingEntry | null {
+    return this.standings?.entries.find((entry) => entry.memberId === this.memberId) ?? null;
+  }
+  /** "อันดับ 4 · ↑ 3 · +120 คะแนน" หรือ '' ถ้าไม่มีอันดับ */
+  get rankText(): string { return rankLine(this.standing); }
+  /** เหตุที่ไม่มีอันดับในรอบนั้น (ยังไม่ได้บันทึก / ไม่มีคะแนน / ไม่อยู่ในกิลด์) */
+  get noRankText(): string { return this.standings && !this.rankText ? noRankReason(this.standing) : ''; }
 
   /** 6 รอบล่าสุดที่ใช้วาดกราฟแท่งและ chip คะแนน */
   get recentCells(): ScoreCell[] { return lastCells(this.cells, 6); }
@@ -90,9 +103,14 @@ export class MemberPerformanceStripComponent implements OnChanges, OnDestroy {
   load(): void {
     this.request.unsubscribe();
     this.loading = false; this.loaded = false; this.errorMessage = ''; this.cells = []; this.donations = null;
+    this.standingsRequest.unsubscribe(); this.standings = null;
     if (!this.memberId) return;
     const memberId = this.memberId;
     this.loading = true;
+    this.standingsRequest = this.api.standings().subscribe({
+      next: (standings) => { if (memberId === this.memberId) { this.standings = standings; this.changeDetector.markForCheck(); } },
+      error: () => { /* no rounds yet or the call failed: the rank line is simply not shown */ }
+    });
     this.request = forkJoin({ info: this.api.rounds(), scores: this.api.memberScores(memberId), donations: this.api.donations(memberId) })
       .subscribe({
         next: ({ info, scores, donations }) => {

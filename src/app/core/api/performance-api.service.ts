@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { ApiClient } from './api-client.service';
 import { apiSegment } from './api-config';
 import type {
-  CompetitionRound, DonationHistory, DonationRecord, PerformanceOverview, RoundScore, RoundsInfo, ScoreWrite
+  CompetitionRound, DonationHistory, DonationRecord, PerformanceOverview, RoundScore, RoundStandings, RoundsInfo,
+  ScoreHistoryEntry, ScoreWrite
 } from './api.models';
 
 @Injectable({ providedIn: 'root' })
@@ -16,6 +17,11 @@ export class PerformanceApiService {
   }
   /** ดึงรายการรอบแข่งและเกณฑ์ผ่านปัจจุบัน */
   rounds() { return this.api.get<RoundsInfo>('/performance/rounds'); }
+  /** ตารางอันดับของรอบ (ไม่ส่ง roundNo = รอบล่าสุดที่มีผลบันทึก) ใช้กติกาเดียวกันทุกหน้าเพราะคำนวณที่ API */
+  standings(roundNo?: number) {
+    const query = roundNo ? `?roundNo=${encodeURIComponent(String(roundNo))}` : '';
+    return this.api.get<RoundStandings>(`/performance/standings${query}`);
+  }
   /** ดึงคะแนนทุกรอบของสมาชิกหนึ่งคน (รอบที่ไม่มีรายการ = ยังไม่บันทึก) */
   memberScores(memberId: string) { return this.api.get<RoundScore[]>(`/performance/members/${apiSegment(memberId)}/scores`); }
   /** ดึงประวัติยอดบริจาคสะสมของสมาชิก (เป็น snapshot ไม่ใช่ยอดที่ต้องนำมาบวกกัน) */
@@ -31,6 +37,10 @@ export class PerformanceApiService {
   /** บันทึกคะแนนของหลายสมาชิกในรอบเดียว รองรับ SCORE, NO_SCORE, ABSENT และ CLEAR (ล้างกลับเป็นยังไม่บันทึก) */
   saveScores(roundNo: number, entries: ScoreWrite[]) {
     return this.api.put<void>(`/admin/performance/rounds/${roundNo}/scores`, { entries });
+  }
+  /** ประวัติการแก้คะแนนของรอบ ใหม่สุดก่อน (ADMIN เท่านั้น API ตรวจสิทธิ์เอง) */
+  scoreHistory(roundNo: number) {
+    return this.api.get<ScoreHistoryEntry[]>(`/admin/performance/rounds/${roundNo}/history`);
   }
   /** เพิ่ม snapshot ยอดบริจาคสะสมของสมาชิก ณ วันที่ระบุ (ADMIN เท่านั้น) */
   addDonation(memberId: string, record: DonationRecord) {

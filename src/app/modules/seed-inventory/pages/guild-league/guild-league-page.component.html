@@ -15,3 +15,6 @@
   <div class="error" role="alert" *ngIf="!overview && roster.errorMessage">{{ roster.errorMessage }} <button class="outline" type="button" (click)="roster.load()">ลองโหลดใหม่</button></div>
   <app-performance-admin *ngIf="overview" [overview]="overview" (changed)="roster.onAdminChanged()"></app-performance-admin>
 </div>
+<div id="league-panel-history" role="tabpanel" aria-labelledby="league-tab-history" [hidden]="tab !== 'history'">
+  <app-score-history [overview]="overview" [active]="tab === 'history'"></app-score-history>
+</div>

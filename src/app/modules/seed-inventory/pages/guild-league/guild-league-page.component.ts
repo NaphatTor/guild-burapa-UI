@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, ViewChild } from '@an
 import type { PerformanceOverview } from '../../../../core/api/api.models';
 import { PerformanceAdminComponent } from '../../components/performance-admin/performance-admin.component';
 
-export type LeagueTab = 'overview' | 'record';
+export type LeagueTab = 'overview' | 'record' | 'history';
 
 /**
  * ADMIN-only league page. The route is protected by adminGuard and the API checks the role again on every write;
@@ -19,7 +19,7 @@ export class GuildLeaguePageComponent {
   tab: LeagueTab = 'overview';
   overview: PerformanceOverview | null = null;
   readonly tabs: { key: LeagueTab; text: string }[] = [
-    { key: 'overview', text: 'ภาพรวมคะแนน' }, { key: 'record', text: 'บันทึกคะแนน' }
+    { key: 'overview', text: 'ภาพรวมคะแนน' }, { key: 'record', text: 'บันทึกคะแนน' }, { key: 'history', text: 'ประวัติการแก้' }
   ];
   /** The score sheet; absent until the first overview arrives. */
   @ViewChild(PerformanceAdminComponent) private admin?: PerformanceAdminComponent;

@@ -1,0 +1,33 @@
+<section class="card history" aria-labelledby="history-title" [attr.aria-busy]="loading">
+  <div class="history-head">
+    <h2 id="history-title">ประวัติการแก้คะแนน</h2>
+    <label class="sr-only" for="history-round">เลือกรอบ</label>
+    <select id="history-round" [ngModel]="roundNo" (ngModelChange)="select($event)" [disabled]="!rounds.length">
+      <option *ngFor="let round of rounds; trackBy: trackRound" [ngValue]="round.roundNo">รอบ {{ round.roundNo }} · {{ thaiDate(round.date) }}</option>
+    </select>
+    <button type="button" class="outline small" (click)="load()" [disabled]="loading || roundNo === null">โหลดใหม่</button>
+  </div>
+  <p class="hint">รายการล่าสุดอยู่บน · เริ่มเก็บตั้งแต่เปิดใช้ฟีเจอร์นี้ การบันทึกค่าเดิมซ้ำจะไม่สร้างรายการ</p>
+
+  <div class="empty" *ngIf="overview && !rounds.length">ยังไม่มีรอบแข่ง</div>
+  <div class="message loading-line" role="status" *ngIf="loading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดประวัติรอบ {{ roundNo }}…</div>
+  <div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }} <button class="outline" type="button" (click)="load()">ลองใหม่</button></div>
+  <div class="empty" *ngIf="loaded && !entries.length">ยังไม่มีการแก้คะแนนของรอบ {{ roundNo }} ตั้งแต่เริ่มเก็บประวัติ</div>
+
+  <div class="table-wrap" *ngIf="entries.length">
+    <table>
+      <thead>
+        <tr><th scope="col">เวลา</th><th scope="col">ผู้แก้</th><th scope="col">สมาชิก</th><th scope="col">การแก้</th><th scope="col">ก่อน → หลัง</th></tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let entry of entries; trackBy: trackEntry" [ngClass]="entry.action">
+          <td class="time">{{ time(entry.changedAt) }}</td>
+          <td>{{ entry.actorName }}</td>
+          <td class="member">{{ entry.memberName }}</td>
+          <td><span class="tag">{{ actionLabel[entry.action] }}</span></td>
+          <td class="change"><span class="before">{{ valueText(entry.before) }}</span> → <strong>{{ valueText(entry.after) }}</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
