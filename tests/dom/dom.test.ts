@@ -16,6 +16,7 @@ import { SearchIconComponent, SaveIconComponent, CheckIconComponent } from '../.
 import { MemberPerformanceStripComponent } from '../../src/app/modules/seed-inventory/components/member-performance-strip/member-performance-strip.component';
 import { GuildRosterComponent } from '../../src/app/modules/seed-inventory/components/guild-roster/guild-roster.component';
 import { PerformanceAdminComponent } from '../../src/app/modules/seed-inventory/components/performance-admin/performance-admin.component';
+import { ScoreHistoryComponent } from '../../src/app/modules/seed-inventory/components/score-history/score-history.component';
 import { ApiError } from '../../src/app/core/api/api-error';
 import { MemberSeedsPageComponent } from '../../src/app/modules/seed-inventory/pages/member-seeds/member-seeds-page.component';
 import { GuildLeaguePageComponent } from '../../src/app/modules/seed-inventory/pages/guild-league/guild-league-page.component';
@@ -38,12 +39,14 @@ import type { FlowerSummary, InventoryRow, MemberSummary, PerformanceOverview, S
 const emptyPerformance = {
   overview: () => of({ passThreshold: 230, rounds: [], scoreRounds: [], members: [] }),
   rounds: () => of({ passThreshold: 230, rounds: [] }),
+  standings: () => throwError(() => new ApiError('NOT_FOUND', 404)),
+  scoreHistory: () => of([]),
   memberScores: () => of([]),
   donations: () => of({ memberId: 'm1', latest: null, updates: [] })
 };
 @NgModule({
   declarations: [MemberSeedsPageComponent, GuildOverviewPageComponent, GuildLeaguePageComponent, MemberPerformanceStripComponent,
-    GuildRosterComponent, PerformanceAdminComponent],
+    GuildRosterComponent, PerformanceAdminComponent, ScoreHistoryComponent],
   imports: [SharedModule, LotusIconComponent, SearchIconComponent, SaveIconComponent, CheckIconComponent],
   exports: [MemberSeedsPageComponent, GuildOverviewPageComponent],
   providers: [{ provide: PerformanceApiService, useValue: emptyPerformance }]
