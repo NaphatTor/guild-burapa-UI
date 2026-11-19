@@ -1,15 +1,16 @@
 <div class="login-scene" *ngIf="auth.state$ | async as state" #scene>
-  <!-- Background: the moonlit greenhouse (brightened to pink-lilac in light mode); fireflies drift on the canvas above it. -->
+  <!-- Background: the enchanted garden at night (brightened to pink-lilac in light mode); petals, sparkles and fireflies drift on the canvas above it. -->
   <div class="login-art" aria-hidden="true"></div>
   <canvas class="petals fireflies" aria-hidden="true"></canvas>
   <app-theme-toggle class="login-theme"></app-theme-toggle>
 
   <section class="login-card" aria-labelledby="auth-title">
     <span class="spot" aria-hidden="true"></span>
+    <span class="card-stars" aria-hidden="true"><i class="s-top"></i><i class="s-tl"></i><i class="s-tr"></i><i class="s-bl"></i><i class="s-br"></i></span>
     <img class="guild-wordmark login-logo rise" style="--i:0" src="assets/brand/guild-full-emblem.webp" alt="Guild Burapa" width="640" height="640">
-    <h1 id="auth-title" class="rise" style="--i:1" *ngIf="!(deniedPage && state.status === 'authenticated'); else deniedTitle">เข้าสู่ระบบ</h1>
-    <ng-template #deniedTitle><h1 id="auth-title" class="rise" style="--i:1">หน้านี้ยังไม่เปิดให้บัญชีนี้</h1></ng-template>
-    <p class="intro rise" style="--i:2" *ngIf="!(deniedPage && state.status === 'authenticated')">ยินดีต้อนรับกลับสู่กิลด์บูรพา</p>
+    <h1 id="auth-title" class="rise" style="--i:1" *ngIf="!(deniedPage && state.status === 'authenticated'); else deniedTitle"><span>เข้าสู่ระบบ</span></h1>
+    <ng-template #deniedTitle><h1 id="auth-title" class="rise" style="--i:1"><span>หน้านี้ยังไม่เปิดให้บัญชีนี้</span></h1></ng-template>
+    <p class="intro rise" style="--i:2" *ngIf="!(deniedPage && state.status === 'authenticated')"><span aria-hidden="true">✦</span> ยินดีต้อนรับกลับสู่กิลด์บูรพา <span aria-hidden="true">✦</span></p>
 
     <p *ngIf="deniedPage && state.status === 'authenticated'" class="error" role="alert">บัญชีนี้ไม่มีสิทธิ์เข้าหน้าที่ขอ</p>
     <p *ngIf="state.status === 'initializing'" class="notice" role="status">กำลังตรวจสอบสถานะการเข้าสู่ระบบ…</p>
@@ -20,16 +21,20 @@
     <form *ngIf="!state.uid && state.status !== 'initializing'" #loginForm="ngForm" (ngSubmit)="login()" novalidate [class.shake]="shaking">
       <div class="field rise" style="--i:3">
         <label for="username">ชื่อผู้ใช้</label>
-        <input id="username" name="username" [(ngModel)]="username" (ngModelChange)="onFieldInput('username')" maxlength="50"
-          autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ชื่อผู้ใช้ของคุณ" [disabled]="submitting"
-          [class.is-invalid]="!!usernameError || credentialsRejected" [attr.aria-invalid]="usernameError || credentialsRejected ? 'true' : null"
-          [attr.aria-describedby]="usernameError ? 'username-error' : null">
+        <div class="input-wrap">
+          <svg class="field-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1.200-3.900 4-5.800 7.500-5.800s6.300 1.900 7.500 5.800"/></svg>
+          <input id="username" name="username" [(ngModel)]="username" (ngModelChange)="onFieldInput('username')" maxlength="50"
+            autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ชื่อผู้ใช้ของคุณ" [disabled]="submitting"
+            [class.is-invalid]="!!usernameError || credentialsRejected" [attr.aria-invalid]="usernameError || credentialsRejected ? 'true' : null"
+            [attr.aria-describedby]="usernameError ? 'username-error' : null">
+        </div>
         <span class="field-error" id="username-error" role="alert" *ngIf="usernameError">{{ usernameError }}</span>
       </div>
 
       <div class="field rise" style="--i:4">
         <label for="password">รหัสผ่าน</label>
-        <div class="password-wrap">
+        <div class="input-wrap password-wrap">
+          <svg class="field-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/><circle cx="12" cy="15.500" r="1.200"/></svg>
           <input id="password" name="password" [type]="showPassword ? 'text' : 'password'" [(ngModel)]="password" (ngModelChange)="onFieldInput('password')"
             autocomplete="current-password" placeholder="รหัสผ่านของคุณ" [disabled]="submitting"
             [class.is-invalid]="!!passwordError || credentialsRejected" [attr.aria-invalid]="passwordError || credentialsRejected ? 'true' : null"
@@ -46,6 +51,7 @@
       </div>
 
       <button type="submit" class="primary wide rise" style="--i:5" [disabled]="submitting">
+        <span class="btn-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span class="spinner" *ngIf="submitting" aria-hidden="true"></span>
         {{ submitting ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่สวนของเรา' }}
       </button>
