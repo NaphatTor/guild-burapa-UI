@@ -29,7 +29,8 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   loaded = false;
   errorMessage = '';
   private uid: string | null = null;
-  private appliedQuery = '';
+  /** คำค้นที่ผ่าน debounce แล้ว (normalize แล้ว) หัวข้อ จำนวน และข้อความว่างใช้ค่านี้ ให้ตรงกับรายการที่แสดงอยู่เสมอ */
+  appliedQuery = '';
   private readonly queryChanges = new Subject<string>();
   private readonly subscriptions = new Subscription();
   private request = new Subscription();
@@ -132,7 +133,9 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
         const seen = new Set<string>();
         this.inventory = inventory
           .filter((row) => flowerActive.get(row.flowerId) !== false && !seen.has(row.flowerId) && !!seen.add(row.flowerId))
-          .map((row) => ({ ...row, owners: (row.owners ?? []).filter((owner) => owner.active !== false) }));
+          .map((row) => ({ ...row, owners: (row.owners ?? []).filter((owner) => owner.active !== false) }))
+          // Thai dictionary order, not the API's code-point order (which put every name starting with เ แ โ ใ ไ last).
+          .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'th'));
         this.activeCount = members.filter((member) => member.active).length;
         this.masterCount = new Set(flowers.filter((flower) => flower.active).map((flower) => flower.flowerId)).size;
         this.appliedQuery = this.normalize(this.query);

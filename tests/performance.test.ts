@@ -156,3 +156,13 @@ test('history values: not recorded, 0, no score and absent read differently', ()
   assert.equal(scoreValueText({ kind: 'ABSENT', score: null }), 'ไม่อยู่ในกิลด์');
   assert.equal(scoreValueText({ kind: null, score: null }), 'ไม่ทราบค่าเดิม');
 });
+
+
+test('paste: a grouping typo like "1,2,3", "12,34" or "1,20" is a bad score, never 123, 1234 or 120', () => {
+  assert.deepEqual(pick('A,1,2,3\nB\t12,34\nC\t1,20\nD,1,208'), [
+    { lineNo: 1, name: 'A', score: null, issue: 'badScore' },
+    { lineNo: 2, name: 'B', score: null, issue: 'badScore' },
+    { lineNo: 3, name: 'C', score: null, issue: 'badScore' },
+    { lineNo: 4, name: 'D', score: 1208, issue: null }
+  ]);
+});

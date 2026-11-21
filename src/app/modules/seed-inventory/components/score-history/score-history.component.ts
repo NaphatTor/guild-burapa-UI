@@ -3,7 +3,7 @@ import { Subscription } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
 import type { CompetitionRound, PerformanceOverview, ScoreHistoryEntry } from '../../../../core/api/api.models';
-import { ACTION_LABEL, historyTime, scoreValueText } from '../../../../shared/performance/league-summary';
+import { ACTION_LABEL, displayName, historyTime, scoreValueText } from '../../../../shared/performance/league-summary';
 import { thaiDate } from '../../../../shared/performance/performance-view';
 
 /**
@@ -69,6 +69,15 @@ export class ScoreHistoryComponent implements OnChanges, OnDestroy {
         this.loading = false; this.errorMessage = toApiError(error).message; this.changeDetector.markForCheck();
       }
     });
+  }
+
+  /**
+   * ชื่อสมาชิกแบบเดียวกับแท็บอื่น "ชื่อในเกม (ชื่อเล่น)" จาก overview ปัจจุบัน ถ้าสมาชิกออกจากกิลด์แล้ว (ไม่อยู่ใน overview)
+   * ใช้ชื่อที่ API บันทึกไว้กับประวัติ
+   */
+  memberLabel(entry: ScoreHistoryEntry): string {
+    const member = this.overview?.members.find((item) => item.memberId === entry.memberId);
+    return member ? displayName(member) : entry.memberName;
   }
 
   /** trackBy ของรายการประวัติ */

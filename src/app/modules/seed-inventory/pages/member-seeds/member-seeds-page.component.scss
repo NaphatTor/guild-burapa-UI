@@ -437,11 +437,9 @@ output {
   }
 }
 
-@media (max-width: 600px) {
-  .finder {
-    padding: 18px 16px 16px;
-  }
-
+/* Tablet widths keep the side menu, so the garden card is narrow: side by side the search box shrank to a few pixels
+   (601-800px). Stack the box above the add button there too, as on phones. */
+@media (max-width: 800px) {
   .finder-row {
     flex-direction: column;
     gap: 10px;
@@ -449,6 +447,12 @@ output {
 
   .finder-add {
     width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .finder {
+    padding: 18px 16px 16px;
   }
 
   .finder-leaf {
@@ -587,6 +591,13 @@ output {
   font-size: 14px;
   color: var(--danger);
   overflow-wrap: anywhere;
+}
+
+/* The flower drawing sits 230px from the right edge; on a narrow save bar (601-800px) it lands on the status text. */
+@media (max-width: 800px) {
+  .sticky-save::before {
+    display: none;
+  }
 }
 
 @media (max-width: 600px) {

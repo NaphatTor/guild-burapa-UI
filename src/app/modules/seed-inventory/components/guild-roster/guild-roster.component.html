@@ -125,7 +125,7 @@
 
   <ng-template #detailBody let-row>
     <div class="detail-body">
-      <small class="detail-sub" *ngIf="detailCells.length">ไม่ผ่านเกณฑ์ {{ failCount(detailCells) }} จาก {{ detailCells.length }} รอบ</small>
+      <small class="detail-sub" *ngIf="scoredCount(detailCells)">ไม่ผ่านเกณฑ์ {{ failCount(detailCells) }} จาก {{ scoredCount(detailCells) }} รอบที่มีคะแนน</small>
       <div class="message loading-line" role="status" *ngIf="detailLoading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดประวัติ…</div>
       <div class="error" role="alert" *ngIf="detailError">{{ detailError }} <button class="outline" type="button" (click)="open(row)">ลองใหม่</button></div>
       <ng-container *ngIf="!detailLoading && !detailError">

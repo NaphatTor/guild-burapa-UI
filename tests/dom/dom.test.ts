@@ -18,6 +18,7 @@ import { GuildRosterComponent } from '../../src/app/modules/seed-inventory/compo
 import { PerformanceAdminComponent } from '../../src/app/modules/seed-inventory/components/performance-admin/performance-admin.component';
 import { ScoreHistoryComponent } from '../../src/app/modules/seed-inventory/components/score-history/score-history.component';
 import { ApiError } from '../../src/app/core/api/api-error';
+import { stripDigitGrouping } from '../../src/app/shared/validation/integer-range.directive';
 import { MemberSeedsPageComponent } from '../../src/app/modules/seed-inventory/pages/member-seeds/member-seeds-page.component';
 import { GuildLeaguePageComponent } from '../../src/app/modules/seed-inventory/pages/guild-league/guild-league-page.component';
 import { GuildOverviewPageComponent } from '../../src/app/modules/seed-inventory/pages/guild-overview/guild-overview-page.component';
@@ -904,4 +905,13 @@ test('Bootstrap error reload button calls location.reload on the document view',
     Reflect.deleteProperty(document, 'defaultView');
     clearBootstrapError();
   }
+});
+
+test('digit grouping: only well-formed thousands groups are stripped, a typo like "1,2,3" or "1,20" stays invalid', () => {
+  assert.equal(stripDigitGrouping(' 1,208 '), '1208');
+  assert.equal(stripDigitGrouping('12,345,678'), '12345678');
+  assert.equal(stripDigitGrouping('1 000'), '1000');
+  assert.equal(stripDigitGrouping('300'), '300');
+  assert.equal(stripDigitGrouping(''), '');
+  for (const typo of ['1,2,3', '1,20', '12,34', '1,,000', ',100', '1000,']) assert.doesNotMatch(stripDigitGrouping(typo), /^\d+$/u, typo);
 });

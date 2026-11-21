@@ -1,8 +1,15 @@
 import { Directive, Input } from '@angular/core';
 import { AbstractControl, NG_VALIDATORS, ValidationErrors, Validator } from '@angular/forms';
 
-/** ตัดจุลภาคคั่นหลักพันและช่องว่างออก: " 1,208 " -> "1208" (ใช้ทั้งตอนตรวจและตอนส่งค่าให้ API) */
-export function stripDigitGrouping(value: string): string { return String(value ?? '').replace(/[\s,]/gu, ''); }
+/**
+ * ตัดจุลภาค/ช่องว่างคั่นหลักพันออก: " 1,208 " -> "1208", "12 345" -> "12345" (ใช้ทั้งตอนตรวจและตอนส่งค่าให้ API)
+ * ตัดเฉพาะเมื่อคั่นครบกลุ่มละ 3 หลักจริง ๆ ค่าอย่าง "1,2,3" หรือ "1,20" (พิมพ์ตกหล่น) คงจุลภาคไว้ จึงไม่ผ่านการตรวจตัวเลข
+ * แทนที่จะกลายเป็น 123 หรือ 120 แบบเงียบ ๆ
+ */
+export function stripDigitGrouping(value: string): string {
+  const text = String(value ?? '').trim();
+  return /^\d{1,3}(?:[,\s]\d{3})+$/u.test(text) ? text.replace(/[,\s]/gu, '') : text;
+}
 
 /**
  * Validates a text input as a whole number within [min, max] (ngModel stays a string, matching the API limits).

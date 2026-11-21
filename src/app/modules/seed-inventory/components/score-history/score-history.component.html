@@ -23,7 +23,7 @@
         <tr *ngFor="let entry of entries; trackBy: trackEntry" [ngClass]="entry.action">
           <td class="time">{{ time(entry.changedAt) }}</td>
           <td>{{ entry.actorName }}</td>
-          <td class="member">{{ entry.memberName }}</td>
+          <td class="member">{{ memberLabel(entry) }}</td>
           <td><span class="tag">{{ actionLabel[entry.action] }}</span></td>
           <td class="change"><span class="before">{{ valueText(entry.before) }}</span> → <strong>{{ valueText(entry.after) }}</strong></td>
         </tr>

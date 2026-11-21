@@ -88,6 +88,9 @@ test('PATCH emits selected fields only, supports false/null, and rejects empty p
   assert.throws(() => patchMemberPayload(blankMember), AdminFormError);
   assert.deepEqual(patchMemberPayload({ ...blankMember, changeNickname: true }), { nickname: null });
   assert.deepEqual(patchMemberPayload({ ...blankMember, active: 'false' }), { active: false });
+  // "เว้นว่างเพื่อคงเดิม": spaces only keep the old name instead of failing as an invalid new name.
+  assert.deepEqual(patchMemberPayload({ ...blankMember, gameName: '   ', active: 'true' }), { active: true });
+  assert.throws(() => patchMemberPayload({ ...blankMember, gameName: '   ' }), /อย่างน้อยหนึ่งรายการ/u);
 });
 
 test('member names and reset password confirmation validate before transport', () => {

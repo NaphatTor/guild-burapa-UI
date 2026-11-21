@@ -19,8 +19,14 @@ export interface PastedLine {
   issue: PasteParseIssue | null;
 }
 
-/** เหมือน stripDigitGrouping ในฟอร์ม ("1,208" -> "1208") แต่ไม่ import Angular เพื่อให้ไฟล์นี้ทดสอบใน Node ได้ตรง ๆ */
-const stripDigitGrouping = (value: string) => value.replace(/[\s,]/gu, '');
+/**
+ * เหมือน stripDigitGrouping ในฟอร์ม ("1,208" -> "1208") แต่ไม่ import Angular เพื่อให้ไฟล์นี้ทดสอบใน Node ได้ตรง ๆ
+ * ตัดตัวคั่นเฉพาะเมื่อครบกลุ่มละ 3 หลัก: "1,2,3" หรือ "12,34" เป็นคะแนนที่ไม่ถูกต้อง ไม่ใช่ 123 หรือ 1234
+ */
+const stripDigitGrouping = (value: string) => {
+  const text = value.trim();
+  return /^\d{1,3}(?:[,\s]\d{3})+$/u.test(text) ? text.replace(/[,\s]/gu, '') : text;
+};
 
 const NAME_HEADER = /^(ชื่อ.*|name|player|ผู้เล่น|สมาชิก)$/iu;
 const SCORE_HEADER = /^(คะแนน.*|score|scores|points?|แต้ม)$/iu;

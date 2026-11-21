@@ -63,8 +63,9 @@ test('success includes unowned flowers and counts active members with no seeds, 
   try {
     f.page.ngOnInit();
     assert.equal(f.page.activeCount, 2); assert.equal(f.page.masterCount, 2); assert.equal(f.page.ownedCount, 1);
-    assert.deepEqual(f.page.rows, inventory); assert.equal(f.page.rows[1].owners.length, 0);
-    assert.equal(f.page.ownerName(0, f.page.rows[0]), 'Player A (Demo)');
+    // Sorted by name (Lily before Red Rose), whatever order the API sent.
+    assert.deepEqual(f.page.rows, [inventory[1], inventory[0]]); assert.equal(f.page.rows[0].owners.length, 0);
+    assert.equal(f.page.ownerName(0, f.page.rows[1]), 'Player A (Demo)');
     f.page.toggle('f1'); assert.equal(f.page.expandedFlower, 'f1');
     f.page.toggle('f1'); assert.equal(f.page.expandedFlower, '');
   } finally { f.page.ngOnDestroy(); }
@@ -153,5 +154,18 @@ test('token refresh keeps data but logout/account change cancels and clears prev
     f.sources.inventory = () => of([]);
     f.states.next({ ...f.state, uid: 'u2', profile: { ...f.state.profile!, uid: 'u2' } });
     assert.equal(f.page.loaded, true); assert.deepEqual(f.page.inventory, []);
+  } finally { f.page.ngOnDestroy(); }
+});
+
+test('rows follow Thai dictionary order, not the API code-point order (names starting with เ แ โ ใ ไ are not pushed last)', () => {
+  const f = setup();
+  const names = ['ไฮเดรนม่วง', 'ดอกยาสูบสีเขียวอ่อน', 'เทียนหอม', 'กุหลาบชมพู', 'ดอกยาสูบสีชมพูอ่อน'];
+  const rows: InventoryRow[] = names.map((name, index) => ({ flowerId: 't' + index, name, owners: [] }));
+  f.sources.inventory = () => of(rows);
+  f.sources.flowers = () => of(rows.map((row) => ({ flowerId: row.flowerId, name: row.name, normalizedName: row.name, active: true })));
+  try {
+    f.page.ngOnInit();
+    assert.deepEqual(f.page.rows.map((row) => row.name),
+      ['กุหลาบชมพู', 'ดอกยาสูบสีเขียวอ่อน', 'ดอกยาสูบสีชมพูอ่อน', 'เทียนหอม', 'ไฮเดรนม่วง']);
   } finally { f.page.ngOnDestroy(); }
 });

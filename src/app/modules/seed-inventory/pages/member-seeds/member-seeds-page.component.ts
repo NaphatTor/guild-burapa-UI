@@ -284,8 +284,10 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
     this.loading = true; this.loaded = false; this.errorMessage = '';
     this.requests.add(forkJoin({ members: this.memberApi.list(), flowers: this.flowerApi.list(true) }).subscribe({
       next: ({ members, flowers }) => {
+        // Thai dictionary order for the member picker (the API sorts by code point, so เ แ โ ใ ไ names ended up last).
         this.members = members.filter((member) => member.active
-          && (this.profile?.role === 'ADMIN' || member.memberId === this.profile?.memberId));
+          && (this.profile?.role === 'ADMIN' || member.memberId === this.profile?.memberId))
+          .sort((a, b) => this.memberName(a).localeCompare(this.memberName(b), 'th'));
         this.setFlowers(flowers);
         // A MEMBER opens the one garden bound to the account. An ADMIN always chooses; nobody is picked for them.
         this.currentMemberId = this.members.find((m) => m.memberId === this.currentMemberId)?.memberId
@@ -504,7 +506,9 @@ export class MemberSeedsPageComponent implements OnInit, OnDestroy {
   /** เก็บดอกไม้ที่เปิดใช้งานไว้ใน flowers (ไม่ซ้ำ flowerId) และจำชื่อของดอกที่ถูกปิดไว้แสดงในชิป */
   private setFlowers(flowers: FlowerSummary[]): void {
     const seen = new Set<string>();
-    this.flowers = flowers.filter((flower) => flower.active && !seen.has(flower.flowerId) && !!seen.add(flower.flowerId));
+    // Same Thai dictionary order as the guild overview, so a flower sits in the same place on both pages.
+    this.flowers = flowers.filter((flower) => flower.active && !seen.has(flower.flowerId) && !!seen.add(flower.flowerId))
+      .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'th'));
     this.inactiveFlowerNames = new Map<string, string>(flowers.filter((flower) => !flower.active && !seen.has(flower.flowerId))
       .map((flower) => [flower.flowerId, flower.name ?? '']));
   }

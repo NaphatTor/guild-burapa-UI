@@ -319,6 +319,8 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
 
   /** นับจำนวนรอบที่ไม่ผ่านเกณฑ์ (state = fail) ในรายการ cell */
   failCount(cells: ScoreCell[]): number { return cells.filter((cell) => cell.state === 'fail').length; }
+  /** จำนวนรอบที่มีคะแนนตัวเลข (ผ่านหรือไม่ผ่าน) ใช้เป็นตัวหารของ 'ไม่ผ่านเกณฑ์ X จาก Y รอบ' ไม่นับรอบที่ไม่อยู่ในกิลด์ ไม่มีคะแนน หรือยังไม่บันทึก */
+  scoredCount(cells: ScoreCell[]): number { return cells.filter((cell) => cell.state === 'pass' || cell.state === 'fail').length; }
   /** trackBy ของแถวสมาชิก ใช้ memberId เป็นตัวระบุ */
   trackMember(_: number, row: RosterRow): string { return row.member.memberId; }
   /** trackBy ของรอบ ใช้เลขรอบเป็นตัวระบุ */

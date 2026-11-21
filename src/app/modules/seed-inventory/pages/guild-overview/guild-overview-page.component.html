@@ -8,7 +8,7 @@
 <section class="card rise" style="--i: 4" *ngIf="loaded">
   <label for="overview-search">ค้นหาชื่อดอกไม้ / เควสเรือ</label>
   <input id="overview-search" type="search" autocomplete="off" [ngModel]="query" (ngModelChange)="onQueryChange($event)" placeholder="พิมพ์บางส่วนของชื่อดอกไม้...">
-  <div class="section-bar"><h2>{{ query.trim() ? 'ผลการค้นหา' : 'ดอกไม้ทั้งหมดในกิลด์' }} <span>({{ rows.length }} ชนิด{{ visibleRows.length < rows.length ? ' · แสดง ' + visibleRows.length : '' }})</span></h2><button class="outline refresh" type="button" id="overview-refresh" [disabled]="loading" (click)="refresh(true)">โหลดข้อมูลล่าสุด</button></div>
+  <div class="section-bar"><h2>{{ appliedQuery ? 'ผลการค้นหา' : 'ดอกไม้ทั้งหมดในกิลด์' }} <span>({{ rows.length }} ชนิด{{ visibleRows.length < rows.length ? ' · แสดง ' + visibleRows.length : '' }})</span></h2><button class="outline refresh" type="button" id="overview-refresh" [disabled]="loading" (click)="refresh(true)">โหลดข้อมูลล่าสุด</button></div>
   <div class="list" *ngIf="rows.length; else noRows">
     <article class="flower" *ngFor="let row of visibleRows; trackBy: trackFlower" [class.open]="expandedFlower === row.flowerId">
       <button type="button" class="flower-head" [id]="'flower-head-' + row.flowerId" (click)="toggle(row.flowerId)" [attr.aria-expanded]="expandedFlower === row.flowerId" [attr.aria-controls]="'owners-' + row.flowerId">
@@ -28,7 +28,7 @@
     <button type="button" class="outline" (click)="showMore()">แสดงเพิ่ม (เหลืออีก {{ rows.length - visibleRows.length }} ชนิด)</button>
   </div>
   <ng-template #noRows>
-    <div class="empty">{{ query.trim() ? 'ไม่พบดอกไม้ที่ตรงกับคำค้นหา' : 'ยังไม่มีดอกไม้ในรายการระบบกลาง' }}</div>
+    <div class="empty">{{ appliedQuery ? 'ไม่พบดอกไม้ที่ตรงกับคำค้นหา' : 'ยังไม่มีดอกไม้ในรายการระบบกลาง' }}</div>
     <div class="more" *ngIf="settledQuery as flowerName">
       <a class="btn outline" routerLink="/inventory/member" [queryParams]="{ flower: flowerName }">ไปที่คลังเพื่อเพิ่มดอกไม้</a>
     </div>

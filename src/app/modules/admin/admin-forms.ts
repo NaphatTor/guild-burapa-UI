@@ -102,7 +102,8 @@ export function createMemberPayload(form: { gameName: string; nickname: string; 
 /** สร้าง payload แก้สมาชิกเฉพาะฟิลด์ที่เลือก ต้องแก้อย่างน้อยหนึ่งอย่าง */
 export function patchMemberPayload(form: { gameName: string; changeNickname: boolean; nickname: string; active: ActiveChoice }): PatchMemberRequest {
   const patch: { gameName?: string; nickname?: string | null; active?: boolean } = {};
-  if (form.gameName) patch.gameName = name(form.gameName);
+  // "เว้นว่างเพื่อคงเดิม": a box holding only spaces counts as empty, not as an invalid new name.
+  if (form.gameName.trim()) patch.gameName = name(form.gameName);
   if (form.changeNickname) patch.nickname = nickname(form.nickname);
   if (form.active) patch.active = active(form.active);
   requireValue(Object.keys(patch).length > 0, 'กรุณาเลือกข้อมูลสมาชิกที่ต้องการแก้ไขอย่างน้อยหนึ่งรายการ');
