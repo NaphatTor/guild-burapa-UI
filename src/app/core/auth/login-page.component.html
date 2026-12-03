@@ -7,24 +7,24 @@
   <section class="login-card" aria-labelledby="auth-title">
     <span class="spot" aria-hidden="true"></span>
     <span class="card-stars" aria-hidden="true"><i class="s-top"></i><i class="s-tl"></i><i class="s-tr"></i><i class="s-bl"></i><i class="s-br"></i></span>
-    <img class="guild-wordmark login-logo rise" style="--i:0" src="assets/brand/guild-full-emblem.webp" alt="Guild Burapa" width="640" height="640">
-    <h1 id="auth-title" class="rise" style="--i:1" *ngIf="!(deniedPage && state.status === 'authenticated'); else deniedTitle"><span>เข้าสู่ระบบ</span></h1>
-    <ng-template #deniedTitle><h1 id="auth-title" class="rise" style="--i:1"><span>หน้านี้ยังไม่เปิดให้บัญชีนี้</span></h1></ng-template>
-    <p class="intro rise" style="--i:2" *ngIf="!(deniedPage && state.status === 'authenticated')"><span aria-hidden="true">✦</span> ยินดีต้อนรับกลับสู่กิลด์บูรพา <span aria-hidden="true">✦</span></p>
+    <img class="guild-wordmark login-logo rise" style="--i:0" src="assets/brand/guild-full-emblem.webp" [alt]="'common.guildName' | t" width="640" height="640">
+    <h1 id="auth-title" class="rise" style="--i:1" *ngIf="!(deniedPage && state.status === 'authenticated'); else deniedTitle"><span>{{ 'login.title' | t }}</span></h1>
+    <ng-template #deniedTitle><h1 id="auth-title" class="rise" style="--i:1"><span>{{ 'login.deniedTitle' | t }}</span></h1></ng-template>
+    <p class="intro rise" style="--i:2" *ngIf="!(deniedPage && state.status === 'authenticated')"><span aria-hidden="true">✦</span> {{ 'login.welcome' | t }} <span aria-hidden="true">✦</span></p>
 
-    <p *ngIf="deniedPage && state.status === 'authenticated'" class="error" role="alert">บัญชีนี้ไม่มีสิทธิ์เข้าหน้าที่ขอ</p>
-    <p *ngIf="state.status === 'initializing'" class="notice" role="status">กำลังตรวจสอบสถานะการเข้าสู่ระบบ…</p>
+    <p *ngIf="deniedPage && state.status === 'authenticated'" class="error" role="alert">{{ 'login.deniedMessage' | t }}</p>
+    <p *ngIf="state.status === 'initializing'" class="notice" role="status">{{ 'login.checkingStatus' | t }}</p>
     <p *ngIf="state.status === 'loadingProfile'" class="notice" role="status" aria-live="polite">
-      กำลังเชื่อมต่อระบบกลาง… เซิร์ฟเวอร์อาจกำลังเริ่มทำงาน กรุณารอสักครู่
+      {{ 'common.connectingServer' | t }}
     </p>
 
     <form *ngIf="!state.uid && state.status !== 'initializing'" #loginForm="ngForm" (ngSubmit)="login()" novalidate [class.shake]="shaking">
       <div class="field rise" style="--i:3">
-        <label for="username">ชื่อผู้ใช้</label>
+        <label for="username">{{ 'common.username' | t }}</label>
         <div class="input-wrap">
           <svg class="field-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1.200-3.900 4-5.800 7.500-5.800s6.300 1.900 7.500 5.800"/></svg>
           <input id="username" name="username" [(ngModel)]="username" (ngModelChange)="onFieldInput('username')" maxlength="50"
-            autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ชื่อผู้ใช้ของคุณ" [disabled]="submitting"
+            autocomplete="username" autocapitalize="none" spellcheck="false" [placeholder]="'login.usernamePlaceholder' | t" [disabled]="submitting"
             [class.is-invalid]="!!usernameError || credentialsRejected" [attr.aria-invalid]="usernameError || credentialsRejected ? 'true' : null"
             [attr.aria-describedby]="usernameError ? 'username-error' : null">
         </div>
@@ -32,15 +32,15 @@
       </div>
 
       <div class="field rise" style="--i:4">
-        <label for="password">รหัสผ่าน</label>
+        <label for="password">{{ 'common.password' | t }}</label>
         <div class="input-wrap password-wrap">
           <svg class="field-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/><circle cx="12" cy="15.500" r="1.200"/></svg>
           <input id="password" name="password" [type]="showPassword ? 'text' : 'password'" [(ngModel)]="password" (ngModelChange)="onFieldInput('password')"
-            autocomplete="current-password" placeholder="รหัสผ่านของคุณ" [disabled]="submitting"
+            autocomplete="current-password" [placeholder]="'login.passwordPlaceholder' | t" [disabled]="submitting"
             [class.is-invalid]="!!passwordError || credentialsRejected" [attr.aria-invalid]="passwordError || credentialsRejected ? 'true' : null"
             [attr.aria-describedby]="passwordError ? 'password-error' : null">
           <button type="button" class="reveal" (click)="showPassword = !showPassword" [attr.aria-pressed]="showPassword"
-            [attr.aria-label]="showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'">
+            [attr.aria-label]="showPassword ? ('login.hidePassword' | t) : ('login.showPassword' | t)">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
               <path *ngIf="showPassword" d="M4 4l16 16"/>
@@ -53,46 +53,46 @@
       <button type="submit" class="primary wide rise" style="--i:5" [disabled]="submitting">
         <span class="btn-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span class="spinner" *ngIf="submitting" aria-hidden="true"></span>
-        {{ submitting ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่สวนของเรา' }}
+        {{ submitting ? ('login.submitting' | t) : ('login.submit' | t) }}
       </button>
     </form>
 
     <div *ngIf="!state.uid && state.status !== 'initializing'" class="google-signin">
-      <div class="divider rise" style="--i:6">หรือ</div>
+      <div class="divider rise" style="--i:6">{{ 'login.or' | t }}</div>
       <button type="button" class="secondary wide google rise" style="--i:7" [disabled]="submitting" (click)="loginGoogle()">
-        <span class="google-mark" aria-hidden="true">G</span> เข้าสู่ระบบ / สมัครด้วย Google
+        <span class="google-mark" aria-hidden="true">G</span> {{ 'login.google' | t }}
       </button>
-      <p class="hint rise" style="--i:8">มีบัญชีสมาชิกแล้ว? เข้าสู่ระบบด้วยชื่อผู้ใช้เดิม แล้วกด “ผูก Google” ในเมนูบัญชีก่อนใช้งานครั้งแรก</p>
+      <p class="hint rise" style="--i:8">{{ 'login.linkGoogleHint' | t }}</p>
     </div>
 
     <form *ngIf="state.registration?.status === 'NEW' || state.registration?.status === 'SETUP'" class="register" (ngSubmit)="register()" novalidate>
-      <p class="hint">สมาชิกเดิมให้กลับไปเข้าสู่ระบบด้วยชื่อผู้ใช้เดิมแล้วผูก Google เพื่อใช้ข้อมูลเดิม</p>
-      <label for="register-game">ชื่อในเกม</label>
+      <p class="hint">{{ 'login.existingMemberHint' | t }}</p>
+      <label for="register-game">{{ 'common.gameName' | t }}</label>
       <input id="register-game" name="gameName" [(ngModel)]="gameName" maxlength="100" required [disabled]="registrationBusy" [readOnly]="state.registration?.status === 'SETUP'" aria-describedby="register-game-hint">
-      <p class="hint" id="register-game-hint">พิมพ์ตามชื่อในเกม ใช้ภาษาไทย อังกฤษ หรือภาษาอื่นได้</p>
-      <label for="register-username">ชื่อผู้ใช้</label>
+      <p class="hint" id="register-game-hint">{{ 'login.gameNameHint' | t }}</p>
+      <label for="register-username">{{ 'common.username' | t }}</label>
       <input id="register-username" name="registrationUsername" [(ngModel)]="registrationUsername" maxlength="50" autocomplete="username" autocapitalize="none" spellcheck="false" required [disabled]="registrationBusy" [readOnly]="state.registration?.status === 'SETUP'">
-      <p class="hint">ใช้เข้าสู่ระบบ 3–50 ตัว: อังกฤษ ตัวเลข . - หรือ _ (ภาษาไทยใช้ไม่ได้)</p>
-      <label for="register-password">ตั้งรหัสผ่าน</label>
+      <p class="hint">{{ 'login.usernameRule' | t }}</p>
+      <label for="register-password">{{ 'login.setPassword' | t }}</label>
       <input id="register-password" name="registrationPassword" type="password" [(ngModel)]="registrationPassword" autocomplete="new-password" maxlength="20" required [disabled]="registrationBusy">
-      <p class="hint">รหัสผ่าน 6–20 ตัวอักษร</p>
-      <label for="register-password-confirm">ยืนยันรหัสผ่าน</label>
+      <p class="hint">{{ 'login.passwordRule' | t }}</p>
+      <label for="register-password-confirm">{{ 'login.confirmPassword' | t }}</label>
       <input id="register-password-confirm" name="registrationPasswordConfirm" type="password" [(ngModel)]="registrationPasswordConfirm" autocomplete="new-password" maxlength="20" required [disabled]="registrationBusy">
       <p *ngIf="registrationError" class="error register-error" role="alert">{{ registrationError }}</p>
-      <button type="submit" class="primary wide" [disabled]="registrationBusy">{{ registrationBusy ? 'กำลังส่งคำขอ…' : 'ส่งคำขอสมัครสมาชิก' }}</button>
-      <p class="hint">หลังแอดมินอนุมัติ เข้าสู่ระบบได้ทั้ง Google และชื่อผู้ใช้กับรหัสผ่านที่ตั้งไว้</p>
+      <button type="submit" class="primary wide" [disabled]="registrationBusy">{{ registrationBusy ? ('login.registering' | t) : ('login.register' | t) }}</button>
+      <p class="hint">{{ 'login.afterApprovalHint' | t }}</p>
     </form>
 
-    <p *ngIf="registrationSent && state.uid" class="success register-sent" role="status">ส่งคำขอสมัครสำเร็จแล้ว ✓ รอแอดมินอนุมัติ อนุมัติแล้วเข้าสู่ระบบได้ทั้ง Google และชื่อผู้ใช้กับรหัสผ่านที่ตั้งไว้</p>
+    <p *ngIf="registrationSent && state.uid" class="success register-sent" role="status">{{ 'login.registrationSent' | t }}</p>
     <p *ngIf="state.message && !(registrationSent && state.registration?.status === 'PENDING')" [class.notice]="!!state.registration" [class.error]="!state.registration" [attr.role]="state.registration ? 'status' : 'alert'">{{ state.message }}</p>
     <p *ngIf="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
     <!-- Shown during a slow profile check too, so the user can always sign out instead of waiting. -->
     <div *ngIf="state.uid" class="actions">
-      <a *ngIf="state.status === 'authenticated'" class="btn primary" routerLink="/inventory/member">กลับไปยังคลังดอกไม้</a>
+      <a *ngIf="state.status === 'authenticated'" class="btn primary" routerLink="/inventory/member">{{ 'login.backToInventory' | t }}</a>
       <button *ngIf="state.status === 'error' || state.status === 'accessDenied'" type="button" class="primary" (click)="retryProfile()">
-        {{ state.status === 'error' ? 'ลองเชื่อมต่อใหม่' : 'ตรวจสอบสิทธิ์อีกครั้ง' }}
+        {{ state.status === 'error' ? ('login.retryConnect' | t) : ('login.recheckAccess' | t) }}
       </button>
-      <button type="button" class="secondary" (click)="logout()">ออกจากระบบ</button>
+      <button type="button" class="secondary" (click)="logout()">{{ 'common.logout' | t }}</button>
     </div>
   </section>
 </div>

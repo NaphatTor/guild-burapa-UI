@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from './auth.service';
 import { authErrorMessage, isCredentialError } from './auth.errors';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.component';
+import { TranslatePipe } from '../i18n/translate.pipe';
 import { toApiError } from '../api/api-error';
 import { startLoginMotion } from './login-motion';
 
@@ -15,7 +16,7 @@ const PASSWORD_LENGTH_MESSAGE = 'รหัสผ่านต้องยาว 6
 
 @Component({
   selector: 'app-login-page',
-  imports: [CommonModule, FormsModule, RouterLink, ThemeToggleComponent],
+  imports: [CommonModule, FormsModule, RouterLink, ThemeToggleComponent, TranslatePipe],
   templateUrl: './login-page.component.html',
   styleUrls: ['./login-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager

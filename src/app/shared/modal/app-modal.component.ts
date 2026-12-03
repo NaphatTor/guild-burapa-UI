@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 
 let nextId = 0;
 
@@ -10,13 +11,13 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-modal',
-  imports: [CommonModule],
+  imports: [CommonModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <dialog #dialog class="modal" [attr.aria-labelledby]="titleId" (cancel)="requestClose($event)" (click)="onBackdropClick($event)">
       <div class="modal-head">
         <span class="eyebrow">{{ eyebrow }}</span>
-        <button type="button" class="close" aria-label="ปิดหน้าต่าง" (click)="requestClose()"><span aria-hidden="true">×</span></button>
+        <button type="button" class="close" [attr.aria-label]="'common.closeDialog' | t" (click)="requestClose()"><span aria-hidden="true">×</span></button>
       </div>
       <h2 [id]="titleId">{{ heading }}</h2>
       <ng-container *ngIf="visible"><ng-content></ng-content></ng-container>

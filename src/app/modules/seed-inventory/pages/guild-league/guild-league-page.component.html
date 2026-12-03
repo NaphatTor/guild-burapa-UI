@@ -1,9 +1,9 @@
 <section class="page-head rise" style="--i: 0">
-  <div class="eyebrow">GUILD LEAGUE</div>
-  <h1>คะแนนลีกกิลด์</h1>
-  <p>ผลงานรายรอบ คะแนนการแข่งขัน และยอดบริจาคสะสมของสมาชิกที่ยังอยู่ในกิลด์</p>
+  <div class="eyebrow">{{ 'league.eyebrow' | t }}</div>
+  <h1>{{ 'nav.guildLeague' | t }}</h1>
+  <p>{{ 'league.subtitle' | t }}</p>
 </section>
-<div class="tabs" role="tablist" aria-label="คะแนนลีกกิลด์" (keydown)="onTabKey($event)">
+<div class="tabs" role="tablist" [attr.aria-label]="'nav.guildLeague' | t" (keydown)="onTabKey($event)">
   <button type="button" role="tab" *ngFor="let item of tabs" [id]="'league-tab-' + item.key" [attr.aria-controls]="'league-panel-' + item.key"
     [attr.aria-selected]="tab === item.key" [attr.tabindex]="tab === item.key ? 0 : -1" [class.on]="tab === item.key" (click)="select(item.key)">{{ item.text }}</button>
 </div>
@@ -11,8 +11,8 @@
   <app-guild-roster #roster (overviewChange)="overview = $event"></app-guild-roster>
 </div>
 <div id="league-panel-record" role="tabpanel" aria-labelledby="league-tab-record" [hidden]="tab !== 'record'">
-  <div class="message loading-line" role="status" *ngIf="!overview && !roster.errorMessage"><span class="spinner" aria-hidden="true"></span>กำลังรอข้อมูลรอบแข่ง…</div>
-  <div class="error" role="alert" *ngIf="!overview && roster.errorMessage">{{ roster.errorMessage }} <button class="outline" type="button" (click)="roster.load()">ลองโหลดใหม่</button></div>
+  <div class="message loading-line" role="status" *ngIf="!overview && !roster.errorMessage"><span class="spinner" aria-hidden="true"></span>{{ 'league.waiting' | t }}</div>
+  <div class="error" role="alert" *ngIf="!overview && roster.errorMessage">{{ roster.errorMessage }} <button class="outline" type="button" (click)="roster.load()">{{ 'common.retryLoad' | t }}</button></div>
   <app-performance-admin *ngIf="overview" [overview]="overview" (changed)="roster.onAdminChanged()"></app-performance-admin>
 </div>
 <div id="league-panel-history" role="tabpanel" aria-labelledby="league-tab-history" [hidden]="tab !== 'history'">

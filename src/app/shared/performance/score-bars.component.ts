@@ -17,7 +17,7 @@ interface Bar { key: number; height: number; cssClass: string; label: string; da
       </span>
     </div>
     <div class="dates" *ngIf="!mini" aria-hidden="true">
-      <span *ngFor="let bar of bars; trackBy: trackRound">รอบ {{ bar.key }}<br>{{ bar.date }}</span>
+      <span *ngFor="let bar of bars; trackBy: trackRound">{{ 'common.roundN' | t: { round: bar.key } }}<br>{{ bar.date }}</span>
     </div>`,
   styleUrls: ['./score-bars.component.scss']
 })

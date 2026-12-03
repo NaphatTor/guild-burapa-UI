@@ -1,42 +1,42 @@
 <div class="app-shell" *ngIf="auth.state$ | async as state" [class.auth-mode]="router.url.startsWith('/auth/')" [class.has-nav]="!!state.uid" [class.menu-open]="menuOpen">
   <app-ambient></app-ambient>
-  <a class="skip-link" href="/" (click)="skipToMain($event, main)" [attr.inert]="menuOpen ? '' : null">ข้ามไปยังเนื้อหาหลัก</a>
+  <a class="skip-link" href="/" (click)="skipToMain($event, main)" [attr.inert]="menuOpen ? '' : null">{{ 'shell.skipToMain' | t }}</a>
 
   <div class="layout">
     <aside class="side" id="app-menu" *ngIf="state.uid">
-      <a class="brand" routerLink="/inventory/member" aria-label="Guild Burapa กลับหน้าหลัก">
-        <img class="guild-wordmark" src="assets/brand/guild-full-emblem.webp" alt="Guild Burapa" width="164" height="164">
+      <a class="brand" routerLink="/inventory/member" [attr.aria-label]="'shell.brandHome' | t">
+        <img class="guild-wordmark" src="assets/brand/guild-full-emblem.webp" [alt]="'common.guildName' | t" width="164" height="164">
       </a>
-      <nav aria-label="เมนูหลัก">
-        <span class="nav-group" aria-hidden="true">THE GREENHOUSE</span>
+      <nav [attr.aria-label]="'shell.mainMenu' | t">
+        <span class="nav-group" aria-hidden="true">{{ 'shell.navGroup' | t }}</span>
         <a class="nav-link" href="/inventory/member" [class.active]="isSidebarPage('/inventory/member')" [attr.aria-current]="isSidebarPage('/inventory/member') ? 'page' : null" (click)="onSidebarLinkClick($event, '/inventory/member')">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 16c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>
-          <span>คลังดอกไม้</span>
+          <span>{{ 'nav.inventory' | t }}</span>
         </a>
         <a class="nav-link" routerLink="/inventory/overview" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 9c-1.5-3-1-5 0-6 1 1 1.500 3 0 6zM15 12c3-1.500 5-1 6 0-1 1-3 1.500-6 0zM12 15c1.500 3 1 5 0 6-1-1-1.500-3 0-6zM9 12c-3 1.500-5 1-6 0 1-1 3-1.500 6 0z"/></svg>
-          <span>ดอกไม้ในกิลด์</span>
+          <span>{{ 'nav.guildFlowers' | t }}</span>
         </a>
         <a class="nav-link" *ngIf="isAdmin(state)" routerLink="/inventory/league" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenu()">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
-          <span>คะแนนลีกกิลด์</span>
+          <span>{{ 'nav.guildLeague' | t }}</span>
         </a>
-        <a class="nav-link" *ngIf="isAdmin(state)" href="/admin" [class.active]="isSidebarPage('/admin')" [attr.aria-current]="isSidebarPage('/admin') ? 'page' : null" aria-label="จัดการบัญชีและสมาชิก" (click)="onSidebarLinkClick($event, '/admin')">
+        <a class="nav-link" *ngIf="isAdmin(state)" href="/admin" [class.active]="isSidebarPage('/admin')" [attr.aria-current]="isSidebarPage('/admin') ? 'page' : null" [attr.aria-label]="'nav.admin' | t" (click)="onSidebarLinkClick($event, '/admin')">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>
-          <span>จัดการบัญชีและสมาชิก</span>
+          <span>{{ 'nav.admin' | t }}</span>
         </a>
       </nav>
-      <div class="side-foot" aria-hidden="true"><div class="plant">❧</div>ทุกการดูแล คือการเติบโต<br>ที่งดงาม</div>
+      <div class="side-foot" aria-hidden="true"><div class="plant">❧</div>{{ 'shell.tagline1' | t }}<br>{{ 'shell.tagline2' | t }}</div>
     </aside>
     <div class="menu-scrim" *ngIf="menuOpen" (click)="closeMenu()" aria-hidden="true"></div>
 
     <!-- While the phone drawer is open the rest of the page is inert, so Tab stays inside the drawer. -->
     <div class="workspace" [attr.inert]="menuOpen ? '' : null">
       <header class="topbar">
-        <button type="button" class="menu-button" *ngIf="state.uid" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen" aria-controls="app-menu" aria-label="เมนู">
+        <button type="button" class="menu-button" *ngIf="state.uid" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen" aria-controls="app-menu" [attr.aria-label]="'shell.menu' | t">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
-        <span class="crumb" *ngIf="state.uid">สวนของเรา　/　<span class="crumb-page">{{ pageTitle }}</span></span>
+        <span class="crumb" *ngIf="state.uid">{{ 'shell.crumbRoot' | t }}　<span class="crumb-page">{{ pageTitle }}</span></span>
         <div class="account">
           <app-theme-toggle></app-theme-toggle>
           <ng-container *ngIf="shownProfile(state) as profile">
@@ -44,30 +44,30 @@
             <span class="avatar" aria-hidden="true">{{ profile.username.slice(0, 1).toUpperCase() }}</span>
             <span class="user">{{ profile.username }}</span>
           </ng-container>
-          <button *ngIf="state.uid" type="button" (click)="logout()">ออกจากระบบ</button>
+          <button *ngIf="state.uid" type="button" (click)="logout()">{{ 'common.logout' | t }}</button>
         </div>
       </header>
       <p *ngIf="logoutError" class="error shell-error" role="alert">{{ logoutError }}</p>
       <div *ngIf="state.status === 'authenticated' && !(auth.googleLinked$ | async)" class="notice shell-error google-link">
-        <span>เข้าสู่ระบบครั้งต่อไปได้สะดวกด้วย Google</span>
-        <button type="button" [disabled]="googleBusy" (click)="linkGoogle()">{{ googleBusy ? 'กำลังผูก…' : 'ผูก Google กับบัญชีนี้' }}</button>
+        <span>{{ 'shell.googleLinkPrompt' | t }}</span>
+        <button type="button" [disabled]="googleBusy" (click)="linkGoogle()">{{ googleBusy ? ('shell.linkingGoogle' | t) : ('shell.linkGoogle' | t) }}</button>
       </div>
       <p *ngIf="googleMessage" class="notice shell-error" role="status">{{ googleMessage }}</p>
 
       <main class="content" id="main" tabindex="-1" #main>
         <p *ngIf="state.status === 'loadingProfile' && !shownProfile(state) && !router.url.startsWith('/auth/')" class="connecting" role="status" aria-live="polite">
           <span class="spinner" aria-hidden="true"></span>
-          กำลังเชื่อมต่อระบบกลาง… เซิร์ฟเวอร์อาจกำลังเริ่มทำงาน กรุณารอสักครู่
+          {{ 'common.connectingServer' | t }}
         </p>
         <router-outlet></router-outlet>
       </main>
     </div>
   </div>
 
-  <nav class="mobile-nav" *ngIf="state.uid" aria-label="เมนูบนมือถือ" [attr.inert]="menuOpen ? '' : null">
-    <a routerLink="/inventory/member" routerLinkActive="active" ariaCurrentWhenActive="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 16c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>คลังดอกไม้</a>
-    <a routerLink="/inventory/overview" routerLinkActive="active" ariaCurrentWhenActive="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 9c-1.5-3-1-5 0-6 1 1 1.500 3 0 6zM15 12c3-1.500 5-1 6 0-1 1-3 1.500-6 0zM12 15c1.500 3 1 5 0 6-1-1-1.500-3 0-6zM9 12c-3 1.500-5 1-6 0 1-1 3-1.500 6 0z"/></svg>ดอกไม้กิลด์</a>
-    <a *ngIf="isAdmin(state)" routerLink="/inventory/league" routerLinkActive="active" ariaCurrentWhenActive="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>คะแนนลีก</a>
-    <a *ngIf="isAdmin(state)" routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>จัดการ</a>
+  <nav class="mobile-nav" *ngIf="state.uid" [attr.aria-label]="'shell.mobileMenu' | t" [attr.inert]="menuOpen ? '' : null">
+    <a routerLink="/inventory/member" routerLinkActive="active" ariaCurrentWhenActive="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4 2.4-6.6 6.5-7 .2 4.2-2.3 7-6.5 7z"/><path d="M12 16c0-3.2-2-5.3-5.5-5.6-.2 3.4 1.9 5.6 5.5 5.6z"/></svg>{{ 'nav.inventory' | t }}</a>
+    <a routerLink="/inventory/overview" routerLinkActive="active" ariaCurrentWhenActive="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 9c-1.5-3-1-5 0-6 1 1 1.500 3 0 6zM15 12c3-1.500 5-1 6 0-1 1-3 1.500-6 0zM12 15c1.500 3 1 5 0 6-1-1-1.500-3 0-6zM9 12c-3 1.500-5 1-6 0 1-1 3-1.500 6 0z"/></svg>{{ 'nav.guildFlowersShort' | t }}</a>
+    <a *ngIf="isAdmin(state)" routerLink="/inventory/league" routerLinkActive="active" ariaCurrentWhenActive="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>{{ 'nav.guildLeagueShort' | t }}</a>
+    <a *ngIf="isAdmin(state)" routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>{{ 'nav.adminShort' | t }}</a>
   </nav>
 </div>

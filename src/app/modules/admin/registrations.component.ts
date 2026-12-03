@@ -13,23 +13,23 @@ import { toApiError } from '../../core/api/api-error';
   imports: [SharedModule],
   template: `
     <section class="card">
-      <div class="section-bar"><h2>คำขอสมัครด้วย Google</h2>
-        <button type="button" class="outline" [disabled]="!allowed || busy" (click)="load()">โหลดคำขอล่าสุด</button>
+      <div class="section-bar"><h2>{{ 'registrations.title' | t }}</h2>
+        <button type="button" class="outline" [disabled]="!allowed || busy" (click)="load()">{{ 'registrations.reload' | t }}</button>
       </div>
-      <p class="hint">ตรวจชื่อในเกมและจับคู่สมาชิกก่อนอนุมัติ หากยังไม่มีสมาชิก ให้สร้างสมาชิกในฟอร์มด้านล่างก่อน สมาชิกที่มีบัญชีแล้วต้องผูก Google จากบัญชีเดิม</p>
+      <p class="hint">{{ 'registrations.hint' | t }}</p>
       <p class="error" *ngIf="error" role="alert">{{ error }}</p>
       <p class="notice" *ngIf="message" role="status">{{ message }}</p>
-      <p *ngIf="busy" role="status">กำลังดำเนินการ…</p>
-      <p class="hint" *ngIf="loaded && !busy && !rows.length && !error">ไม่มีคำขอรออนุมัติ</p>
+      <p *ngIf="busy" role="status">{{ 'registrations.busy' | t }}</p>
+      <p class="hint" *ngIf="loaded && !busy && !rows.length && !error">{{ 'registrations.empty' | t }}</p>
       <form *ngFor="let row of rows" (ngSubmit)="approve(row)">
         <fieldset [disabled]="!allowed || busy">
           <legend>{{ row.gameName }} · {{ row.email }}</legend>
-          <label [for]="'reg-name-' + row.uid">ชื่อผู้ใช้สำหรับบัญชีนี้</label>
+          <label [for]="'reg-name-' + row.uid">{{ 'registrations.username' | t }}</label>
           <input [id]="'reg-name-' + row.uid" name="username" [(ngModel)]="drafts[row.uid].username" [readOnly]="!!row.username" required minlength="3" maxlength="50" pattern="[a-zA-Z0-9._-]{3,50}">
-          <label [for]="'reg-member-' + row.uid">สมาชิกที่จะจับคู่ (memberId)</label>
+          <label [for]="'reg-member-' + row.uid">{{ 'registrations.memberId' | t }}</label>
           <input [id]="'reg-member-' + row.uid" name="memberId" [(ngModel)]="drafts[row.uid].memberId" list="admin-member-ids" required>
-          <button class="primary" type="submit">อนุมัติเป็นสมาชิก</button>
-          <button class="outline" type="button" (click)="reject(row)">ไม่อนุมัติ</button>
+          <button class="primary" type="submit">{{ 'registrations.approve' | t }}</button>
+          <button class="outline" type="button" (click)="reject(row)">{{ 'registrations.reject' | t }}</button>
         </fieldset>
       </form>
     </section>`,

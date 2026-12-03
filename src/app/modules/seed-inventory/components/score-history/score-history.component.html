@@ -1,23 +1,23 @@
 <section class="card history" aria-labelledby="history-title" [attr.aria-busy]="loading">
   <div class="history-head">
-    <h2 id="history-title">ประวัติการแก้คะแนน</h2>
-    <label class="sr-only" for="history-round">เลือกรอบ</label>
+    <h2 id="history-title">{{ 'scoreHistory.title' | t }}</h2>
+    <label class="sr-only" for="history-round">{{ 'scoreHistory.selectRound' | t }}</label>
     <select id="history-round" [ngModel]="roundNo" (ngModelChange)="select($event)" [disabled]="!rounds.length">
-      <option *ngFor="let round of rounds; trackBy: trackRound" [ngValue]="round.roundNo">รอบ {{ round.roundNo }} · {{ thaiDate(round.date) }}</option>
+      <option *ngFor="let round of rounds; trackBy: trackRound" [ngValue]="round.roundNo">{{ 'common.roundWithDate' | t: { round: round.roundNo, date: thaiDate(round.date) } }}</option>
     </select>
-    <button type="button" class="outline small" (click)="load()" [disabled]="loading || roundNo === null">โหลดใหม่</button>
+    <button type="button" class="outline small" (click)="load()" [disabled]="loading || roundNo === null">{{ 'scoreHistory.reload' | t }}</button>
   </div>
-  <p class="hint">รายการล่าสุดอยู่บน · เริ่มเก็บตั้งแต่เปิดใช้ฟีเจอร์นี้ การบันทึกค่าเดิมซ้ำจะไม่สร้างรายการ</p>
+  <p class="hint">{{ 'scoreHistory.hint' | t }}</p>
 
-  <div class="empty" *ngIf="overview && !rounds.length">ยังไม่มีรอบแข่ง</div>
-  <div class="message loading-line" role="status" *ngIf="loading"><span class="spinner" aria-hidden="true"></span>กำลังโหลดประวัติรอบ {{ roundNo }}…</div>
-  <div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }} <button class="outline" type="button" (click)="load()">ลองใหม่</button></div>
-  <div class="empty" *ngIf="loaded && !entries.length">ยังไม่มีการแก้คะแนนของรอบ {{ roundNo }} ตั้งแต่เริ่มเก็บประวัติ</div>
+  <div class="empty" *ngIf="overview && !rounds.length">{{ 'common.noRoundsYet' | t }}</div>
+  <div class="message loading-line" role="status" *ngIf="loading"><span class="spinner" aria-hidden="true"></span>{{ 'scoreHistory.loading' | t: { round: roundNo } }}</div>
+  <div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }} <button class="outline" type="button" (click)="load()">{{ 'common.tryAgain' | t }}</button></div>
+  <div class="empty" *ngIf="loaded && !entries.length">{{ 'scoreHistory.empty' | t: { round: roundNo } }}</div>
 
   <div class="table-wrap" *ngIf="entries.length">
     <table>
       <thead>
-        <tr><th scope="col">เวลา</th><th scope="col">ผู้แก้</th><th scope="col">สมาชิก</th><th scope="col">การแก้</th><th scope="col">ก่อน → หลัง</th></tr>
+        <tr><th scope="col">{{ 'scoreHistory.colTime' | t }}</th><th scope="col">{{ 'scoreHistory.colEditor' | t }}</th><th scope="col">{{ 'common.member' | t }}</th><th scope="col">{{ 'scoreHistory.colChange' | t }}</th><th scope="col">{{ 'scoreHistory.colBeforeAfter' | t }}</th></tr>
       </thead>
       <tbody>
         <tr *ngFor="let entry of entries; trackBy: trackEntry" [ngClass]="entry.action">
