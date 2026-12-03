@@ -109,7 +109,9 @@
           <h2 id="detail-title">{{ row.name }}</h2>
         </div>
         <button type="button" class="close" (click)="closeDetail()" [attr.aria-label]="'roster.closeDetail' | t">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          <svg width="20" height="20" aria-hidden="true">
+            <use href="assets/icons/close.svg#close"></use>
+          </svg>
         </button>
       </div>
       <ng-container *ngTemplateOutlet="detailBody; context: { $implicit: row }"></ng-container>

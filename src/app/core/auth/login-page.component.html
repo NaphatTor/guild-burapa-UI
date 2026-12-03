@@ -22,7 +22,9 @@
       <div class="field rise" style="--i:3">
         <label for="username">{{ 'common.username' | t }}</label>
         <div class="input-wrap">
-          <svg class="field-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1.200-3.900 4-5.800 7.500-5.800s6.300 1.900 7.500 5.800"/></svg>
+          <svg class="field-icon" width="19" height="19" aria-hidden="true">
+            <use href="assets/icons/user.svg#user"></use>
+          </svg>
           <input id="username" name="username" [(ngModel)]="username" (ngModelChange)="onFieldInput('username')" maxlength="50"
             autocomplete="username" autocapitalize="none" spellcheck="false" [placeholder]="'login.usernamePlaceholder' | t" [disabled]="submitting"
             [class.is-invalid]="!!usernameError || credentialsRejected" [attr.aria-invalid]="usernameError || credentialsRejected ? 'true' : null"
@@ -34,16 +36,18 @@
       <div class="field rise" style="--i:4">
         <label for="password">{{ 'common.password' | t }}</label>
         <div class="input-wrap password-wrap">
-          <svg class="field-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/><circle cx="12" cy="15.500" r="1.200"/></svg>
+          <svg class="field-icon" width="19" height="19" aria-hidden="true">
+            <use href="assets/icons/lock.svg#lock"></use>
+          </svg>
           <input id="password" name="password" [type]="showPassword ? 'text' : 'password'" [(ngModel)]="password" (ngModelChange)="onFieldInput('password')"
             autocomplete="current-password" [placeholder]="'login.passwordPlaceholder' | t" [disabled]="submitting"
             [class.is-invalid]="!!passwordError || credentialsRejected" [attr.aria-invalid]="passwordError || credentialsRejected ? 'true' : null"
             [attr.aria-describedby]="passwordError ? 'password-error' : null">
           <button type="button" class="reveal" (click)="showPassword = !showPassword" [attr.aria-pressed]="showPassword"
             [attr.aria-label]="showPassword ? ('login.hidePassword' | t) : ('login.showPassword' | t)">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
-              <path *ngIf="showPassword" d="M4 4l16 16"/>
+            <svg width="20" height="20" aria-hidden="true">
+              <use href="assets/icons/eye.svg#eye"></use>
+              <use *ngIf="showPassword" href="assets/icons/eye.svg#eye-slash"></use>
             </svg>
           </button>
         </div>

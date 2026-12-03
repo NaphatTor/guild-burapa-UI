@@ -14,7 +14,9 @@
       <button type="button" class="flower-head" [id]="'flower-head-' + row.flowerId" (click)="toggle(row.flowerId)" [attr.aria-expanded]="expandedFlower === row.flowerId" [attr.aria-controls]="'owners-' + row.flowerId">
         <app-flower-bloom class="mini" [seed]="row.flowerId" [name]="row.name" variant="cutout"></app-flower-bloom><span class="flower-main"><strong>{{ row.name }}</strong><small>{{ row.owners.length ? ('overview.ownerCount' | t: { count: row.owners.length }) : ('overview.noOwners' | t) }}</small>
           <span class="bar" aria-hidden="true"><span class="fill" [style.width.%]="popularity(row)"></span></span></span>
-        <svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        <svg class="chev" width="20" height="20" aria-hidden="true">
+          <use href="assets/icons/chevron-down.svg#chevron-down"></use>
+        </svg>
       </button>
       <div class="owners-wrap" [id]="'owners-' + row.flowerId" [attr.inert]="expandedFlower === row.flowerId ? null : ''">
         <div class="owners-clip"><div class="owners">

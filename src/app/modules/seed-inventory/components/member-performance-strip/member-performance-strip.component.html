@@ -22,7 +22,9 @@
         <small class="rank" *ngIf="standings && rankText">{{ 'perfStrip.rankLine' | t: { rank: rankText, round: standings.roundNo, provisional: (standings.complete ? '' : ('common.provisionalSuffix' | t)) } }}</small>
         <small *ngIf="donations?.latest">{{ 'common.donationTotalValue' | t: { total: formatNumber(donations?.latest?.total) } }}</small>
       </span>
-      <svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      <svg class="chev" width="20" height="20" aria-hidden="true">
+        <use href="assets/icons/chevron-down.svg#chevron-down"></use>
+      </svg>
     </button>
 
     <div class="perf-body" id="perf-body" *ngIf="expanded">
@@ -73,7 +75,9 @@
       <div class="donation" *ngIf="donations?.latest">
         <button type="button" class="donation-head" (click)="showDonationHistory = !showDonationHistory" [attr.aria-expanded]="showDonationHistory">
           <span><strong>{{ 'perfStrip.donationHistory' | t }}</strong><small>{{ 'common.lastUpdated' | t: { date: (thaiDate(donations?.latest?.recordedOn || '')) } }}</small></span>
-          <svg class="chev" [class.flip]="showDonationHistory" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          <svg class="chev" [class.flip]="showDonationHistory" width="20" height="20" aria-hidden="true">
+            <use href="assets/icons/chevron-down.svg#chevron-down"></use>
+          </svg>
         </button>
         <ul class="donation-list" *ngIf="showDonationHistory">
           <li *ngFor="let update of donations?.updates; let first = first" [class.current]="first">
