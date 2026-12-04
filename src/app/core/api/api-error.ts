@@ -1,21 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TimeoutError } from 'rxjs';
+import { translate } from '../i18n/translate';
 import type { BackendErrorCode } from './api.models';
 
 export type ApiErrorCode = BackendErrorCode | 'NETWORK_ERROR' | 'TIMEOUT' | 'BACKEND_NOT_CONFIGURED' | 'UNKNOWN_ERROR';
-
-const messages: Record<ApiErrorCode, string> = {
-  AUTHENTICATION_REQUIRED: 'กรุณาเข้าสู่ระบบอีกครั้ง',
-  ACCESS_DENIED: 'บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้',
-  INVALID_REQUEST: 'ข้อมูลที่ส่งไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง',
-  NOT_FOUND: 'ไม่พบข้อมูลที่ต้องการ',
-  CONFLICT: 'ข้อมูลซ้ำหรือถูกเปลี่ยนแปลงแล้ว กรุณาโหลดข้อมูลล่าสุด',
-  DATA_UNAVAILABLE: 'ระบบข้อมูลไม่พร้อมใช้งาน กรุณาลองใหม่ภายหลัง',
-  NETWORK_ERROR: 'เชื่อมต่อระบบกลางไม่ได้ กรุณาตรวจสอบการเชื่อมต่อ',
-  TIMEOUT: 'ระบบใช้เวลาตอบกลับนานเกินไป กรุณาตรวจสอบข้อมูลล่าสุดก่อนทำรายการซ้ำ',
-  BACKEND_NOT_CONFIGURED: 'ยังไม่ได้ตั้งค่าที่อยู่ระบบกลาง',
-  UNKNOWN_ERROR: 'ทำรายการไม่สำเร็จ กรุณาลองใหม่ภายหลัง',
-};
 
 const backendCodes = new Set<BackendErrorCode>([
   'AUTHENTICATION_REQUIRED',
@@ -28,12 +16,12 @@ const backendCodes = new Set<BackendErrorCode>([
 
 // Keep only safe metadata; do not retain response bodies, URLs, tokens or request payloads.
 export class ApiError extends Error {
-  /** สร้าง error จาก code โดยใช้ข้อความไทยที่ตั้งไว้ใน messages (เก็บเฉพาะ code กับ status ไม่เก็บ body หรือ token) */
+  /** สร้าง error จาก code แล้วใช้ข้อความใน bundle โดยเก็บเฉพาะ code กับ status */
   constructor(
     readonly code: ApiErrorCode,
     readonly status: number = 0,
   ) {
-    super(messages[code]);
+    super(translate(`apiError.${code}`));
     this.name = 'ApiError';
   }
 }

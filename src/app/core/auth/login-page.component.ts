@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from './auth.service';
+import { AuthErrorComponent } from './auth-error.component';
 import { authErrorMessage, isCredentialError } from './auth.errors';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.component';
 import { TranslatePipe } from '../i18n/translate.pipe';
@@ -24,7 +25,7 @@ const PASSWORD_LENGTH_MESSAGE = 'รหัสผ่านต้องยาว 6
 
 @Component({
   selector: 'app-login-page',
-  imports: [CommonModule, FormsModule, RouterLink, ThemeToggleComponent, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, ThemeToggleComponent, TranslatePipe, AuthErrorComponent],
   templateUrl: './login-page.component.html',
   styleUrls: ['./login-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -50,6 +51,7 @@ export class LoginPageComponent {
   registrationSent = false;
   showPassword = false;
   submitting = false;
+  signingOut = false;
   errorMessage = '';
   usernameError = '';
   passwordError = '';
@@ -287,15 +289,23 @@ export class LoginPageComponent {
     this.auth.retryProfile();
   }
 
-  /** ออกจากระบบแล้วกลับหน้าเข้าสู่ระบบ ถ้าล้มเหลวแสดงข้อความ error */
-  async logout(): Promise<void> {
+  /** ล้างเซสชันก่อนพาไปหน้าเข้าสู่ระบบ ถ้ามาจาก 401 จะกลับคลังดอกไม้หลังเข้าสู่ระบบสำเร็จ */
+  async logout(returnHome = false): Promise<void> {
+    if (this.signingOut) return;
+    this.signingOut = true;
     this.returnAfterRetry = false;
+    this.errorMessage = '';
     try {
       await this.auth.logout();
-      await this.router.navigateByUrl('/auth/login');
+      if (returnHome) {
+        await this.router.navigate(['/auth/login'], { queryParams: { returnUrl: '/inventory/member' } });
+      } else {
+        await this.router.navigateByUrl('/auth/login');
+      }
     } catch (error) {
       this.errorMessage = authErrorMessage(error);
     } finally {
+      this.signingOut = false;
       this.cdr.markForCheck();
     }
   }

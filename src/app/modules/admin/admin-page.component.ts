@@ -106,7 +106,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   /** username ล่าสุดที่สร้างแล้วไม่ได้รับผลตอบกลับ ใช้แยก 409 ที่น่าจะมาจากครั้งก่อน */
   private uncertainUsername: string | null = null;
   /** UID ที่แก้บัญชีตัวเองจนเสียสิทธิ์ ADMIN แสดงข้อความเฉพาะจนกว่าบัญชีที่เข้าสู่ระบบจะเปลี่ยน */
-  private selfLockUid: string | null = null;
+  protected selfLockUid: string | null = null;
   /** true เมื่อเริ่มตรวจสิทธิ์ใหม่หลังถูกปฏิเสธ ผลตรวจที่ยังเป็น ADMIN active จึงปลดล็อกได้ */
   private recheckAfterDeny = false;
 
@@ -195,14 +195,6 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   /** true เมื่อถูกปฏิเสธระหว่างใช้งานและกดตรวจสิทธิ์ใหม่ได้ (ไม่ใช่กรณีแก้บัญชีตัวเอง ซึ่งตรวจใหม่ให้อยู่แล้ว) */
   get canRecheck(): boolean {
     return this.authorized && this.denied && !this.authorizationPending && !this.selfLockUid;
-  }
-  /** ข้อความเมื่อหน้าปิดการจัดการ แยกกรณีแก้บัญชีตัวเอง เซิร์ฟเวอร์ปฏิเสธระหว่างใช้งาน และไม่ใช่ ADMIN */
-  get lockMessage(): string {
-    if (this.selfLockUid)
-      return 'คุณแก้บัญชีของตัวเองจนไม่ใช่ ADMIN ที่ active แล้ว หน้านี้จึงปิดการจัดการทันที หากต้องการสิทธิ์คืน ให้ ADMIN คนอื่นแก้บัญชีนี้';
-    if (this.authorized && this.denied)
-      return '403 เซิร์ฟเวอร์ปฏิเสธสิทธิ์ ADMIN ของบัญชีนี้ จึงปิดการจัดการไว้ แบบร่างยังอยู่ กด "ตรวจสิทธิ์อีกครั้ง" หากยังเป็น ADMIN ที่ active จะกลับมาใช้งานได้';
-    return '403 บัญชีนี้ไม่มีสิทธิ์จัดการข้อมูล กรุณาเข้าสู่ระบบด้วยบัญชี ADMIN';
   }
   /** memberId ทั้งหมดที่อยู่ในรายการ ใช้ยอมรับ memberId ที่ API คืนมาแม้รูปแบบต่างจากที่ฟอร์มกำหนด */
   private get memberIds(): string[] {

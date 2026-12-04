@@ -457,6 +457,40 @@ test('Retry DOM navigates from access-denied to the requested inventory route af
   assert.match(t.harness.routeNativeElement!.textContent!, /Fixture inventory destination/);
 });
 
+test('the 401 page clears the rejected session and returns to guarded home after sign-in', async () => {
+  const state = new BehaviorSubject<AuthState>({
+    status: 'accessDenied', uid: 'fixture', profile: null, message: 'การเข้าสู่ระบบหมดอายุ', authenticationRequired: true
+  });
+  let signOuts = 0;
+  await TestBed.configureTestingModule({ providers: [
+    provideZonelessChangeDetection(),
+    provideRouter([
+      { path: 'auth/login', component: LoginPageComponent },
+      { path: 'auth/access-denied', component: LoginPageComponent },
+      { path: 'inventory/member', component: RetryInventoryDestination, canActivate: [memberGuard] }
+    ]),
+    { provide: AuthService, useValue: { state$: state, logout: async () => {
+      signOuts++;
+      state.next({ status: 'signedOut', uid: null, profile: null, message: '' });
+    } } }
+  ] }).compileComponents();
+  const harness = await RouterTestingHarness.create('/inventory/member');
+  harness.fixture.autoDetectChanges();
+  await harness.fixture.whenStable();
+  const router = TestBed.inject(Router);
+  assert.match(router.url, /^\/auth\/access-denied\b/u);
+  const errorPage = harness.routeNativeElement!.querySelector('app-auth-error')!;
+  assert.match(errorPage.querySelector('h1')!.textContent!, /เข้าสู่ระบบอีกครั้ง/u);
+  assert.equal(harness.routeNativeElement!.querySelectorAll('[role="alert"]').length, 1);
+  errorPage.querySelector('button')!.click();
+  await harness.fixture.whenStable();
+  assert.equal(signOuts, 1);
+  assert.equal(router.url, '/auth/login?returnUrl=%2Finventory%2Fmember');
+  await later(() => state.next(retryAuthorizedState));
+  await harness.fixture.whenStable();
+  assert.equal(router.url, '/inventory/member');
+});
+
 test('Retry DOM preserves a real ADMIN guard rejection instead of redirecting an authenticated MEMBER automatically', async () => {
   const t = await retryNavigationFixture('/admin', retryAuthorizedState, true);
   assert.match(t.router.url, /^\/auth\/access-denied\?returnUrl=%2Fadmin$/u);

@@ -20,27 +20,18 @@
       width="640"
       height="640"
     />
-    <h1
-      id="auth-title"
-      class="rise"
-      style="--i: 1"
-      *ngIf="!(deniedPage && state.status === 'authenticated'); else deniedTitle"
-    >
-      <span>{{ 'login.title' | translate }}</span>
-    </h1>
-    <ng-template #deniedTitle
-      ><h1 id="auth-title" class="rise" style="--i: 1">
-        <span>{{ 'login.deniedTitle' | translate }}</span>
-      </h1></ng-template
-    >
-    <p class="intro rise" style="--i: 2" *ngIf="!(deniedPage && state.status === 'authenticated')">
-      <span aria-hidden="true">✦</span> {{ 'login.welcome' | translate }} <span aria-hidden="true">✦</span>
-    </p>
+    @if (state.authenticationRequired) {
+      <app-auth-error [status]="401" [signingOut]="signingOut" (returnHome)="logout(true)" />
+    } @else if (deniedPage && state.status === 'authenticated') {
+      <app-auth-error [status]="403" />
+    } @else {
+      <h1 id="auth-title" class="rise" style="--i: 1"><span>{{ 'login.title' | translate }}</span></h1>
+      <p class="intro rise" style="--i: 2">
+        <span aria-hidden="true">✦</span> {{ 'login.welcome' | translate }} <span aria-hidden="true">✦</span>
+      </p>
+    }
 
-    <!-- ข้อความระหว่างตรวจสอบบัญชี โหลดโปรไฟล์ หรือพบว่าเข้าหน้านี้ไม่ได้ -->
-    <p *ngIf="deniedPage && state.status === 'authenticated'" class="error" role="alert">
-      {{ 'login.deniedMessage' | translate }}
-    </p>
+    <!-- ข้อความระหว่างตรวจสอบบัญชีหรือโหลดโปรไฟล์ -->
     <p *ngIf="state.status === 'initializing'" class="notice" role="status">{{ 'login.checkingStatus' | translate }}</p>
     <p *ngIf="state.status === 'loadingProfile'" class="notice" role="status" aria-live="polite">
       {{ 'common.connectingServer' | translate }}
@@ -205,7 +196,7 @@
       {{ 'login.registrationSent' | translate }}
     </p>
     <p
-      *ngIf="state.message && !(registrationSent && state.registration?.status === 'PENDING')"
+      *ngIf="!state.authenticationRequired && state.message && !(registrationSent && state.registration?.status === 'PENDING')"
       [class.notice]="!!state.registration"
       [class.error]="!state.registration"
       [attr.role]="state.registration ? 'status' : 'alert'"
@@ -215,8 +206,8 @@
     <p *ngIf="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
     <!-- Shown during a slow profile check too, so the user can always sign out instead of waiting. -->
     <!-- ปุ่มจัดการเซสชันสำหรับคนที่เข้าสู่ระบบแล้ว -->
-    <div *ngIf="state.uid" class="actions">
-      <a *ngIf="state.status === 'authenticated'" class="btn primary" routerLink="/inventory/member">{{
+    <div *ngIf="state.uid && !state.authenticationRequired" class="actions">
+      <a *ngIf="state.status === 'authenticated' && !deniedPage" class="btn primary" routerLink="/inventory/member">{{
         'login.backToInventory' | translate
       }}</a>
       <button
@@ -227,7 +218,9 @@
       >
         {{ state.status === 'error' ? ('login.retryConnect' | translate) : ('login.recheckAccess' | translate) }}
       </button>
-      <button type="button" class="secondary" (click)="logout()">{{ 'common.logout' | translate }}</button>
+      <button type="button" class="secondary" [disabled]="signingOut" (click)="logout()">
+        {{ 'common.logout' | translate }}
+      </button>
     </div>
   </section>
 </div>

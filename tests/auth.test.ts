@@ -197,6 +197,7 @@ test('API failures do not grant access and retry sends a fresh profile request',
     await tick();
     t.requests[0].response.error(new HttpErrorResponse({ status: 403 }));
     assert.equal(t.state.status, 'accessDenied');
+    assert.equal(t.state.authenticationRequired, undefined);
     t.auth.retryProfile();
     await tick();
     t.requests[1].response.error(new HttpErrorResponse({ status: 0 }));
@@ -207,6 +208,19 @@ test('API failures do not grant access and retry sends a fresh profile request',
     await tick();
     t.respond(profile('u1'));
     assert.equal(t.state.status, 'authenticated');
+  } finally { t.close(); }
+});
+
+test('a profile 401 requires a new sign-in and grants no access', async () => {
+  const t = setup();
+  try {
+    t.users.next(user('u1'));
+    await tick();
+    t.requests[0].response.error(new ApiError('AUTHENTICATION_REQUIRED', 401));
+    assert.equal(t.state.status, 'accessDenied');
+    assert.equal(t.state.authenticationRequired, true);
+    assert.equal(t.state.profile, null);
+    assert.notEqual(await t.guard(), true);
   } finally { t.close(); }
 });
 

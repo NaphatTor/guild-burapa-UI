@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../auth/auth.service';
 import { authErrorMessage } from '../../auth/auth.errors';
 import { AuthProfile, AuthState } from '../../auth/auth.models';
+import { translate } from '../../i18n/translate';
 
 /** Routes that only an ADMIN may open. The guards decide; this list only keeps a rejected session off them. */
 const ADMIN_ONLY_PATHS = ['/admin', '/inventory/league'];
@@ -143,6 +144,7 @@ export class AppShellComponent {
     if (!path.startsWith('/auth/')) return this.pageTitle;
     const state = this.authState;
     if (!state?.uid) return 'เข้าสู่ระบบ';
+    if (state.authenticationRequired) return translate('authError.unauthorizedTitle');
     if (state.status === 'error') return 'เชื่อมต่อระบบไม่ได้';
     if (state.status === 'accessDenied') return 'ไม่มีสิทธิ์เข้าใช้งาน';
     if (path === '/auth/login') return 'เข้าสู่ระบบ';

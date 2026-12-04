@@ -24,6 +24,7 @@ import { AuthState, Registration, readAuthProfile } from './auth.models';
 import { ApiError } from '../api/api-error';
 import { apiBaseUrl } from '../api/api-config';
 import { ApiUnauthorizedEvents } from '../api/api-unauthorized-events';
+import { translate } from '../i18n/translate';
 
 const initialState: AuthState = { status: 'initializing', uid: null, profile: null, message: '' };
 
@@ -258,6 +259,7 @@ export class AuthService {
           firebaseCode === 'auth/network-request-failed' ||
           firebaseCode === 'auth/timeout';
         return of<AuthState>({
+          ...(denied && !forbidden ? { authenticationRequired: true } : {}),
           profileUnavailable: !denied && (unavailable || serverFault),
           status: denied ? 'accessDenied' : 'error',
           uid: user.uid,
@@ -266,7 +268,7 @@ export class AuthService {
           message: denied
             ? forbidden
               ? 'บัญชีนี้ถูกปิดใช้งานหรือยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแล'
-              : 'การเข้าสู่ระบบหมดอายุหรือใช้ไม่ได้ กรุณาออกจากระบบแล้วเข้าสู่ระบบอีกครั้ง'
+              : translate('authError.unauthorizedMessage')
             : notConfigured
               ? 'ยังไม่ได้ตั้งค่าที่อยู่ระบบกลาง กรุณาติดต่อผู้ดูแล'
               : unavailable

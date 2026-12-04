@@ -24,6 +24,8 @@ export interface AuthState {
   uid: string | null;
   profile: AuthProfile | null;
   message: string;
+  /** เซิร์ฟเวอร์ยืนยันว่าเซสชันใช้ไม่ได้ด้วย HTTP 401 */
+  authenticationRequired?: true;
   registration?: Registration;
   // Only network/dependency failures may retain an existing same-account draft.
   profileUnavailable?: boolean;

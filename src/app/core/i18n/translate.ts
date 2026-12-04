@@ -5,7 +5,7 @@ type KeyPaths<T, Prefix extends string = ''> = {
   [K in keyof T & string]: T[K] extends string ? `${Prefix}${K}` : KeyPaths<T[K], `${Prefix}${K}.`>;
 }[keyof T & string];
 
-/** key ทั้งหมดที่ใช้กับ pipe `t` */
+/** key ทั้งหมดที่ใช้กับ pipe `translate` */
 export type I18nKey = KeyPaths<typeof TH>;
 
 /** พารามิเตอร์ที่แทนลงใน {ชื่อ} ของข้อความ */
