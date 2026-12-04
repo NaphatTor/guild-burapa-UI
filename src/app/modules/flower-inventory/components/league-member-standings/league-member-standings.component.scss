@@ -96,7 +96,8 @@
 .latest-col small.rank-line {
   display: block;
   color: var(--accent);
-  white-space: normal;
+  /* One line: wrapping "อันดับ 1 (ชั่วคราว)" in a squeezed column made every row three lines tall. */
+  white-space: nowrap;
 }
 .latest-col small.rank-line.provisional {
   color: var(--warn);
@@ -231,6 +232,27 @@ tbody td {
 tbody .name-col {
   text-align: left;
   padding-left: 12px;
+}
+/* "แสดงทุกรอบ" can be wider than the card: the table scrolls sideways, so keep the names pinned on the left (solid
+   background so the scores slide under them). Turned off again in the card layout below. */
+thead .name-col,
+tbody .name-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+thead .name-col {
+  background:
+    linear-gradient(rgba(var(--rgb-field), 0.6), rgba(var(--rgb-field), 0.6)),
+    var(--surface);
+}
+tbody .name-col {
+  background: var(--surface);
+}
+tbody tr.selected .name-col {
+  background:
+    linear-gradient(var(--accent-soft), var(--accent-soft)),
+    var(--surface);
 }
 .name-btn {
   border: 0;
@@ -486,6 +508,12 @@ td.latest-col.fail small {
 /* Roster narrower than the full table (name + 6 rounds + latest + donation ≈ 800 px): show one card per member instead of
    a table that scrolls sideways with the latest score and donation off screen and rows three lines tall. */
 @container roster (max-width: 840px) {
+  thead .name-col,
+  tbody .name-col,
+  tbody tr.selected .name-col {
+    position: static;
+    background: none;
+  }
   .round-col {
     display: none;
   }

@@ -213,7 +213,7 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   }
 
   /** โหลด overview จาก API (ยกเลิกคำขอเก่าก่อน) ถ้าเปิดโหมดทุกรอบและมีรอบใหม่เพิ่มจะขอซ้ำอีกครั้งให้ครบ แล้วส่ง overviewChange ให้แท็บบันทึกคะแนน */
-  load(): void {
+  load(refreshStandings = true): void {
     this.request.unsubscribe();
     this.loading = true;
     this.errorMessage = '';
@@ -223,7 +223,7 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
         // A round added since the last load can widen "all rounds"; ask once more for the full set.
         if (this.showAllRounds && (windowSize ?? 0) < overview.rounds.length) {
           this.overview = overview;
-          this.load();
+          this.load(refreshStandings);
           return;
         }
         this.overview = overview;
@@ -232,8 +232,16 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
         // Keep the chosen summary round if it still exists, otherwise default to the latest recorded (or newest) round.
         if (this.summaryRoundNo === null || !overview.rounds.some((round) => round.roundNo === this.summaryRoundNo))
           this.summaryRoundNo = (this.latestRound ?? this.roundsNewestFirst[0])?.roundNo ?? null;
-        this.loadSummary();
-        this.loadRanks();
+        // Switching between 6 and all rounds does not change any round's standings: keep the loaded summary and ranks
+        // unless the rounds themselves moved (another admin added or recorded a round meanwhile).
+        const standingsCurrent =
+          !refreshStandings &&
+          this.summary?.roundNo === this.summaryRoundNo &&
+          (this.rankStandings?.roundNo ?? null) === (this.latestRound?.roundNo ?? null);
+        if (!standingsCurrent) {
+          this.loadSummary();
+          this.loadRanks();
+        }
         // Rounds or the pass threshold may have changed: re-derive the open member's rows from the new overview.
         this.rebuildDetailCells();
         if (this.selectedId && !overview.members.some((member) => member.memberId === this.selectedId))
@@ -355,7 +363,7 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   /** สลับระหว่างแสดง 6 รอบล่าสุดกับทุกรอบ แล้วโหลดข้อมูลใหม่ให้ตรงกับช่วงรอบ */
   toggleAllRounds(): void {
     this.showAllRounds = !this.showAllRounds;
-    this.load();
+    this.load(false);
   }
   /** เปลี่ยนตัวกรองสถานะรอบล่าสุด */
   setFilter(filter: RosterFilter): void {

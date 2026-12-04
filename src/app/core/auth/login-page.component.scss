@@ -109,6 +109,19 @@
   right: clamp(16px, 4vw, 48px);
   z-index: 3;
   animation: lg-drop 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
+  /* The painted moon sits right behind this corner: give the (nearly transparent) toggle its own frosted disc and gold ring so it stays visible. */
+  border-radius: 50%;
+  background: rgba(24, 14, 36, 0.62);
+  backdrop-filter: blur(6px);
+  box-shadow:
+    0 0 0 1px rgba(230, 201, 138, 0.45),
+    0 4px 14px rgba(10, 4, 20, 0.35);
+}
+:host-context(html[data-theme='light']) .login-theme {
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 0 0 1px rgba(165, 99, 154, 0.35),
+    0 4px 14px rgba(165, 99, 154, 0.18);
 }
 
 /* ---------- Frosted card with an rounded champagne frame ---------- */

@@ -1050,3 +1050,29 @@ test('Shell crumb names the requested page while the first guarded navigation is
   assert.equal(TestBed.inject(Router).navigated, false, 'the router has not finished a navigation yet');
   assert.equal((fixture.nativeElement as HTMLElement).querySelector('.crumb-page')!.textContent!.trim(), 'ดอกไม้ในกิลด์');
 });
+
+// ---------- Bug hunt 2026-12-04 (round 2) ----------
+
+test('League roster switching between 6 and all rounds re-reads the overview but keeps the loaded standings', async () => {
+  const calls: string[] = [];
+  const standings = (roundNo?: number) => { calls.push(`standings:${roundNo}`); return of({ roundNo: roundNo ?? 6, date: '2026-10-25',
+    previousRoundNo: 5, previousDate: '2026-10-18', complete: true, previousComplete: true, passThreshold: 230, activeMembers: 3,
+    recorded: 3, notRecorded: 0, passed: 1, noScore: 1, absent: 0, entries: [{ memberId: 'm1', gameName: 'DOM Player', nickname: null,
+      kind: 'SCORE' as const, score: 1021, rank: 1, previousKind: 'SCORE' as const, previousScore: 571, previousRank: 1, rankChange: 0, scoreChange: 450 }] }); };
+  const overview = (recentRounds?: number) => { calls.push(`overview:${recentRounds ?? '-'}`); return of(perfOverview()); };
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    { provide: PerformanceApiService, useValue: { ...emptyPerformance, overview, standings } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(GuildLeagueScoresPageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  const { By } = await import('@angular/platform-browser');
+  const roster = fixture.debugElement.query(By.directive(LeagueMemberStandingsComponent)).componentInstance as LeagueMemberStandingsComponent;
+  calls.length = 0;
+  roster.toggleAllRounds(); await fixture.whenStable();
+  assert.deepEqual(calls, ['overview:3'], 'only the overview is asked for again');
+  assert.match((fixture.nativeElement as HTMLElement).querySelector('tbody tr .rank-line')!.textContent!, /อันดับ 1/);
+  calls.length = 0;
+  roster.load(); await fixture.whenStable();
+  assert.ok(calls.includes('standings:6'), 'a plain reload (after saving) still refreshes the standings');
+});
