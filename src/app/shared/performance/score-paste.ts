@@ -35,34 +35,53 @@ const SCORE_HEADER = /^(คะแนน.*|score|scores|points?|แต้ม)$/iu
 export function parsePastedScores(text: string, maxScore: number): PastedLine[] {
   const result: PastedLine[] = [];
   let columns: Columns | null = null;
-  String(text ?? '').replace(/\r\n?/gu, '\n').split('\n').forEach((raw, index) => {
-    const line = raw.trim();
-    if (!line) return;
-    const lineNo = index + 1;
-    let cells: string[] | null = null;
-    let headerCells: string[] | null = null;
-    if (line.startsWith('|')) {
-      if (/^[|\s:-]+$/u.test(line) && line.includes('-')) return; // |---|:---:|
-      cells = splitMarkdown(line); headerCells = cells;
-    } else if (raw.includes('\t')) {
-      cells = raw.split('\t').map((cell) => cell.trim()); headerCells = cells;
-    } else if (line.includes(',')) {
-      cells = splitComma(line); headerCells = line.split(',').map((cell) => cell.trim());
-    }
-    if (headerCells) {
-      const header = headerColumns(headerCells);
-      if (header) { columns = header; return; }
-    }
-    if (!cells) { result.push(entry(lineNo, line, line, '', 'format', maxScore)); return; }
-    const picked = pick(cells, columns);
-    if (!picked) { result.push(entry(lineNo, line, cells.join(' '), '', 'format', maxScore)); return; }
-    result.push(entry(lineNo, line, picked.name, picked.score, null, maxScore));
-  });
+  String(text ?? '')
+    .replace(/\r\n?/gu, '\n')
+    .split('\n')
+    .forEach((raw, index) => {
+      const line = raw.trim();
+      if (!line) return;
+      const lineNo = index + 1;
+      let cells: string[] | null = null;
+      let headerCells: string[] | null = null;
+      if (line.startsWith('|')) {
+        if (/^[|\s:-]+$/u.test(line) && line.includes('-')) return; // |---|:---:|
+        cells = splitMarkdown(line);
+        headerCells = cells;
+      } else if (raw.includes('\t')) {
+        cells = raw.split('\t').map((cell) => cell.trim());
+        headerCells = cells;
+      } else if (line.includes(',')) {
+        cells = splitComma(line);
+        headerCells = line.split(',').map((cell) => cell.trim());
+      }
+      if (headerCells) {
+        const header = headerColumns(headerCells);
+        if (header) {
+          columns = header;
+          return;
+        }
+      }
+      if (!cells) {
+        result.push(entry(lineNo, line, line, '', 'format', maxScore));
+        return;
+      }
+      const picked = pick(cells, columns);
+      if (!picked) {
+        result.push(entry(lineNo, line, cells.join(' '), '', 'format', maxScore));
+        return;
+      }
+      result.push(entry(lineNo, line, picked.name, picked.score, null, maxScore));
+    });
   return result;
 }
 
 /** กุญแจเทียบชื่อ: Unicode NFC และตัดช่องว่างหัวท้าย (ช่องว่างกลางชื่อและตัวพิมพ์ต้องตรงกัน) */
-export function nameKey(name: string): string { return String(name ?? '').normalize('NFC').trim(); }
+export function nameKey(name: string): string {
+  return String(name ?? '')
+    .normalize('NFC')
+    .trim();
+}
 
 /** สมาชิกทุกคนที่ชื่อในเกมตรงกับชื่อที่วาง (0 คน = ไม่พบ, มากกว่า 1 = ต้องให้แอดมินเลือก) */
 export function matchByGameName<T extends { gameName: string }>(name: string, members: readonly T[]): T[] {
@@ -72,7 +91,11 @@ export function matchByGameName<T extends { gameName: string }>(name: string, me
 
 /** ตัด | หัวท้ายแล้วแยกช่องด้วย | */
 function splitMarkdown(line: string): string[] {
-  return line.replace(/^\|/u, '').replace(/\|$/u, '').split('|').map((cell) => cell.trim());
+  return line
+    .replace(/^\|/u, '')
+    .replace(/\|$/u, '')
+    .split('|')
+    .map((cell) => cell.trim());
 }
 
 /**
@@ -91,7 +114,11 @@ function splitComma(line: string): string[] {
 }
 
 /** แถวหัวตาราง: มีทั้งช่องชื่อและช่องคะแนน คืนตำแหน่งคอลัมน์ */
-interface Columns { name: number; score: number; width: number; }
+interface Columns {
+  name: number;
+  score: number;
+  width: number;
+}
 
 function headerColumns(cells: string[]): Columns | null {
   const name = cells.findIndex((cell) => NAME_HEADER.test(cell));
@@ -120,12 +147,20 @@ function pick(input: string[], columns: Columns | null): { name: string; score: 
 }
 
 /** สร้างบรรทัดผลลัพธ์ ตรวจชื่อว่างและคะแนน (ว่างหรือ "-" = ไม่มีข้อมูล, ต้องเป็นจำนวนเต็ม 0..maxScore) */
-function entry(lineNo: number, text: string, name: string, scoreText: string, issue: PasteParseIssue | null, maxScore: number): PastedLine {
+function entry(
+  lineNo: number,
+  text: string,
+  name: string,
+  scoreText: string,
+  issue: PasteParseIssue | null,
+  maxScore: number,
+): PastedLine {
   const cleanName = name.trim();
   const cleanScore = scoreText.trim();
   if (issue) return { lineNo, text, name: cleanName, scoreText: cleanScore, score: null, issue };
   if (!cleanName) return { lineNo, text, name: '', scoreText: cleanScore, score: null, issue: 'missingName' };
-  if (cleanScore === '' || /^[-–—]$/u.test(cleanScore)) return { lineNo, text, name: cleanName, scoreText: cleanScore, score: null, issue: 'missingScore' };
+  if (cleanScore === '' || /^[-–—]$/u.test(cleanScore))
+    return { lineNo, text, name: cleanName, scoreText: cleanScore, score: null, issue: 'missingScore' };
   const digits = stripDigitGrouping(cleanScore);
   if (!/^\d{1,8}$/u.test(digits) || Number(digits) > maxScore)
     return { lineNo, text, name: cleanName, scoreText: cleanScore, score: null, issue: 'badScore' };

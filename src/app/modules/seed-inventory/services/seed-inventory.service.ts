@@ -48,7 +48,9 @@ export class SeedInventoryService {
     if (existing) return { name: existing, created: false };
 
     this.flowers = [...this.flowers, clean];
-    const extras = this.flowers.filter((flower) => !STARTER_FLOWERS.some((starter) => this.normalize(starter) === this.normalize(flower)));
+    const extras = this.flowers.filter(
+      (flower) => !STARTER_FLOWERS.some((starter) => this.normalize(starter) === this.normalize(flower)),
+    );
     localStorage.setItem(this.flowerKey, JSON.stringify(extras));
     return { name: clean, created: true };
   }
@@ -58,7 +60,9 @@ export class SeedInventoryService {
     const active = this.members.filter((member) => member.active);
     return this.flowers.map((flowerName) => ({
       flowerName,
-      owners: active.filter((member) => member.seeds.includes(flowerName)).map((member) => ({ ...member, seeds: [...member.seeds] })),
+      owners: active
+        .filter((member) => member.seeds.includes(flowerName))
+        .map((member) => ({ ...member, seeds: [...member.seeds] })),
     }));
   }
 
@@ -69,7 +73,9 @@ export class SeedInventoryService {
 
   /** ตัดช่องว่างหัวท้ายและยุบช่องว่างซ้ำ */
   private cleanName(value: string): string {
-    return String(value ?? '').trim().replace(/\s+/g, ' ');
+    return String(value ?? '')
+      .trim()
+      .replace(/\s+/g, ' ');
   }
 
   /** อ่านสมาชิกจาก localStorage ที่ผ่านการตรวจรูปแบบ แล้วจับคู่กับรายชื่อปัจจุบัน (id และชื่อต้องตรง เพราะข้อมูลเก่าเคยใช้ id ซ้ำ) ใช้ seeds ที่บันทึกไว้ถ้ามี */
@@ -78,18 +84,26 @@ export class SeedInventoryService {
     try {
       const value: unknown = JSON.parse(localStorage.getItem(this.memberKey) ?? 'null');
       if (Array.isArray(value)) {
-        savedMembers = value.filter((member): member is GuildMember =>
-          member !== null && typeof member === 'object' &&
-          typeof member.id === 'string' && typeof member.gameName === 'string' &&
-          Array.isArray(member.seeds) && member.seeds.every((seed: unknown) => typeof seed === 'string'));
+        savedMembers = value.filter(
+          (member): member is GuildMember =>
+            member !== null &&
+            typeof member === 'object' &&
+            typeof member.id === 'string' &&
+            typeof member.gameName === 'string' &&
+            Array.isArray(member.seeds) &&
+            member.seeds.every((seed: unknown) => typeof seed === 'string'),
+        );
       }
-    } catch { /* use defaults */ }
+    } catch {
+      /* use defaults */
+    }
 
     return MEMBERS.map((member) => {
       // Keep the current roster, but preserve saved seeds. Match the name as well
       // because older member data used the same ID for two different members.
-      const saved = savedMembers.find((item) => item.id === member.id && item.gameName === member.gameName)
-        ?? savedMembers.find((item) => item.gameName === member.gameName);
+      const saved =
+        savedMembers.find((item) => item.id === member.id && item.gameName === member.gameName) ??
+        savedMembers.find((item) => item.gameName === member.gameName);
       return { ...member, seeds: [...(saved?.seeds ?? member.seeds)] };
     });
   }
@@ -100,11 +114,14 @@ export class SeedInventoryService {
     try {
       const value = JSON.parse(localStorage.getItem(this.flowerKey) ?? '[]') as unknown;
       if (Array.isArray(value)) extras = value.filter((item): item is string => typeof item === 'string');
-    } catch { /* ignore invalid storage */ }
+    } catch {
+      /* ignore invalid storage */
+    }
 
     const result = [...STARTER_FLOWERS];
     for (const extra of extras) {
-      if (!result.some((flower) => this.normalize(flower) === this.normalize(extra))) result.push(this.cleanName(extra));
+      if (!result.some((flower) => this.normalize(flower) === this.normalize(extra)))
+        result.push(this.cleanName(extra));
     }
     return result;
   }

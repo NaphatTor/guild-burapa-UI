@@ -36,38 +36,52 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   private request = new Subscription();
 
   /** รับ API ของ inventory/สมาชิก/ดอกไม้ AuthService และ ChangeDetectorRef */
-  constructor(private readonly inventoryApi: InventoryApiService,
-    private readonly memberApi: MemberApiService, private readonly flowerApi: FlowerApiService,
-    private readonly auth: AuthService, private readonly changeDetector: ChangeDetectorRef) {}
+  constructor(
+    private readonly inventoryApi: InventoryApiService,
+    private readonly memberApi: MemberApiService,
+    private readonly flowerApi: FlowerApiService,
+    private readonly auth: AuthService,
+    private readonly changeDetector: ChangeDetectorRef,
+  ) {}
 
   /** ผูก stream ค้นหา (debounce 250ms) และติดตามสถานะล็อกอิน: เปลี่ยนบัญชีจริงเท่านั้นจึงล้างข้อมูลและโหลดใหม่ การ refresh token ของบัญชีเดิมไม่ทำให้หน้ากระพริบ */
   ngOnInit(): void {
-    this.subscriptions.add(this.queryChanges.pipe(debounceTime(250), distinctUntilChanged()).subscribe((query) => {
-      this.appliedQuery = this.normalize(query);
-      this.visibleLimit = PAGE_SIZE;
-      this.changeDetector.markForCheck();
-    }));
-    this.subscriptions.add(this.auth.state$.subscribe((state) => {
-      // A token refresh for the same account need not reload or flash the overview.
-      if (state.status === 'loadingProfile' && state.uid === this.uid) return;
-      const uid = state.status === 'authenticated' && state.profile?.active ? state.uid : null;
-      if (uid === this.uid) return;
-      this.request.unsubscribe();
-      this.uid = uid;
-      this.resetData();
-      this.query = ''; this.appliedQuery = ''; this.queryChanges.next('');
-      if (uid) this.refresh();
-      this.changeDetector.markForCheck();
-    }));
+    this.subscriptions.add(
+      this.queryChanges.pipe(debounceTime(250), distinctUntilChanged()).subscribe((query) => {
+        this.appliedQuery = this.normalize(query);
+        this.visibleLimit = PAGE_SIZE;
+        this.changeDetector.markForCheck();
+      }),
+    );
+    this.subscriptions.add(
+      this.auth.state$.subscribe((state) => {
+        // A token refresh for the same account need not reload or flash the overview.
+        if (state.status === 'loadingProfile' && state.uid === this.uid) return;
+        const uid = state.status === 'authenticated' && state.profile?.active ? state.uid : null;
+        if (uid === this.uid) return;
+        this.request.unsubscribe();
+        this.uid = uid;
+        this.resetData();
+        this.query = '';
+        this.appliedQuery = '';
+        this.queryChanges.next('');
+        if (uid) this.refresh();
+        this.changeDetector.markForCheck();
+      }),
+    );
   }
 
   /** ยกเลิก request และ subscription ทั้งหมดเมื่อออกจากหน้า */
   ngOnDestroy(): void {
-    this.request.unsubscribe(); this.subscriptions.unsubscribe(); this.queryChanges.complete();
+    this.request.unsubscribe();
+    this.subscriptions.unsubscribe();
+    this.queryChanges.complete();
   }
 
   /** จำนวนดอกไม้ (ที่เปิดใช้งาน) ที่มีสมาชิก Active ถืออย่างน้อยหนึ่งคน */
-  get ownedCount(): number { return this.inventory.filter((row) => row.owners.length > 0).length; }
+  get ownedCount(): number {
+    return this.inventory.filter((row) => row.owners.length > 0).length;
+  }
 
   /** รายการดอกไม้ตามคำค้นที่ผ่าน debounce แล้ว ค้นจากชื่อที่แสดงในแถว (ยังไม่แสดงอะไรจนกว่าโหลดครบ) */
   get rows(): InventoryRow[] {
@@ -78,7 +92,9 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   }
 
   /** ดอกไม้ที่วาดจริงในหน้านี้ (ตัดจากผลค้นหาตาม visibleLimit) */
-  get visibleRows(): InventoryRow[] { return this.rows.slice(0, this.visibleLimit); }
+  get visibleRows(): InventoryRow[] {
+    return this.rows.slice(0, this.visibleLimit);
+  }
 
   /** Offer the handoff only after the results reflect the current search. */
   get settledQuery(): string {
@@ -94,7 +110,9 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
   }
 
   /** trackBy ของรายการดอกไม้ ใช้ flowerId */
-  trackFlower(_: number, row: InventoryRow): string { return row.flowerId; }
+  trackFlower(_: number, row: InventoryRow): string {
+    return row.flowerId;
+  }
 
   /** แสดงดอกไม้เพิ่มอีกหนึ่งหน้า แล้วย้าย focus ไปแถวแรกที่เพิ่งโผล่ เพื่อให้คนใช้คีย์บอร์ดอ่านต่อได้ (ปุ่มเดิมถูกดันลงไป) */
   showMore(): void {
@@ -114,9 +132,14 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
     return this.activeCount ? Math.min(100, Math.round((row.owners.length / this.activeCount) * 100)) : 0;
   }
   /** เปิด/พับรายชื่อเจ้าของของดอกไม้ (เปิดได้ทีละดอก) */
-  toggle(flowerId: string): void { this.expandedFlower = this.expandedFlower === flowerId ? '' : flowerId; }
+  toggle(flowerId: string): void {
+    this.expandedFlower = this.expandedFlower === flowerId ? '' : flowerId;
+  }
   /** รับคำค้นจากช่องค้นหา แล้วส่งเข้า stream เพื่อ debounce */
-  onQueryChange(query: string): void { this.query = query; this.queryChanges.next(query); }
+  onQueryChange(query: string): void {
+    this.query = query;
+    this.queryChanges.next(query);
+  }
 
   /** โหลด inventory สมาชิก และดอกไม้พร้อมกัน บันทึกผลเมื่อได้ครบทุกอย่างเท่านั้น เพื่อไม่ให้การอ่านที่พลาดดูเหมือน 'ไม่มีเจ้าของ' restoreFocus = กดจากปุ่ม จึงคืน focus หลังโหลดเสร็จ (การ์ดถูกซ่อนระหว่างโหลด) */
   refresh(restoreFocus = false): void {
@@ -125,21 +148,28 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
     this.resetData();
     this.loading = true;
     // Commit a complete result only. A failed read must not look like "no owners".
-    this.request = forkJoin({ inventory: this.inventoryApi.list(), members: this.memberApi.list(), flowers: this.flowerApi.list() }).subscribe({
+    this.request = forkJoin({
+      inventory: this.inventoryApi.list(),
+      members: this.memberApi.list(),
+      flowers: this.flowerApi.list(),
+    }).subscribe({
       next: ({ inventory, members, flowers }) => {
         // One rule for the stats and the list ("สมาชิก Active คนไหนมีเมล็ดนั้น"): only flowers not switched off in the flower list,
         // each flowerId once, and only active owners. A row whose flower is missing from the flower list is kept (cannot tell).
         const flowerActive = new Map<string, boolean>(flowers.map((flower) => [flower.flowerId, flower.active]));
         const seen = new Set<string>();
         this.inventory = inventory
-          .filter((row) => flowerActive.get(row.flowerId) !== false && !seen.has(row.flowerId) && !!seen.add(row.flowerId))
+          .filter(
+            (row) => flowerActive.get(row.flowerId) !== false && !seen.has(row.flowerId) && !!seen.add(row.flowerId),
+          )
           .map((row) => ({ ...row, owners: (row.owners ?? []).filter((owner) => owner.active !== false) }))
           // Thai dictionary order, not the API's code-point order (which put every name starting with เ แ โ ใ ไ last).
           .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'th'));
         this.activeCount = members.filter((member) => member.active).length;
         this.masterCount = new Set(flowers.filter((flower) => flower.active).map((flower) => flower.flowerId)).size;
         this.appliedQuery = this.normalize(this.query);
-        this.loading = false; this.loaded = true;
+        this.loading = false;
+        this.loaded = true;
         this.changeDetector.markForCheck();
         // The pressed button was removed with the card while loading: put focus back on it, else the search box.
         if (restoreFocus) this.restoreFocus('overview-refresh', 'overview-search');
@@ -149,7 +179,7 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
         this.errorMessage = toApiError(error).message;
         this.changeDetector.markForCheck();
         if (restoreFocus) this.restoreFocus('overview-retry');
-      }
+      },
     });
   }
 
@@ -158,15 +188,26 @@ export class GuildOverviewPageComponent implements OnInit, OnDestroy {
     this.changeDetector.detectChanges();
     for (const id of ids) {
       const element = document.getElementById(id);
-      if (element) { element.focus(); return; }
+      if (element) {
+        element.focus();
+        return;
+      }
     }
   }
 
   /** ล้างข้อมูลที่โหลดไว้ทั้งหมดกลับสถานะเริ่มต้น */
   private resetData(): void {
-    this.inventory = []; this.activeCount = 0; this.masterCount = 0;
-    this.loading = false; this.loaded = false; this.errorMessage = ''; this.expandedFlower = ''; this.visibleLimit = PAGE_SIZE;
+    this.inventory = [];
+    this.activeCount = 0;
+    this.masterCount = 0;
+    this.loading = false;
+    this.loaded = false;
+    this.errorMessage = '';
+    this.expandedFlower = '';
+    this.visibleLimit = PAGE_SIZE;
   }
   /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก (null/undefined จาก API ถือเป็นข้อความว่าง) */
-  private normalize(value: string | null | undefined): string { return (value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
+  private normalize(value: string | null | undefined): string {
+    return (value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
+  }
 }

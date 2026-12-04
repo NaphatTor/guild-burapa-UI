@@ -12,7 +12,9 @@ export function displayName(entry: { gameName: string; nickname: string | null }
 }
 
 /** รอบที่ยังไม่มีผลบันทึกเลย: ไม่ให้คัดลอกสรุป */
-export function hasAnyResult(standings: RoundStandings | null): boolean { return !!standings && standings.recorded > 0; }
+export function hasAnyResult(standings: RoundStandings | null): boolean {
+  return !!standings && standings.recorded > 0;
+}
 
 /** ผู้ที่อยู่ใน Top 3 ตามอันดับ (คะแนนเสมอกันที่อันดับ 3 ได้ทุกคน จึงอาจมีมากกว่า 3 คน) */
 export function topThree(standings: RoundStandings): StandingEntry[] {
@@ -34,12 +36,16 @@ export function leagueSummaryText(standings: RoundStandings): string {
   if (top.length) {
     lines.push('Top 3');
     for (const entry of top)
-      lines.push(`${MEDAL[entry.rank ?? 0] ?? ''} ${entry.rank}. ${displayName(entry)} — ${formatNumber(entry.score)} คะแนน`.trim());
+      lines.push(
+        `${MEDAL[entry.rank ?? 0] ?? ''} ${entry.rank}. ${displayName(entry)} — ${formatNumber(entry.score)} คะแนน`.trim(),
+      );
   } else {
     lines.push('Top 3: ยังไม่มีคะแนนตัวเลขในรอบนี้');
   }
   lines.push('');
-  lines.push(`✅ ผ่านเกณฑ์ ${formatNumber(standings.passThreshold)}: ${standings.passed} จาก ${standings.activeMembers} คน`);
+  lines.push(
+    `✅ ผ่านเกณฑ์ ${formatNumber(standings.passThreshold)}: ${standings.passed} จาก ${standings.activeMembers} คน`,
+  );
   lines.push(`⏳ ยังไม่ได้บันทึกผล: ${standings.notRecorded} คน`);
   return lines.join('\n');
 }
@@ -61,7 +67,9 @@ export function scoreChangeText(change: number | null): string {
 /** "อันดับ 4 · ↑ 3 · +120 คะแนน" (ส่วนการขยับแสดงเฉพาะเมื่อ API เทียบให้ได้) หรือ '' ถ้าไม่มีอันดับ */
 export function rankLine(entry: StandingEntry | null | undefined): string {
   if (!entry || entry.rank === null) return '';
-  return [`อันดับ ${entry.rank}`, rankChangeText(entry.rankChange), scoreChangeText(entry.scoreChange)].filter(Boolean).join(' · ');
+  return [`อันดับ ${entry.rank}`, rankChangeText(entry.rankChange), scoreChangeText(entry.scoreChange)]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** เหตุที่ไม่มีอันดับ แยก 4 สถานะตามโมเดลเดิม (ไม่รวม 0 ซึ่งเป็นตัวเลขและมีอันดับ) */
@@ -73,7 +81,10 @@ export function noRankReason(entry: StandingEntry | null | undefined): string {
 }
 
 export const ACTION_LABEL: Record<ScoreChangeAction, string> = {
-  RECORD: 'กรอกครั้งแรก', SCORE_CHANGE: 'แก้คะแนน', STATUS_CHANGE: 'เปลี่ยนสถานะ', CLEAR: 'ล้างผล'
+  RECORD: 'กรอกครั้งแรก',
+  SCORE_CHANGE: 'แก้คะแนน',
+  STATUS_CHANGE: 'เปลี่ยนสถานะ',
+  CLEAR: 'ล้างผล',
 };
 
 /** ค่าในประวัติเป็นข้อความ: null = ยังไม่บันทึก, 0 แสดงเป็นตัวเลข */

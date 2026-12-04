@@ -11,7 +11,12 @@ import { firebaseBearerInterceptor } from './core/api';
 @NgModule({
   declarations: [AppComponent],
   imports: [BrowserModule, BrowserAnimationsModule, CoreModule, AppRoutingModule],
-  providers: [provideHttpClient(withInterceptors([firebaseBearerInterceptor])), provideAppInitializer(() => { inject(AuthService); })],
+  providers: [
+    provideHttpClient(withInterceptors([firebaseBearerInterceptor])),
+    provideAppInitializer(() => {
+      inject(AuthService);
+    }),
+  ],
   bootstrap: [AppComponent],
 })
 export class AppModule {}

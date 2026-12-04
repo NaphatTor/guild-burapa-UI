@@ -6,5 +6,7 @@ import type { AuthMeResponse } from './api.models';
 export class AuthApiService {
   private readonly api = inject(ApiClient);
   /** ดึงโปรไฟล์ของผู้ใช้ปัจจุบัน (uid, username, role, memberId, active) จากเซิร์ฟเวอร์ เป็นแหล่งความจริงของสิทธิ์ */
-  me() { return this.api.get<AuthMeResponse>('/auth/me'); }
+  me() {
+    return this.api.get<AuthMeResponse>('/auth/me');
+  }
 }

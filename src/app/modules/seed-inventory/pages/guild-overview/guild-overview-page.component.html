@@ -1,38 +1,118 @@
-<section class="page-head rise" style="--i: 0"><div><div class="eyebrow">{{ 'overview.eyebrow' | t }}</div><h1>{{ 'nav.guildFlowers' | t }}</h1><p>{{ 'overview.subtitle' | t }}</p></div></section>
-<div class="message loading-line" role="status" *ngIf="loading"><span class="spinner" aria-hidden="true"></span>{{ 'overview.loading' | t }}</div>
-<div class="skeletons" aria-hidden="true" *ngIf="loading"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton short"></div></div>
-<p class="hint wake-hint" *ngIf="loading">{{ 'common.serverWaking' | t }}</p>
-<div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }} <button class="outline" type="button" id="overview-retry" [disabled]="loading" (click)="refresh(true)">{{ 'common.retryLoad' | t }}</button></div>
+<!-- ชื่อหน้าและคำอธิบายคลังดอกไม้รวมของกิลด์ -->
+<section class="page-head rise" style="--i: 0">
+  <div>
+    <div class="eyebrow">{{ 'overview.eyebrow' | translate }}</div>
+    <h1>{{ 'nav.guildFlowers' | translate }}</h1>
+    <p>{{ 'overview.subtitle' | translate }}</p>
+  </div>
+</section>
+<!-- สถานะระหว่างรอข้อมูล พร้อมข้อความและปุ่มลองใหม่เมื่อโหลดไม่ได้ -->
+<div class="message loading-line" role="status" *ngIf="loading">
+  <span class="spinner" aria-hidden="true"></span>{{ 'overview.loading' | translate }}
+</div>
+<div class="skeletons" aria-hidden="true" *ngIf="loading">
+  <div class="skeleton"></div>
+  <div class="skeleton"></div>
+  <div class="skeleton short"></div>
+</div>
+<p class="hint wake-hint" *ngIf="loading">{{ 'common.serverWaking' | translate }}</p>
+<div class="error" role="alert" *ngIf="errorMessage">
+  {{ errorMessage }}
+  <button class="outline" type="button" id="overview-retry" [disabled]="loading" (click)="refresh(true)">
+    {{ 'common.retryLoad' | translate }}
+  </button>
+</div>
+<!-- สรุปผลสำหรับโปรแกรมอ่านหน้าจอ และตัวเลขภาพรวมสำหรับคนที่เปิดหน้า -->
 <p class="sr-only" role="status">{{ resultSummary }}</p>
-<div class="stats" *ngIf="loaded"><div class="stat rise" style="--i: 1"><span>{{ 'overview.statActiveMembers' | t }}</span><strong>{{ activeCount }}</strong></div><div class="stat rise" style="--i: 2"><span>{{ 'overview.statHeld' | t }}</span><strong>{{ ownedCount }}</strong></div><div class="stat rise" style="--i: 3"><span>{{ 'overview.statTotal' | t }}</span><strong>{{ masterCount }}</strong></div></div>
+<div class="stats" *ngIf="loaded">
+  <div class="stat rise" style="--i: 1">
+    <span>{{ 'overview.statActiveMembers' | translate }}</span><strong>{{ activeCount }}</strong>
+  </div>
+  <div class="stat rise" style="--i: 2">
+    <span>{{ 'overview.statHeld' | translate }}</span><strong>{{ ownedCount }}</strong>
+  </div>
+  <div class="stat rise" style="--i: 3">
+    <span>{{ 'overview.statTotal' | translate }}</span><strong>{{ masterCount }}</strong>
+  </div>
+</div>
+<!-- ค้นหาดอกไม้และแสดงรายการหลังโหลดข้อมูลเรียบร้อย -->
 <section class="card rise" style="--i: 4" *ngIf="loaded">
-  <label for="overview-search">{{ 'overview.searchLabel' | t }}</label>
-  <input id="overview-search" type="search" autocomplete="off" [ngModel]="query" (ngModelChange)="onQueryChange($event)" [placeholder]="'overview.searchPlaceholder' | t">
-  <div class="section-bar"><h2>{{ appliedQuery ? ('overview.searchResults' | t) : ('overview.allFlowers' | t) }} <span>{{ visibleRows.length < rows.length ? ('overview.kindCountShowing' | t: { count: rows.length, shown: visibleRows.length }) : ('overview.kindCount' | t: { count: rows.length }) }}</span></h2><button class="outline refresh" type="button" id="overview-refresh" [disabled]="loading" (click)="refresh(true)">{{ 'common.loadLatest' | t }}</button></div>
+  <label for="overview-search">{{ 'overview.searchLabel' | translate }}</label>
+  <input
+    id="overview-search"
+    type="search"
+    autocomplete="off"
+    [ngModel]="query"
+    (ngModelChange)="onQueryChange($event)"
+    [placeholder]="'overview.searchPlaceholder' | translate"
+  />
+  <div class="section-bar">
+    <h2>
+      {{ appliedQuery ? ('overview.searchResults' | translate) : ('overview.allFlowers' | translate) }}
+      <span>{{
+        visibleRows.length < rows.length
+          ? ('overview.kindCountShowing' | translate: { count: rows.length, shown: visibleRows.length })
+          : ('overview.kindCount' | translate: { count: rows.length })
+      }}</span>
+    </h2>
+    <button class="outline refresh" type="button" id="overview-refresh" [disabled]="loading" (click)="refresh(true)">
+      {{ 'common.loadLatest' | translate }}
+    </button>
+  </div>
+  <!-- รายการผลลัพธ์ แต่ละรายการแสดงดอกไม้และข้อมูลสมาชิกที่เกี่ยวข้อง -->
   <div class="list" *ngIf="rows.length; else noRows">
-    <article class="flower" *ngFor="let row of visibleRows; trackBy: trackFlower" [class.open]="expandedFlower === row.flowerId">
-      <button type="button" class="flower-head" [id]="'flower-head-' + row.flowerId" (click)="toggle(row.flowerId)" [attr.aria-expanded]="expandedFlower === row.flowerId" [attr.aria-controls]="'owners-' + row.flowerId">
-        <app-flower-bloom class="mini" [seed]="row.flowerId" [name]="row.name" variant="cutout"></app-flower-bloom><span class="flower-main"><strong>{{ row.name }}</strong><small>{{ row.owners.length ? ('overview.ownerCount' | t: { count: row.owners.length }) : ('overview.noOwners' | t) }}</small>
-          <span class="bar" aria-hidden="true"><span class="fill" [style.width.%]="popularity(row)"></span></span></span>
+    <article
+      class="flower"
+      *ngFor="let row of visibleRows; trackBy: trackFlower"
+      [class.open]="expandedFlower === row.flowerId"
+    >
+      <button
+        type="button"
+        class="flower-head"
+        [id]="'flower-head-' + row.flowerId"
+        (click)="toggle(row.flowerId)"
+        [attr.aria-expanded]="expandedFlower === row.flowerId"
+        [attr.aria-controls]="'owners-' + row.flowerId"
+      >
+        <app-flower-bloom class="mini" [seed]="row.flowerId" [name]="row.name" variant="cutout"></app-flower-bloom
+        ><span class="flower-main"
+          ><strong>{{ row.name }}</strong
+          ><small>{{
+            row.owners.length ? ('overview.ownerCount' | translate: { count: row.owners.length }) : ('overview.noOwners' | translate)
+          }}</small>
+          <span class="bar" aria-hidden="true"><span class="fill" [style.width.%]="popularity(row)"></span></span
+        ></span>
         <svg class="chev" width="20" height="20" aria-hidden="true">
           <use href="assets/icons/chevron-down.svg#chevron-down"></use>
         </svg>
       </button>
-      <div class="owners-wrap" [id]="'owners-' + row.flowerId" [attr.inert]="expandedFlower === row.flowerId ? null : ''">
-        <div class="owners-clip"><div class="owners">
-          <span class="owner" *ngFor="let owner of row.owners; let i = index">{{ ownerName(i, row) }}</span>
-          <span class="muted" *ngIf="!row.owners.length">{{ 'overview.noHolders' | t }}</span>
-        </div></div>
+      <div
+        class="owners-wrap"
+        [id]="'owners-' + row.flowerId"
+        [attr.inert]="expandedFlower === row.flowerId ? null : ''"
+      >
+        <div class="owners-clip">
+          <div class="owners">
+            <span class="owner" *ngFor="let owner of row.owners; let i = index">{{ ownerName(i, row) }}</span>
+            <span class="muted" *ngIf="!row.owners.length">{{ 'overview.noHolders' | translate }}</span>
+          </div>
+        </div>
       </div>
     </article>
   </div>
+  <!-- เปิดเพิ่มเมื่อยังมีผลลัพธ์ที่อยู่นอกชุดที่แสดง -->
   <div class="more" *ngIf="rows.length > visibleRows.length">
-    <button type="button" class="outline" (click)="showMore()">{{ 'common.showMore' | t: { count: (rows.length - visibleRows.length) } }}</button>
+    <button type="button" class="outline" (click)="showMore()">
+      {{ 'common.showMore' | translate: { count: rows.length - visibleRows.length } }}
+    </button>
   </div>
+  <!-- ข้อความและตัวเลือกเมื่อค้นหาไม่เจอหรือยังไม่มีข้อมูลดอกไม้ -->
   <ng-template #noRows>
-    <div class="empty">{{ appliedQuery ? ('overview.noMatch' | t) : ('overview.noFlowers' | t) }}</div>
+    <div class="empty">{{ appliedQuery ? ('overview.noMatch' | translate) : ('overview.noFlowers' | translate) }}</div>
     <div class="more" *ngIf="settledQuery as flowerName">
-      <a class="btn outline" routerLink="/inventory/member" [queryParams]="{ flower: flowerName }">{{ 'overview.goToInventory' | t }}</a>
+      <a class="btn outline" routerLink="/inventory/member" [queryParams]="{ flower: flowerName }">{{
+        'overview.goToInventory' | translate
+      }}</a>
     </div>
   </ng-template>
 </section>

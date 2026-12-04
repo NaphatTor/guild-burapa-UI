@@ -1,11 +1,22 @@
 <!doctype html>
+<!-- เอกสารหลักของเว็บ ตั้งภาษาไทยและใช้ธีมมืดเป็นค่าเริ่มต้น -->
 <html lang="th" data-theme="dark">
-<head>
-  <meta charset="utf-8">
-  <title>วังบูรพา</title>
-  <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <script>try{var t=localStorage.getItem('gb-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-</head>
-<body><app-root></app-root></body>
+  <head>
+    <!-- ตั้งการอ่านตัวอักษร ชื่อแท็บ จุดเริ่มต้นของ URL และขนาดหน้าจอ -->
+    <meta charset="utf-8" />
+    <title>วังบูรพา</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- อ่านธีมที่เคยเลือกไว้ก่อน Angular เริ่ม เพื่อให้เปิดมาเห็นธีมเดิมทันที -->
+    <script>
+      try {
+        var t = localStorage.getItem('gb-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
+  </head>
+  <!-- Angular จะวาดแอปทั้งหมดลงใน app-root ตรงนี้ -->
+  <body>
+    <app-root></app-root>
+  </body>
 </html>

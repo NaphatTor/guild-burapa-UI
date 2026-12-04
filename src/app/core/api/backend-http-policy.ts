@@ -11,17 +11,21 @@ export interface BackendHttpPolicy {
 }
 
 export const DEFAULT_BACKEND_HTTP_POLICY: Readonly<BackendHttpPolicy> = Object.freeze({
-  readTimeoutMs: 30_000, writeTimeoutMs: 25_000, readRetries: 2, retryDelayMs: 1_000
+  readTimeoutMs: 30_000,
+  writeTimeoutMs: 25_000,
+  readRetries: 2,
+  retryDelayMs: 1_000,
 });
 export const BACKEND_HTTP_POLICY = new InjectionToken<Readonly<BackendHttpPolicy>>('BACKEND_HTTP_POLICY', {
-  providedIn: 'root', factory: () => DEFAULT_BACKEND_HTTP_POLICY
+  providedIn: 'root',
+  factory: () => DEFAULT_BACKEND_HTTP_POLICY,
 });
 
 /** true เมื่อ error น่าจะชั่วคราว (timeout, เครือข่าย, 502/503/504) จึงควรลองใหม่ได้ เช่น ตอนเซิร์ฟเวอร์ฟรีกำลังตื่น */
 export function transientBackendError(error: unknown): boolean {
   if (error instanceof TimeoutError) return true;
-  if (error instanceof ApiError) return error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT'
-    || [502, 503, 504].includes(error.status);
+  if (error instanceof ApiError)
+    return error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT' || [502, 503, 504].includes(error.status);
   return error instanceof HttpErrorResponse && [0, 502, 503, 504].includes(error.status);
 }
 
@@ -34,8 +38,14 @@ export function backendHttpPolicy<T>(method: string, policy: Readonly<BackendHtt
   const read = method === 'GET' || method === 'HEAD';
   return (source) => {
     const bounded = source.pipe(timeout(read ? policy.readTimeoutMs : policy.writeTimeoutMs));
-    return read ? bounded.pipe(retry({ count: policy.readRetries, delay: (error: unknown, attempt) =>
-      transientBackendError(error) ? timer(policy.retryDelayMs * attempt) : throwError(() => error)
-    })) : bounded;
+    return read
+      ? bounded.pipe(
+          retry({
+            count: policy.readRetries,
+            delay: (error: unknown, attempt) =>
+              transientBackendError(error) ? timer(policy.retryDelayMs * attempt) : throwError(() => error),
+          }),
+        )
+      : bounded;
   };
 }

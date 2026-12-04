@@ -1,7 +1,7 @@
 /**
  * ข้อความภาษาไทยทั้งหมดที่แสดงใน template (bundle หลักของเว็บ)
- * template เรียกใช้ผ่าน pipe `t` เช่น {{ 'login.title' | t }}
- * ค่าที่มี {ชื่อ} จะถูกแทนด้วยพารามิเตอร์ เช่น {{ 'common.roundN' | t: { round: 3 } }} → รอบ 3
+ * template เรียกใช้ผ่าน pipe `translate` เช่น {{ 'login.title' | translate }}
+ * ค่าที่มี {ชื่อ} จะถูกแทนด้วยพารามิเตอร์ เช่น {{ 'common.roundN' | translate: { round: 3 } }} → รอบ 3
  * ถ้าจะเพิ่มภาษาอื่นในอนาคต ให้สร้างไฟล์ใหม่ที่มีโครงเดียวกัน โดยใช้ type I18nBundle
  */
 export const TH = {
@@ -110,7 +110,8 @@ export const TH = {
     eyebrow: 'ADMIN',
     subtitle: 'สร้างและแก้ข้อมูลผ่านระบบกลาง',
     recheck: 'ตรวจสิทธิ์อีกครั้ง',
-    accountsNotice: 'รายการบัญชีด้านล่างแสดงเฉพาะผลการทำรายการในหน้านี้ หากต้องการแก้บัญชีอื่น ให้กรอก UID ที่ตรวจสอบแล้ว ไม่มีการเปลี่ยน username',
+    accountsNotice:
+      'รายการบัญชีด้านล่างแสดงเฉพาะผลการทำรายการในหน้านี้ หากต้องการแก้บัญชีอื่น ให้กรอก UID ที่ตรวจสอบแล้ว ไม่มีการเปลี่ยน username',
     loadingMembers: 'กำลังโหลดรายชื่อสมาชิก…',
     reloadActiveMembers: 'โหลดสมาชิก Active ล่าสุด',
     membersHint: 'API รายชื่อคืนเฉพาะสมาชิก Active รวมผลสร้าง/แก้ไขในรอบนี้ สมาชิกที่ปิดอยู่สามารถแก้ด้วย memberId เดิม',
@@ -131,7 +132,8 @@ export const TH = {
     role: 'สิทธิ์',
     roleMember: 'MEMBER',
     memberIdRequired: 'memberId (MEMBER ต้องระบุ)',
-    createAccountHint: 'หากระบบขัดข้องระหว่างสร้าง ให้ลองด้วย username/role/memberId เดิม รหัสผ่านของบัญชีที่สร้างค้างไว้อาจยังเป็นค่าเดิม ใช้ reset หลังสร้างสำเร็จ',
+    createAccountHint:
+      'หากระบบขัดข้องระหว่างสร้าง ให้ลองด้วย username/role/memberId เดิม รหัสผ่านของบัญชีที่สร้างค้างไว้อาจยังเป็นค่าเดิม ใช้ reset หลังสร้างสำเร็จ',
     editAccount: 'แก้ไขบัญชี',
     accountUid: 'UID บัญชี',
     memberMapping: 'การผูกสมาชิก',
@@ -145,7 +147,8 @@ export const TH = {
     confirmNewPassword: 'ยืนยันรหัสผ่านใหม่',
     settingPassword: 'กำลังตั้งรหัสผ่าน…',
     setNewPassword: 'ตั้งรหัสผ่านใหม่',
-    resetPasswordHint: 'เปลี่ยนรหัสผ่านสำหรับการ login ครั้งถัดไป และเพิกถอนการต่ออายุ session เดิม แต่ token ที่ออกไปแล้วอาจยังใช้ได้จนหมดอายุ (ไม่เกิน 1 ชั่วโมง)',
+    resetPasswordHint:
+      'เปลี่ยนรหัสผ่านสำหรับการ login ครั้งถัดไป และเพิกถอนการต่ออายุ session เดิม แต่ token ที่ออกไปแล้วอาจยังใช้ได้จนหมดอายุ (ไม่เกิน 1 ชั่วโมง)',
     sessionAccounts: 'บัญชีที่ทำรายการในหน้านี้',
     notMapped: 'ไม่ได้ผูก',
     memberIdValue: 'memberId: {value}',

@@ -11,13 +11,28 @@ const authRedirect = (next?: { url: string }) => !!next?.url.startsWith('/auth/'
 
 const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'member' },
-  { path: 'member', component: MemberSeedsPageComponent, data: { pageTitle: 'คลังดอกไม้' },
+  {
+    path: 'member',
+    component: MemberSeedsPageComponent,
+    data: { pageTitle: 'คลังดอกไม้' },
     // Leaving with unsaved picks asks first, also on an explicit logout; an auth-driven redirect to /auth/... always proceeds.
-    canDeactivate: [(page: MemberSeedsPageComponent, _route: unknown, _state: unknown, next?: { url: string }) => authRedirect(next) || page.confirmLeave()] },
+    canDeactivate: [
+      (page: MemberSeedsPageComponent, _route: unknown, _state: unknown, next?: { url: string }) =>
+        authRedirect(next) || page.confirmLeave(),
+    ],
+  },
   { path: 'overview', component: GuildOverviewPageComponent, data: { pageTitle: 'ดอกไม้ในกิลด์' } },
-  { path: 'league', component: GuildLeaguePageComponent, canActivate: [adminGuard], data: { pageTitle: 'คะแนนลีกกิลด์' },
+  {
+    path: 'league',
+    component: GuildLeaguePageComponent,
+    canActivate: [adminGuard],
+    data: { pageTitle: 'คะแนนลีกกิลด์' },
     // Same rule as the member page: unsaved score edits ask first, also on an explicit logout.
-    canDeactivate: [(page: GuildLeaguePageComponent, _route: unknown, _state: unknown, next?: { url: string }) => authRedirect(next) || page.confirmLeave()] },
+    canDeactivate: [
+      (page: GuildLeaguePageComponent, _route: unknown, _state: unknown, next?: { url: string }) =>
+        authRedirect(next) || page.confirmLeave(),
+    ],
+  },
 ];
 
 @NgModule({ imports: [RouterModule.forChild(routes)], exports: [RouterModule] })

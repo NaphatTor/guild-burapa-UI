@@ -30,7 +30,9 @@ export interface FlowerSummary {
   active: boolean;
 }
 
-export interface CreateFlowerRequest { name: string; }
+export interface CreateFlowerRequest {
+  name: string;
+}
 
 export interface InventoryRow {
   flowerId: string;
@@ -53,7 +55,9 @@ export type PatchAccountRequest = AtLeastOne<{
   active: boolean;
 }>;
 
-export interface ResetPasswordRequest { temporaryPassword: string; }
+export interface ResetPasswordRequest {
+  temporaryPassword: string;
+}
 
 export interface CreateMemberRequest {
   gameName: string;
@@ -67,8 +71,8 @@ export type PatchMemberRequest = AtLeastOne<{
   active: boolean;
 }>;
 
-export type BackendErrorCode = 'AUTHENTICATION_REQUIRED' | 'ACCESS_DENIED' | 'INVALID_REQUEST'
-  | 'NOT_FOUND' | 'CONFLICT' | 'DATA_UNAVAILABLE';
+export type BackendErrorCode =
+  'AUTHENTICATION_REQUIRED' | 'ACCESS_DENIED' | 'INVALID_REQUEST' | 'NOT_FOUND' | 'CONFLICT' | 'DATA_UNAVAILABLE';
 
 export interface ApiErrorEnvelope {
   error: { code: BackendErrorCode; message: string };
@@ -78,10 +82,20 @@ export interface ApiErrorEnvelope {
 // A round with no entry for a member is "not recorded yet"; that is a fourth state next to these three.
 export type ScoreKind = 'SCORE' | 'NO_SCORE' | 'ABSENT';
 
-export interface CompetitionRound { roundNo: number; date: string; }
-export interface RoundScore { roundNo: number; kind: ScoreKind; score: number | null; }
+export interface CompetitionRound {
+  roundNo: number;
+  date: string;
+}
+export interface RoundScore {
+  roundNo: number;
+  kind: ScoreKind;
+  score: number | null;
+}
 /** A cumulative total as reported on recordedOn. Totals from different dates are snapshots and are never added. */
-export interface DonationRecord { total: number; recordedOn: string; }
+export interface DonationRecord {
+  total: number;
+  recordedOn: string;
+}
 export interface MemberPerformance {
   memberId: string;
   gameName: string;
@@ -95,11 +109,17 @@ export interface PerformanceOverview {
   scoreRounds: number[];
   members: MemberPerformance[];
 }
-export interface RoundsInfo { passThreshold: number; rounds: CompetitionRound[]; }
-export interface DonationHistory { memberId: string; latest: DonationRecord | null; updates: DonationRecord[]; }
+export interface RoundsInfo {
+  passThreshold: number;
+  rounds: CompetitionRound[];
+}
+export interface DonationHistory {
+  memberId: string;
+  latest: DonationRecord | null;
+  updates: DonationRecord[];
+}
 export type ScoreWrite =
-  | { memberId: string; kind: 'SCORE'; score: number }
-  | { memberId: string; kind: 'NO_SCORE' | 'ABSENT' | 'CLEAR' };
+  { memberId: string; kind: 'SCORE'; score: number } | { memberId: string; kind: 'NO_SCORE' | 'ABSENT' | 'CLEAR' };
 
 /**
  * League table of one round, computed by the API so every screen ranks the same way. kind null = not recorded yet.
@@ -141,7 +161,10 @@ export interface RoundStandings {
 // ---------- Score edit history (ADMIN) ----------
 export type ScoreChangeAction = 'RECORD' | 'SCORE_CHANGE' | 'STATUS_CHANGE' | 'CLEAR';
 /** A stored value in history. null = not recorded; kind null = an old value that could not be read. */
-export interface ScoreValue { kind: ScoreKind | null; score: number | null; }
+export interface ScoreValue {
+  kind: ScoreKind | null;
+  score: number | null;
+}
 export interface ScoreHistoryEntry {
   id: string;
   roundNo: number;

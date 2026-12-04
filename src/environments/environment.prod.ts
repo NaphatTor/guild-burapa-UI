@@ -12,10 +12,10 @@ export const environment = {
     projectId: 'burapa-ed6dd',
     storageBucket: 'burapa-ed6dd.firebasestorage.app',
     messagingSenderId: '866184208000',
-    appId: '1:866184208000:web:b2baf811bd09a1834a1065'
+    appId: '1:866184208000:web:b2baf811bd09a1834a1065',
   } satisfies FirebaseOptions,
   emulators: {
     enabled: false,
-    authUrl: ''
-  }
+    authUrl: '',
+  },
 };

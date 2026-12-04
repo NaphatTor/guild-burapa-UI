@@ -1,31 +1,53 @@
+<!-- ส่วนดูประวัติการแก้คะแนนตามรอบการแข่งขัน -->
 <section class="card history" aria-labelledby="history-title" [attr.aria-busy]="loading">
+  <!-- หัวข้อ ตัวเลือกรอบ และปุ่มโหลดประวัติใหม่ -->
   <div class="history-head">
-    <h2 id="history-title">{{ 'scoreHistory.title' | t }}</h2>
-    <label class="sr-only" for="history-round">{{ 'scoreHistory.selectRound' | t }}</label>
+    <h2 id="history-title">{{ 'scoreHistory.title' | translate }}</h2>
+    <label class="sr-only" for="history-round">{{ 'scoreHistory.selectRound' | translate }}</label>
     <select id="history-round" [ngModel]="roundNo" (ngModelChange)="select($event)" [disabled]="!rounds.length">
-      <option *ngFor="let round of rounds; trackBy: trackRound" [ngValue]="round.roundNo">{{ 'common.roundWithDate' | t: { round: round.roundNo, date: thaiDate(round.date) } }}</option>
+      <option *ngFor="let round of rounds; trackBy: trackRound" [ngValue]="round.roundNo">
+        {{ 'common.roundWithDate' | translate: { round: round.roundNo, date: thaiDate(round.date) } }}
+      </option>
     </select>
-    <button type="button" class="outline small" (click)="load()" [disabled]="loading || roundNo === null">{{ 'scoreHistory.reload' | t }}</button>
+    <button type="button" class="outline small" (click)="load()" [disabled]="loading || roundNo === null">
+      {{ 'scoreHistory.reload' | translate }}
+    </button>
   </div>
-  <p class="hint">{{ 'scoreHistory.hint' | t }}</p>
+  <p class="hint">{{ 'scoreHistory.hint' | translate }}</p>
 
-  <div class="empty" *ngIf="overview && !rounds.length">{{ 'common.noRoundsYet' | t }}</div>
-  <div class="message loading-line" role="status" *ngIf="loading"><span class="spinner" aria-hidden="true"></span>{{ 'scoreHistory.loading' | t: { round: roundNo } }}</div>
-  <div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }} <button class="outline" type="button" (click)="load()">{{ 'common.tryAgain' | t }}</button></div>
-  <div class="empty" *ngIf="loaded && !entries.length">{{ 'scoreHistory.empty' | t: { round: roundNo } }}</div>
+  <!-- ข้อความตามสถานะ เช่น ไม่มีรอบ กำลังโหลด หรือโหลดไม่สำเร็จ -->
+  <div class="empty" *ngIf="overview && !rounds.length">{{ 'common.noRoundsYet' | translate }}</div>
+  <div class="message loading-line" role="status" *ngIf="loading">
+    <span class="spinner" aria-hidden="true"></span>{{ 'scoreHistory.loading' | translate: { round: roundNo } }}
+  </div>
+  <div class="error" role="alert" *ngIf="errorMessage">
+    {{ errorMessage }} <button class="outline" type="button" (click)="load()">{{ 'common.tryAgain' | translate }}</button>
+  </div>
+  <div class="empty" *ngIf="loaded && !entries.length">{{ 'scoreHistory.empty' | translate: { round: roundNo } }}</div>
 
+  <!-- ตารางรายการแก้คะแนนที่ได้จากรอบที่เลือก -->
   <div class="table-wrap" *ngIf="entries.length">
     <table>
       <thead>
-        <tr><th scope="col">{{ 'scoreHistory.colTime' | t }}</th><th scope="col">{{ 'scoreHistory.colEditor' | t }}</th><th scope="col">{{ 'common.member' | t }}</th><th scope="col">{{ 'scoreHistory.colChange' | t }}</th><th scope="col">{{ 'scoreHistory.colBeforeAfter' | t }}</th></tr>
+        <tr>
+          <th scope="col">{{ 'scoreHistory.colTime' | translate }}</th>
+          <th scope="col">{{ 'scoreHistory.colEditor' | translate }}</th>
+          <th scope="col">{{ 'common.member' | translate }}</th>
+          <th scope="col">{{ 'scoreHistory.colChange' | translate }}</th>
+          <th scope="col">{{ 'scoreHistory.colBeforeAfter' | translate }}</th>
+        </tr>
       </thead>
       <tbody>
         <tr *ngFor="let entry of entries; trackBy: trackEntry" [ngClass]="entry.action">
           <td class="time">{{ time(entry.changedAt) }}</td>
           <td>{{ entry.actorName }}</td>
           <td class="member">{{ memberLabel(entry) }}</td>
-          <td><span class="tag">{{ actionLabel[entry.action] }}</span></td>
-          <td class="change"><span class="before">{{ valueText(entry.before) }}</span> → <strong>{{ valueText(entry.after) }}</strong></td>
+          <td>
+            <span class="tag">{{ actionLabel[entry.action] }}</span>
+          </td>
+          <td class="change">
+            <span class="before">{{ valueText(entry.before) }}</span> → <strong>{{ valueText(entry.after) }}</strong>
+          </td>
         </tr>
       </tbody>
     </table>

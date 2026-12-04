@@ -25,6 +25,6 @@ export const firebaseBearerInterceptor: HttpInterceptorFn = (request, next) => {
       // It ignores this while it is already checking /auth/me and throttles it to once per 30 s.
       if (apiError.status === 401 || apiError.status === 403) unauthorized.notify();
       return throwError(() => apiError);
-    })
+    }),
   );
 };

@@ -1,189 +1,418 @@
-<section class="admin card" [attr.aria-label]="'perfAdmin.label' | t" [attr.aria-busy]="busy">
-  <div class="tabs" role="tablist" [attr.aria-label]="'perfAdmin.sections' | t" (keydown)="onTabKey($event)">
-    <button type="button" role="tab" *ngFor="let item of tabs" [id]="'admin-tab-' + item.key" [attr.aria-controls]="'admin-panel-' + item.key"
-      [attr.aria-selected]="tab === item.key" [attr.tabindex]="tab === item.key ? 0 : -1" [class.on]="tab === item.key" (click)="selectTab(item.key)">{{ item.text }}</button>
+<!-- เครื่องมือแอดมินสำหรับจัดการคะแนน รอบ ยอดบริจาค และเกณฑ์ผ่าน -->
+<section class="admin card" [attr.aria-label]="'perfAdmin.label' | translate" [attr.aria-busy]="busy">
+  <div class="tabs" role="tablist" [attr.aria-label]="'perfAdmin.sections' | translate" (keydown)="onTabKey($event)">
+    <button
+      type="button"
+      role="tab"
+      *ngFor="let item of tabs"
+      [id]="'admin-tab-' + item.key"
+      [attr.aria-controls]="'admin-panel-' + item.key"
+      [attr.aria-selected]="tab === item.key"
+      [attr.tabindex]="tab === item.key ? 0 : -1"
+      [class.on]="tab === item.key"
+      (click)="selectTab(item.key)"
+    >
+      {{ item.text }}
+    </button>
   </div>
 
+  <!-- ข้อความแจ้งผลจากการบันทึกหรือข้อผิดพลาด -->
   <div class="success" role="status" *ngIf="message">{{ message }}</div>
   <div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
 
   <!-- Scores -->
+  <!-- แท็บบันทึกคะแนน เลือกรอบก่อนกรอกข้อมูล -->
   <div class="pane" role="tabpanel" id="admin-panel-scores" aria-labelledby="admin-tab-scores" *ngIf="tab === 'scores'">
-    <div class="empty" *ngIf="!overview?.rounds?.length">{{ 'perfAdmin.noRounds' | t }} <button class="outline" type="button" (click)="startNewRound()">{{ 'perfAdmin.newRound' | t }}</button></div>
+    <div class="empty" *ngIf="!overview?.rounds?.length">
+      {{ 'perfAdmin.noRounds' | translate }}
+      <button class="outline" type="button" (click)="startNewRound()">{{ 'perfAdmin.newRound' | translate }}</button>
+    </div>
     <ng-container *ngIf="overview?.rounds?.length">
-      <label for="admin-round">{{ 'perfAdmin.roundToRecord' | t }}</label>
-      <select id="admin-round" [ngModel]="roundNo" (ngModelChange)="onRoundChange($event)" [disabled]="busy || dirtyCount > 0 || pasteOpen">
-        <option *ngFor="let round of roundsNewestFirst" [ngValue]="round.roundNo">{{ 'common.roundWithDate' | t: { round: round.roundNo, date: thaiDate(round.date) } }}</option>
+      <label for="admin-round">{{ 'perfAdmin.roundToRecord' | translate }}</label>
+      <select
+        id="admin-round"
+        [ngModel]="roundNo"
+        (ngModelChange)="onRoundChange($event)"
+        [disabled]="busy || dirtyCount > 0 || pasteOpen"
+      >
+        <option *ngFor="let round of roundsNewestFirst" [ngValue]="round.roundNo">
+          {{ 'common.roundWithDate' | translate: { round: round.roundNo, date: thaiDate(round.date) } }}
+        </option>
       </select>
-      <p class="hint" *ngIf="dirtyCount > 0">{{ 'perfAdmin.saveBeforeSwitch' | t }}</p>
-      <p class="hint" *ngIf="pasteOpen">{{ 'perfAdmin.closePasteBeforeSwitch' | t }}</p>
-      <p class="hint">{{ 'perfAdmin.progress' | t: { recorded: recordedCount, total: rows.length, threshold: formatNumber(overview?.passThreshold) } }}</p>
-      <div class="message loading-line" role="status" *ngIf="rowsLoading"><span class="spinner" aria-hidden="true"></span>{{ 'perfAdmin.loadingRound' | t }}</div>
-      <div class="error" role="alert" *ngIf="rowsError">{{ rowsError }} <button class="outline" type="button" (click)="retryRows()">{{ 'common.retryLoad' | t }}</button></div>
+      <p class="hint" *ngIf="dirtyCount > 0">{{ 'perfAdmin.saveBeforeSwitch' | translate }}</p>
+      <p class="hint" *ngIf="pasteOpen">{{ 'perfAdmin.closePasteBeforeSwitch' | translate }}</p>
+      <p class="hint">
+        {{
+          'perfAdmin.progress'
+            | translate: { recorded: recordedCount, total: rows.length, threshold: formatNumber(overview?.passThreshold) }
+        }}
+      </p>
+      <div class="message loading-line" role="status" *ngIf="rowsLoading">
+        <span class="spinner" aria-hidden="true"></span>{{ 'perfAdmin.loadingRound' | translate }}
+      </div>
+      <div class="error" role="alert" *ngIf="rowsError">
+        {{ rowsError }}
+        <button class="outline" type="button" (click)="retryRows()">{{ 'common.retryLoad' | translate }}</button>
+      </div>
       <div class="paste-open" *ngIf="!pasteOpen && !rowsLoading && !rowsError && rows.length">
-        <button id="paste-open" type="button" class="outline" [disabled]="!canPaste" (click)="openPaste()">{{ 'perfAdmin.paste' | t }}</button>
-        <small class="hint" *ngIf="dirtyCount > 0">{{ 'perfAdmin.saveSinglesFirst' | t }}</small>
-        <small class="hint" *ngIf="!dirtyCount && pasteText.trim()">{{ 'perfAdmin.pasteDraftPending' | t }}</small>
+        <button id="paste-open" type="button" class="outline" [disabled]="!canPaste" (click)="openPaste()">
+          {{ 'perfAdmin.paste' | translate }}
+        </button>
+        <small class="hint" *ngIf="dirtyCount > 0">{{ 'perfAdmin.saveSinglesFirst' | translate }}</small>
+        <small class="hint" *ngIf="!dirtyCount && pasteText.trim()">{{ 'perfAdmin.pasteDraftPending' | translate }}</small>
       </div>
 
       <div class="paste" *ngIf="pasteOpen" role="region" aria-labelledby="paste-title">
-        <h3 id="paste-title">{{ 'perfAdmin.pasteTitle' | t: { round: roundNo } }}</h3>
-        <label for="paste-text">{{ 'perfAdmin.pasteSource' | t }}</label>
-        <p class="hint" id="paste-help">{{ 'perfAdmin.pasteFormatIntro' | t }} <code>{{ 'perfAdmin.pasteFormatTab' | t }}</code> {{ 'perfAdmin.pasteFormatCopied' | t }} <code>{{ 'perfAdmin.pasteFormatComma' | t }}</code> {{ 'perfAdmin.pasteFormatOrTable' | t }} <code>{{ 'perfAdmin.pasteFormatTable' | t }}</code>
-          {{ 'perfAdmin.pasteFormatRules' | t }}</p>
-        <textarea id="paste-text" rows="8" spellcheck="false" autocomplete="off" aria-describedby="paste-help" [(ngModel)]="pasteText" [disabled]="busy"
-          [placeholder]="'perfAdmin.pastePlaceholder' | t"></textarea>
+        <h3 id="paste-title">{{ 'perfAdmin.pasteTitle' | translate: { round: roundNo } }}</h3>
+        <label for="paste-text">{{ 'perfAdmin.pasteSource' | translate }}</label>
+        <p class="hint" id="paste-help">
+          {{ 'perfAdmin.pasteFormatIntro' | translate }} <code>{{ 'perfAdmin.pasteFormatTab' | translate }}</code>
+          {{ 'perfAdmin.pasteFormatCopied' | translate }} <code>{{ 'perfAdmin.pasteFormatComma' | translate }}</code>
+          {{ 'perfAdmin.pasteFormatOrTable' | translate }} <code>{{ 'perfAdmin.pasteFormatTable' | translate }}</code>
+          {{ 'perfAdmin.pasteFormatRules' | translate }}
+        </p>
+        <textarea
+          id="paste-text"
+          rows="8"
+          spellcheck="false"
+          autocomplete="off"
+          aria-describedby="paste-help"
+          [(ngModel)]="pasteText"
+          [disabled]="busy"
+          [placeholder]="'perfAdmin.pastePlaceholder' | translate"
+        ></textarea>
         <div class="actions">
-          <button type="button" class="outline" [disabled]="busy" (click)="closePaste()">{{ 'perfAdmin.backToSingles' | t }}</button>
-          <button type="button" class="outline" [disabled]="busy || (!pasteText && !pasteRows.length)" (click)="clearPaste()">{{ 'perfAdmin.clearText' | t }}</button>
-          <button type="button" class="primary" [disabled]="busy || !pasteText.trim()" (click)="checkPaste()">{{ pasteCheckedText === null ? ('perfAdmin.check' | t) : ('perfAdmin.recheck' | t) }}</button>
+          <button type="button" class="outline" [disabled]="busy" (click)="closePaste()">
+            {{ 'perfAdmin.backToSingles' | translate }}
+          </button>
+          <button
+            type="button"
+            class="outline"
+            [disabled]="busy || (!pasteText && !pasteRows.length)"
+            (click)="clearPaste()"
+          >
+            {{ 'perfAdmin.clearText' | translate }}
+          </button>
+          <button type="button" class="primary" [disabled]="busy || !pasteText.trim()" (click)="checkPaste()">
+            {{ pasteCheckedText === null ? ('perfAdmin.check' | translate) : ('perfAdmin.recheck' | translate) }}
+          </button>
         </div>
         <p class="hint" role="status" *ngIf="pasteNote">{{ pasteNote }}</p>
-        <div class="notice warn" role="status" *ngIf="pasteStale && pasteRows.length">{{ 'perfAdmin.textChanged' | t }}</div>
+        <div class="notice warn" role="status" *ngIf="pasteStale && pasteRows.length">
+          {{ 'perfAdmin.textChanged' | translate }}
+        </div>
 
+        <!-- ตัวอย่างข้อมูลที่แปะมา ตรวจชื่อที่จับคู่และแก้แถวที่มีปัญหาก่อนบันทึก -->
         <ng-container *ngIf="pasteRows.length">
           <p class="hint paste-summary" role="status">
-            {{ 'perfAdmin.pasteSummary' | t: { save: pasteCount('save'), same: pasteCount('same'), problem: pasteCount('problem'), skip: pasteCount('skip') } }}
+            {{
+              'perfAdmin.pasteSummary'
+                | translate
+                  : {
+                      save: pasteCount('save'),
+                      same: pasteCount('same'),
+                      problem: pasteCount('problem'),
+                      skip: pasteCount('skip'),
+                    }
+            }}
           </p>
           <div class="table-wrap">
             <table class="paste-table">
-              <caption class="sr-only">{{ 'perfAdmin.previewCaption' | t: { round: roundNo } }}</caption>
-              <thead><tr><th scope="col">{{ 'common.save' | t }}</th><th scope="col">{{ 'perfAdmin.colLine' | t }}</th><th scope="col">{{ 'perfAdmin.colPastedName' | t }}</th><th scope="col">{{ 'common.member' | t }}</th>
-                <th scope="col" class="num">{{ 'perfAdmin.colOldScore' | t }}</th><th scope="col" class="num">{{ 'perfAdmin.colNewScore' | t }}</th><th scope="col">{{ 'common.status' | t }}</th></tr></thead>
+              <caption class="sr-only">
+                {{
+                  'perfAdmin.previewCaption' | translate: { round: roundNo }
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'common.save' | translate }}</th>
+                  <th scope="col">{{ 'perfAdmin.colLine' | translate }}</th>
+                  <th scope="col">{{ 'perfAdmin.colPastedName' | translate }}</th>
+                  <th scope="col">{{ 'common.member' | translate }}</th>
+                  <th scope="col" class="num">{{ 'perfAdmin.colOldScore' | translate }}</th>
+                  <th scope="col" class="num">{{ 'perfAdmin.colNewScore' | translate }}</th>
+                  <th scope="col">{{ 'common.status' | translate }}</th>
+                </tr>
+              </thead>
               <tbody>
                 <tr *ngFor="let row of pasteRows; trackBy: trackPaste" [class]="'paste-' + pasteStatus(row)">
-                  <td><input type="checkbox" [id]="'paste-include-' + row.lineNo" [attr.aria-label]="'perfAdmin.saveLine' | t: { line: row.lineNo }"
-                    [checked]="row.include && canIncludePaste(row)" [disabled]="busy || pasteStale || !canIncludePaste(row)" (change)="togglePaste(row, $any($event.target).checked)"></td>
+                  <td>
+                    <input
+                      type="checkbox"
+                      [id]="'paste-include-' + row.lineNo"
+                      [attr.aria-label]="'perfAdmin.saveLine' | translate: { line: row.lineNo }"
+                      [checked]="row.include && canIncludePaste(row)"
+                      [disabled]="busy || pasteStale || !canIncludePaste(row)"
+                      (change)="togglePaste(row, $any($event.target).checked)"
+                    />
+                  </td>
                   <td>{{ row.lineNo }}</td>
                   <td class="pasted">{{ row.name || row.text }}</td>
                   <td>
-                    <ng-container *ngIf="row.matchCount === 1"><span>{{ pasteMemberName(row) }}</span></ng-container>
+                    <ng-container *ngIf="row.matchCount === 1"
+                      ><span>{{ pasteMemberName(row) }}</span></ng-container
+                    >
                     <ng-container *ngIf="row.matchCount !== 1 && row.name">
-                      <label class="sr-only" [for]="'paste-member-' + row.lineNo">{{ 'perfAdmin.chooseMemberForLine' | t: { line: row.lineNo } }}</label>
-                      <select [id]="'paste-member-' + row.lineNo" [ngModel]="row.memberId" (ngModelChange)="choosePasteMember(row, $event)" [disabled]="busy || pasteStale"
-                        [attr.aria-invalid]="row.memberId ? null : 'true'">
-                        <option value="">— {{ row.matchCount > 1 ? ('perfAdmin.chooseCorrect' | t) : ('common.selectMember' | t) }} —</option>
+                      <label class="sr-only" [for]="'paste-member-' + row.lineNo">{{
+                        'perfAdmin.chooseMemberForLine' | translate: { line: row.lineNo }
+                      }}</label>
+                      <select
+                        [id]="'paste-member-' + row.lineNo"
+                        [ngModel]="row.memberId"
+                        (ngModelChange)="choosePasteMember(row, $event)"
+                        [disabled]="busy || pasteStale"
+                        [attr.aria-invalid]="row.memberId ? null : 'true'"
+                      >
+                        <option value="">
+                          — {{ row.matchCount > 1 ? ('perfAdmin.chooseCorrect' | translate) : ('common.selectMember' | translate) }} —
+                        </option>
                         <option *ngFor="let choice of row.choices" [value]="choice.memberId">{{ choice.name }}</option>
                       </select>
                     </ng-container>
                     <span *ngIf="!row.name">—</span>
                   </td>
                   <td class="num">{{ pasteOld(row) }}</td>
-                  <td class="num">{{ row.score === null ? (row.scoreText || '—') : formatNumber(row.score) }}</td>
+                  <td class="num">{{ row.score === null ? row.scoreText || '—' : formatNumber(row.score) }}</td>
                   <td class="status">
-                    <span *ngIf="pasteStatus(row) === 'save'">{{ 'perfAdmin.statusSave' | t }}</span>
-                    <span *ngIf="pasteStatus(row) === 'same'">{{ 'perfAdmin.statusSame' | t }}</span>
-                    <span *ngIf="pasteStatus(row) === 'skip'">{{ 'perfAdmin.statusSkip' | t }}</span>
-                    <ul class="problems" *ngIf="pasteProblems(row).length"><li *ngFor="let problem of pasteProblems(row)">{{ problem }}</li></ul>
+                    <span *ngIf="pasteStatus(row) === 'save'">{{ 'perfAdmin.statusSave' | translate }}</span>
+                    <span *ngIf="pasteStatus(row) === 'same'">{{ 'perfAdmin.statusSame' | translate }}</span>
+                    <span *ngIf="pasteStatus(row) === 'skip'">{{ 'perfAdmin.statusSkip' | translate }}</span>
+                    <ul class="problems" *ngIf="pasteProblems(row).length">
+                      <li *ngFor="let problem of pasteProblems(row)">{{ problem }}</li>
+                    </ul>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
           <div class="actions">
-            <button type="button" class="primary" [disabled]="busy || pasteStale || !pasteToSave.length" (click)="confirmPaste()">
-              <span class="spinner" *ngIf="busy" aria-hidden="true"></span>{{ 'perfAdmin.confirmPasteSave' | t: { round: roundNo, count: pasteToSave.length } }}
+            <button
+              type="button"
+              class="primary"
+              [disabled]="busy || pasteStale || !pasteToSave.length"
+              (click)="confirmPaste()"
+            >
+              <span class="spinner" *ngIf="busy" aria-hidden="true"></span
+              >{{ 'perfAdmin.confirmPasteSave' | translate: { round: roundNo, count: pasteToSave.length } }}
             </button>
           </div>
         </ng-container>
       </div>
 
+      <!-- ฟอร์มกรอกคะแนนทีละสมาชิกเมื่อปิดโหมดวางข้อมูล -->
       <ng-container *ngIf="!pasteOpen">
-      <div class="row-filter" *ngIf="!rowsLoading && !rowsError && rows.length">
-        <label class="sr-only" for="score-member-filter">{{ 'common.searchMember' | t }}</label>
-        <input id="score-member-filter" type="search" autocomplete="off" [placeholder]="'common.typeMemberToSearch' | t" [(ngModel)]="memberQuery">
-        <small class="hint" *ngIf="memberQuery.trim()">{{ 'perfAdmin.showingOf' | t: { shown: visibleRows.length, total: rows.length } }}{{ dirtyCount ? ('perfAdmin.hiddenEditsKept' | t) : '' }}</small>
-      </div>
-      <p class="hint" role="status" *ngIf="!rowsLoading && !rowsError && memberQuery.trim() && !visibleRows.length">{{ 'common.memberNotFoundQuery' | t: { query: memberQuery.trim() } }}</p>
-      <ul class="score-rows" *ngIf="!rowsLoading && !rowsError">
-        <li *ngFor="let row of visibleRows; trackBy: trackMember" [class.below]="isBelow(row)">
-          <span class="who">{{ row.name }}</span>
-          <label class="sr-only" [for]="'score-' + row.memberId">{{ 'perfAdmin.scoreOf' | t: { name: row.name } }}</label>
-          <input [id]="'score-' + row.memberId" inputmode="numeric" appIntegerRange [min]="0" [max]="maxScore" autocomplete="off" [(ngModel)]="row.score" [attr.aria-invalid]="isInvalid(row) ? 'true' : null"
-            (ngModelChange)="row.kind = row.score.trim() ? 'SCORE' : (row.kind === 'SCORE' ? '' : row.kind)"
-            [disabled]="busy || (row.kind !== '' && row.kind !== 'SCORE')" [placeholder]="'perfAdmin.scorePlaceholder' | t">
-          <span class="kinds" role="group" [attr.aria-label]="'perfAdmin.resultKindOf' | t: { name: row.name }">
-            <button type="button" *ngFor="let kind of kinds" [class.on]="row.kind === kind.key" [attr.aria-pressed]="row.kind === kind.key"
-              [disabled]="busy" (click)="setKind(row, kind.key)">{{ kind.text }}</button>
-          </span>
-          <small class="note invalid-hint" role="status" *ngIf="hasBadScore(row)">{{ 'perfAdmin.scoreRule' | t: { max: formatNumber(maxScore) } }}</small>
-          <small class="note" *ngIf="isBelow(row)">{{ (row.score.trim() === '0' ? 'perfAdmin.zeroBelowThreshold' : 'perfAdmin.belowThreshold') | t }}</small>
-          <small class="note muted" *ngIf="row.kind === '' && row.originalKind !== ''">{{ 'perfAdmin.willClear' | t }}</small>
-        </li>
-      </ul>
-      <div class="actions">
-        <button type="button" class="outline" [disabled]="busy || !dirtyCount" (click)="cancelEdits()">{{ 'perfAdmin.cancelEdits' | t }}</button>
-        <button type="button" class="primary" [disabled]="busy || !dirtyCount" (click)="saveScores()">
-          <span class="spinner" *ngIf="busy" aria-hidden="true"></span>{{ dirtyCount ? ('perfAdmin.saveRoundScoresCount' | t: { round: roundNo, count: dirtyCount }) : ('perfAdmin.saveRoundScores' | t: { round: roundNo }) }}
-        </button>
-      </div>
+        <div class="row-filter" *ngIf="!rowsLoading && !rowsError && rows.length">
+          <label class="sr-only" for="score-member-filter">{{ 'common.searchMember' | translate }}</label>
+          <input
+            id="score-member-filter"
+            type="search"
+            autocomplete="off"
+            [placeholder]="'common.typeMemberToSearch' | translate"
+            [(ngModel)]="memberQuery"
+          />
+          <small class="hint" *ngIf="memberQuery.trim()"
+            >{{ 'perfAdmin.showingOf' | translate: { shown: visibleRows.length, total: rows.length }
+            }}{{ dirtyCount ? ('perfAdmin.hiddenEditsKept' | translate) : '' }}</small
+          >
+        </div>
+        <p class="hint" role="status" *ngIf="!rowsLoading && !rowsError && memberQuery.trim() && !visibleRows.length">
+          {{ 'common.memberNotFoundQuery' | translate: { query: memberQuery.trim() } }}
+        </p>
+        <ul class="score-rows" *ngIf="!rowsLoading && !rowsError">
+          <li *ngFor="let row of visibleRows; trackBy: trackMember" [class.below]="isBelow(row)">
+            <span class="who">{{ row.name }}</span>
+            <label class="sr-only" [for]="'score-' + row.memberId">{{
+              'perfAdmin.scoreOf' | translate: { name: row.name }
+            }}</label>
+            <input
+              [id]="'score-' + row.memberId"
+              inputmode="numeric"
+              appIntegerRange
+              [min]="0"
+              [max]="maxScore"
+              autocomplete="off"
+              [(ngModel)]="row.score"
+              [attr.aria-invalid]="isInvalid(row) ? 'true' : null"
+              (ngModelChange)="row.kind = row.score.trim() ? 'SCORE' : row.kind === 'SCORE' ? '' : row.kind"
+              [disabled]="busy || (row.kind !== '' && row.kind !== 'SCORE')"
+              [placeholder]="'perfAdmin.scorePlaceholder' | translate"
+            />
+            <span class="kinds" role="group" [attr.aria-label]="'perfAdmin.resultKindOf' | translate: { name: row.name }">
+              <button
+                type="button"
+                *ngFor="let kind of kinds"
+                [class.on]="row.kind === kind.key"
+                [attr.aria-pressed]="row.kind === kind.key"
+                [disabled]="busy"
+                (click)="setKind(row, kind.key)"
+              >
+                {{ kind.text }}
+              </button>
+            </span>
+            <small class="note invalid-hint" role="status" *ngIf="hasBadScore(row)">{{
+              'perfAdmin.scoreRule' | translate: { max: formatNumber(maxScore) }
+            }}</small>
+            <small class="note" *ngIf="isBelow(row)">{{
+              (row.score.trim() === '0' ? 'perfAdmin.zeroBelowThreshold' : 'perfAdmin.belowThreshold') | translate
+            }}</small>
+            <small class="note muted" *ngIf="row.kind === '' && row.originalKind !== ''">{{
+              'perfAdmin.willClear' | translate
+            }}</small>
+          </li>
+        </ul>
+        <div class="actions">
+          <button type="button" class="outline" [disabled]="busy || !dirtyCount" (click)="cancelEdits()">
+            {{ 'perfAdmin.cancelEdits' | translate }}
+          </button>
+          <button type="button" class="primary" [disabled]="busy || !dirtyCount" (click)="saveScores()">
+            <span class="spinner" *ngIf="busy" aria-hidden="true"></span
+            >{{
+              dirtyCount
+                ? ('perfAdmin.saveRoundScoresCount' | translate: { round: roundNo, count: dirtyCount })
+                : ('perfAdmin.saveRoundScores' | translate: { round: roundNo })
+            }}
+          </button>
+        </div>
       </ng-container>
     </ng-container>
   </div>
 
   <!-- New round -->
   <div role="tabpanel" id="admin-panel-round" aria-labelledby="admin-tab-round" *ngIf="tab === 'round'">
-  <form class="pane grid2" (ngSubmit)="createRound()">
-    <div>
-      <label for="new-round-no">{{ 'perfAdmin.roundNo' | t }}</label>
-      <input id="new-round-no" inputmode="numeric" appIntegerRange [min]="1" [max]="maxRoundNo" autocomplete="off" name="roundNo" [(ngModel)]="newRoundNo" [disabled]="busy" [placeholder]="'perfAdmin.roundNoPlaceholder' | t">
-    </div>
-    <div>
-      <label for="new-round-date">{{ 'perfAdmin.roundDate' | t }}</label>
-      <input id="new-round-date" type="date" name="roundDate" [(ngModel)]="newRoundDate" [disabled]="busy">
-    </div>
-    <p class="hint wide">{{ 'perfAdmin.addRoundHint' | t }}</p>
-    <button class="primary wide" type="submit" [disabled]="busy">{{ newRoundNoValue !== null ? ('perfAdmin.createRoundNo' | t: { round: newRoundNoValue }) : ('perfAdmin.createRound' | t) }}</button>
-  </form>
-  <form class="pane grid2 edit-date" *ngIf="overview?.rounds?.length" (ngSubmit)="saveRoundDate()" aria-labelledby="edit-round-title">
-    <h3 class="wide" id="edit-round-title">{{ 'perfAdmin.editRoundDate' | t }}</h3>
-    <div>
-      <label for="edit-round-no">{{ 'perfAdmin.roundToEdit' | t }}</label>
-      <select id="edit-round-no" name="editRoundNo" [ngModel]="editRoundNo" (ngModelChange)="onEditRoundChange($event)" [disabled]="busy">
-        <option *ngFor="let round of roundsNewestFirst" [ngValue]="round.roundNo">{{ 'common.roundWithDate' | t: { round: round.roundNo, date: thaiDate(round.date) } }}</option>
-      </select>
-    </div>
-    <div>
-      <label for="edit-round-date">{{ 'perfAdmin.newRoundDate' | t }}</label>
-      <input id="edit-round-date" type="date" name="editRoundDate" [(ngModel)]="editRoundDate" [disabled]="busy">
-    </div>
-    <button class="outline wide" type="submit" [disabled]="busy">{{ 'perfAdmin.saveRoundDate' | t: { round: editRoundNo } }}</button>
-  </form>
+    <!-- ฟอร์มสร้างรอบแข่งขันใหม่ -->
+    <form class="pane grid2" (ngSubmit)="createRound()">
+      <div>
+        <label for="new-round-no">{{ 'perfAdmin.roundNo' | translate }}</label>
+        <input
+          id="new-round-no"
+          inputmode="numeric"
+          appIntegerRange
+          [min]="1"
+          [max]="maxRoundNo"
+          autocomplete="off"
+          name="roundNo"
+          [(ngModel)]="newRoundNo"
+          [disabled]="busy"
+          [placeholder]="'perfAdmin.roundNoPlaceholder' | translate"
+        />
+      </div>
+      <div>
+        <label for="new-round-date">{{ 'perfAdmin.roundDate' | translate }}</label>
+        <input id="new-round-date" type="date" name="roundDate" [(ngModel)]="newRoundDate" [disabled]="busy" />
+      </div>
+      <p class="hint wide">{{ 'perfAdmin.addRoundHint' | translate }}</p>
+      <button class="primary wide" type="submit" [disabled]="busy">
+        {{
+          newRoundNoValue !== null
+            ? ('perfAdmin.createRoundNo' | translate: { round: newRoundNoValue })
+            : ('perfAdmin.createRound' | translate)
+        }}
+      </button>
+    </form>
+    <!-- ฟอร์มเลือกและแก้วันที่ของรอบเดิม -->
+    <form
+      class="pane grid2 edit-date"
+      *ngIf="overview?.rounds?.length"
+      (ngSubmit)="saveRoundDate()"
+      aria-labelledby="edit-round-title"
+    >
+      <h3 class="wide" id="edit-round-title">{{ 'perfAdmin.editRoundDate' | translate }}</h3>
+      <div>
+        <label for="edit-round-no">{{ 'perfAdmin.roundToEdit' | translate }}</label>
+        <select
+          id="edit-round-no"
+          name="editRoundNo"
+          [ngModel]="editRoundNo"
+          (ngModelChange)="onEditRoundChange($event)"
+          [disabled]="busy"
+        >
+          <option *ngFor="let round of roundsNewestFirst" [ngValue]="round.roundNo">
+            {{ 'common.roundWithDate' | translate: { round: round.roundNo, date: thaiDate(round.date) } }}
+          </option>
+        </select>
+      </div>
+      <div>
+        <label for="edit-round-date">{{ 'perfAdmin.newRoundDate' | translate }}</label>
+        <input id="edit-round-date" type="date" name="editRoundDate" [(ngModel)]="editRoundDate" [disabled]="busy" />
+      </div>
+      <button class="outline wide" type="submit" [disabled]="busy">
+        {{ 'perfAdmin.saveRoundDate' | translate: { round: editRoundNo } }}
+      </button>
+    </form>
   </div>
 
   <!-- Donation -->
   <div role="tabpanel" id="admin-panel-donation" aria-labelledby="admin-tab-donation" *ngIf="tab === 'donation'">
-  <form class="pane grid2" (ngSubmit)="addDonation()">
-    <div class="wide">
-      <label for="don-member">{{ 'common.member' | t }}</label>
-      <select id="don-member" name="member" [(ngModel)]="donationMemberId" (ngModelChange)="confirmLowerTotal = false" [disabled]="busy">
-        <option *ngFor="let member of members" [ngValue]="member.memberId">{{ memberName(member) }}</option>
-      </select>
-      <p class="hint" *ngIf="currentDonation !== null">{{ 'perfAdmin.currentDonation' | t: { total: formatNumber(currentDonation) } }}</p>
-    </div>
-    <div>
-      <label for="don-total">{{ 'common.donationTotalLong' | t }}</label>
-      <input id="don-total" inputmode="numeric" appIntegerRange [max]="maxDonation" name="total" autocomplete="off" [(ngModel)]="donationTotal" (ngModelChange)="confirmLowerTotal = false" [disabled]="busy" [placeholder]="'perfAdmin.donationPlaceholder' | t">
-    </div>
-    <div>
-      <label for="don-date">{{ 'perfAdmin.donationAsOf' | t }}</label>
-      <input id="don-date" type="date" name="recordedOn" [(ngModel)]="donationDate" (ngModelChange)="donationDateEdited = true" [disabled]="busy">
-    </div>
-    <p class="hint wide">{{ 'perfAdmin.donationHint' | t }}</p>
-    <div class="notice wide" role="alert" *ngIf="confirmLowerTotal">{{ 'perfAdmin.donationLower' | t: { total: formatNumber(currentDonation) } }}</div>
-    <button class="primary wide" type="submit" [disabled]="busy">{{ 'perfAdmin.saveDonation' | t }}</button>
-  </form>
+    <!-- ฟอร์มเพิ่มยอดบริจาคสะสมของสมาชิก -->
+    <form class="pane grid2" (ngSubmit)="addDonation()">
+      <div class="wide">
+        <label for="don-member">{{ 'common.member' | translate }}</label>
+        <select
+          id="don-member"
+          name="member"
+          [(ngModel)]="donationMemberId"
+          (ngModelChange)="confirmLowerTotal = false"
+          [disabled]="busy"
+        >
+          <option *ngFor="let member of members" [ngValue]="member.memberId">{{ memberName(member) }}</option>
+        </select>
+        <p class="hint" *ngIf="currentDonation !== null">
+          {{ 'perfAdmin.currentDonation' | translate: { total: formatNumber(currentDonation) } }}
+        </p>
+      </div>
+      <div>
+        <label for="don-total">{{ 'common.donationTotalLong' | translate }}</label>
+        <input
+          id="don-total"
+          inputmode="numeric"
+          appIntegerRange
+          [max]="maxDonation"
+          name="total"
+          autocomplete="off"
+          [(ngModel)]="donationTotal"
+          (ngModelChange)="confirmLowerTotal = false"
+          [disabled]="busy"
+          [placeholder]="'perfAdmin.donationPlaceholder' | translate"
+        />
+      </div>
+      <div>
+        <label for="don-date">{{ 'perfAdmin.donationAsOf' | translate }}</label>
+        <input
+          id="don-date"
+          type="date"
+          name="recordedOn"
+          [(ngModel)]="donationDate"
+          (ngModelChange)="donationDateEdited = true"
+          [disabled]="busy"
+        />
+      </div>
+      <p class="hint wide">{{ 'perfAdmin.donationHint' | translate }}</p>
+      <div class="notice wide" role="alert" *ngIf="confirmLowerTotal">
+        {{ 'perfAdmin.donationLower' | translate: { total: formatNumber(currentDonation) } }}
+      </div>
+      <button class="primary wide" type="submit" [disabled]="busy">{{ 'perfAdmin.saveDonation' | translate }}</button>
+    </form>
   </div>
 
   <!-- Threshold -->
   <div role="tabpanel" id="admin-panel-threshold" aria-labelledby="admin-tab-threshold" *ngIf="tab === 'threshold'">
-  <form class="pane grid2" (ngSubmit)="saveThreshold()">
-    <div>
-      <label for="threshold">{{ 'perfAdmin.threshold' | t }}</label>
-      <input id="threshold" inputmode="numeric" appIntegerRange [min]="0" [max]="maxScore" name="threshold" [(ngModel)]="threshold" [disabled]="busy">
-    </div>
-    <p class="hint wide">{{ 'perfAdmin.thresholdHint' | t }}</p>
-    <button class="primary wide" type="submit" [disabled]="busy">{{ 'perfAdmin.saveThreshold' | t }}</button>
-  </form>
+    <!-- ฟอร์มบันทึกคะแนนขั้นต่ำสำหรับผ่าน -->
+    <form class="pane grid2" (ngSubmit)="saveThreshold()">
+      <div>
+        <label for="threshold">{{ 'perfAdmin.threshold' | translate }}</label>
+        <input
+          id="threshold"
+          inputmode="numeric"
+          appIntegerRange
+          [min]="0"
+          [max]="maxScore"
+          name="threshold"
+          [(ngModel)]="threshold"
+          [disabled]="busy"
+        />
+      </div>
+      <p class="hint wide">{{ 'perfAdmin.thresholdHint' | translate }}</p>
+      <button class="primary wide" type="submit" [disabled]="busy">{{ 'perfAdmin.saveThreshold' | translate }}</button>
+    </form>
   </div>
 </section>

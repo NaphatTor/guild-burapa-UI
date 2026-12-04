@@ -1,7 +1,10 @@
+// หน้าตาเข้าสู่ระบบ ครอบคลุมภาพฉากหลัง การ์ดโปร่ง และการปรับตามขนาดจอ
 /* Login "Enchanted Garden": a softened moonlit flower garden behind a frosted liquid-glass card,
    with petals, sparkles and twinkling stars. Local colours (--lg-*) are set per theme here;
    the font (Mali) and the logo come from the global design system. */
-:host { display: block; }
+:host {
+  display: block;
+}
 
 .login-scene {
   --lg-bg: #170e24;
@@ -24,17 +27,27 @@
   --lg-lip-bottom: #f2a6dc33;
   --lg-control: #1a1026d1;
   --lg-card-shadow: 0 0 14px #f0a3d838, 0 20px 50px #0a05127a;
-  --lg-art-filter: blur(2.5px) saturate(.92);
-  --lg-art-wash: radial-gradient(ellipse 55% 75% at 50% 50%, #1c102c80, transparent 75%), linear-gradient(#1a0f2a33, #1a0f2a33), linear-gradient(0deg, #12091d8a, transparent 30%);
+  --lg-art-filter: blur(2.5px) saturate(0.92);
+  --lg-art-wash:
+    radial-gradient(ellipse 55% 75% at 50% 50%, #1c102c80, transparent 75%), linear-gradient(#1a0f2a33, #1a0f2a33),
+    linear-gradient(0deg, #12091d8a, transparent 30%);
 
-  position: relative; z-index: 1; isolation: isolate; overflow: clip;
-  min-height: 100vh; min-height: 100svh;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  overflow: clip;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   padding: 72px 20px 40px;
-  background: var(--lg-bg); color: var(--lg-ink);
+  background: var(--lg-bg);
+  color: var(--lg-ink);
 }
 /* Light: the same garden at pink-lilac dusk. */
-:host-context(html[data-theme="light"]) .login-scene {
+:host-context(html[data-theme='light']) .login-scene {
   --lg-bg: #ecd3ea;
   --lg-ink: #3a1f40;
   --lg-muted: #5e3f63;
@@ -55,242 +68,796 @@
   --lg-lip-bottom: #c98bc040;
   --lg-control: #fdf0faeb;
   --lg-card-shadow: 0 0 14px #f2a7da50, 0 18px 44px #7a3f7238;
-  --lg-art-filter: blur(2.5px) brightness(1.2) saturate(1) contrast(.88);
-  --lg-art-wash: linear-gradient(#f6cdea66, #dcbcf266), radial-gradient(ellipse 55% 75% at 50% 50%, #f6dcf080, transparent 75%);
+  --lg-art-filter: blur(2.5px) brightness(1.2) saturate(1) contrast(0.88);
+  --lg-art-wash:
+    linear-gradient(#f6cdea66, #dcbcf266), radial-gradient(ellipse 55% 75% at 50% 50%, #f6dcf080, transparent 75%);
 }
 
 /* ---------- Background garden: softened (~70% sharp), breathes slowly, follows the pointer a little ---------- */
+// วางภาพสวนไว้หลังฟอร์มเข้าสู่ระบบ
 .login-art {
-  position: absolute; z-index: -2; inset: -18px -26px;
-  overflow: hidden; background: #2a1840;
-  transform: translate3d(var(--px, 0px), var(--py, 0px), 0); transition: transform 1.2s cubic-bezier(.2, .7, .2, 1);
+  position: absolute;
+  z-index: -2;
+  inset: -18px -26px;
+  overflow: hidden;
+  background: #2a1840;
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
+  transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.login-art::before, .login-art::after { content: ''; position: absolute; inset: 0; }
+.login-art::before,
+.login-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
 .login-art::before {
   inset: -12px; /* room for the blur so its soft edge never shows */
   background: url('/assets/brand/login-moonlit-garden.webp') center / cover no-repeat;
-  filter: var(--lg-art-filter); transform-origin: 50% 40%;
-  animation: lg-art-in 2.6s cubic-bezier(.2, .7, .2, 1) both, lg-art-breathe 24s ease-in-out 2.6s infinite alternate;
+  filter: var(--lg-art-filter);
+  transform-origin: 50% 40%;
+  animation:
+    lg-art-in 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) both,
+    lg-art-breathe 24s ease-in-out 2.6s infinite alternate;
 }
-.login-art::after { background: var(--lg-art-wash); }
-.fireflies { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.login-art::after {
+  background: var(--lg-art-wash);
+}
+.fireflies {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 
-.login-theme { position: absolute; top: 20px; right: clamp(16px, 4vw, 48px); z-index: 3; animation: lg-drop .9s cubic-bezier(.2, .8, .2, 1) .15s both; }
+.login-theme {
+  position: absolute;
+  top: 20px;
+  right: clamp(16px, 4vw, 48px);
+  z-index: 3;
+  animation: lg-drop 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
+}
 
 /* ---------- Liquid-glass card: frosted body, thick soft rim that catches light ---------- */
+// ขนาดและหน้าตาของการ์ดที่ครอบฟอร์ม
 .login-card {
-  position: relative; isolation: isolate; width: min(100%, 460px); padding: 26px 38px 26px;
-  border: 1px solid var(--lg-glass-edge); border-radius: 34px; background: var(--lg-glass-fallback);
-  box-shadow: var(--lg-card-shadow),
-    inset 0 1.5px 0 var(--lg-lip-top),            /* bright lip along the top edge */
-    inset 0 -2px 6px var(--lg-lip-bottom),         /* coloured light pooling at the bottom */
-    inset 1px 0 0 #ffffff30,                       /* thin light on the left edge */
-    inset -1px 0 0 #ffffff1a;                      /* ...and on the right */
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 460px);
+  padding: 26px 38px 26px;
+  border: 1px solid var(--lg-glass-edge);
+  border-radius: 34px;
+  background: var(--lg-glass-fallback);
+  box-shadow:
+    var(--lg-card-shadow),
+    inset 0 1.5px 0 var(--lg-lip-top),
+    /* bright lip along the top edge */ inset 0 -2px 6px var(--lg-lip-bottom),
+    /* coloured light pooling at the bottom */ inset 1px 0 0 #ffffff30,
+    /* thin light on the left edge */ inset -1px 0 0 #ffffff1a; /* ...and on the right */
   transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform .6s cubic-bezier(.2, .7, .2, 1); will-change: transform;
-  animation: lg-card-in 1.1s cubic-bezier(.16, .84, .24, 1) .2s both;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: transform;
+  animation: lg-card-in 1.1s cubic-bezier(0.16, 0.84, 0.24, 1) 0.2s both;
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .login-card { background: var(--lg-glass); -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+  .login-card {
+    background: var(--lg-glass);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+  }
 }
 /* Rim light that slowly travels around the glass edge (soft, wide). */
-@property --lg-rim { syntax: '<angle>'; inherits: false; initial-value: 137deg; }
+@property --lg-rim {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 137deg;
+}
 .login-card::before {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
-  background: conic-gradient(from var(--lg-rim, 137deg), var(--lg-rim-bright), transparent 14% 44%, var(--lg-rim-soft) 56%, transparent 72%, var(--lg-rim-bright));
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude;
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--lg-rim, 137deg),
+    var(--lg-rim-bright),
+    transparent 14% 44%,
+    var(--lg-rim-soft) 56%,
+    transparent 72%,
+    var(--lg-rim-bright)
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
   animation: lg-rim 12s linear infinite;
 }
 /* Inner bevel: a frosted band just inside the rim, like the thickness of the glass. */
 .login-card::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  border: 1px solid transparent; inset: 5px; border-radius: 29px;
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 1px solid transparent;
+  inset: 5px;
+  border-radius: 29px;
   background: linear-gradient(160deg, #ffffff70, #ffffff14 30%, #ffffff00 55%, #f6b5e240) border-box;
-  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0); mask-composite: exclude;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) padding-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) padding-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
 }
-:host-context(html[data-theme="light"]) .login-card::after { background: linear-gradient(160deg, #ffffff, #ffffff60 30%, #ffffff10 55%, #e9a2d466) border-box; }
+:host-context(html[data-theme='light']) .login-card::after {
+  background: linear-gradient(160deg, #ffffff, #ffffff60 30%, #ffffff10 55%, #e9a2d466) border-box;
+}
 .spot {
-  position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .5s;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--lg-glow) 22%, transparent), transparent 60%);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 0%),
+    color-mix(in srgb, var(--lg-glow) 22%, transparent),
+    transparent 60%
+  );
 }
-.login-card:hover .spot { opacity: 1; }
+.login-card:hover .spot {
+  opacity: 1;
+}
 
 /* Four-point stars that twinkle on the card's crown and corners. */
-.card-stars { position: absolute; inset: 0; pointer-events: none; z-index: 2; border-radius: inherit; }
+.card-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: inherit;
+}
 /* Halo around the card that breathes in and out. */
 .card-stars::before {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: .3;
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0.3;
   box-shadow: 0 0 18px color-mix(in srgb, var(--lg-glow) 45%, transparent);
   animation: lg-halo 4.5s ease-in-out 1.4s infinite alternate;
 }
-.card-stars i, .btn-sparkles i {
-  position: absolute; width: 16px; height: 16px; translate: -50% -50%;
+.card-stars i,
+.btn-sparkles i {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  translate: -50% -50%;
   filter: drop-shadow(0 0 6px var(--lg-glow)) drop-shadow(0 0 2px var(--lg-star));
   animation: lg-twinkle 2.4s ease-in-out infinite;
 }
-.card-stars i::before, .btn-sparkles i::before {
-  content: ''; position: absolute; inset: 0; background: var(--lg-star);
+.card-stars i::before,
+.btn-sparkles i::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--lg-star);
   clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
 }
-.card-stars .s-top { left: 50%; top: 0; width: 26px; height: 26px; animation-duration: 3s; }
-.card-stars .s-tl { left: 22px; top: 22px; animation-delay: -.6s; }
-.card-stars .s-tr { left: calc(100% - 22px); top: 22px; width: 12px; height: 12px; animation-delay: -1.4s; }
-.card-stars .s-bl { left: 20px; top: calc(100% - 20px); width: 12px; height: 12px; animation-delay: -2s; }
-.card-stars .s-br { left: calc(100% - 18px); top: calc(100% - 18px); width: 20px; height: 20px; animation-delay: -.9s; }
+.card-stars .s-top {
+  left: 50%;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  animation-duration: 3s;
+}
+.card-stars .s-tl {
+  left: 22px;
+  top: 22px;
+  animation-delay: -0.6s;
+}
+.card-stars .s-tr {
+  left: calc(100% - 22px);
+  top: 22px;
+  width: 12px;
+  height: 12px;
+  animation-delay: -1.4s;
+}
+.card-stars .s-bl {
+  left: 20px;
+  top: calc(100% - 20px);
+  width: 12px;
+  height: 12px;
+  animation-delay: -2s;
+}
+.card-stars .s-br {
+  left: calc(100% - 18px);
+  top: calc(100% - 18px);
+  width: 20px;
+  height: 20px;
+  animation-delay: -0.9s;
+}
 
 /* Guild emblem above the title (the light emblem is swapped in by the global .guild-wordmark rule). */
 .login-logo {
-  display: block; width: 112px; height: 112px; margin: -4px auto 0; object-fit: contain;
+  display: block;
+  width: 112px;
+  height: 112px;
+  margin: -4px auto 0;
+  object-fit: contain;
   filter: drop-shadow(0 4px 16px color-mix(in srgb, var(--lg-glow) 45%, transparent));
-  -webkit-mask-image: radial-gradient(ellipse 56% 55% at 50% 50%, #000 66%, transparent); -webkit-mask-composite: source-over;
-  mask-image: radial-gradient(ellipse 56% 55% at 50% 50%, #000 66%, transparent); mask-composite: add;
+  -webkit-mask-image: radial-gradient(ellipse 56% 55% at 50% 50%, #000 66%, transparent);
+  -webkit-mask-composite: source-over;
+  mask-image: radial-gradient(ellipse 56% 55% at 50% 50%, #000 66%, transparent);
+  mask-composite: add;
 }
-:host-context(html[data-theme="light"]) .login-logo {
-  mix-blend-mode: multiply; filter: saturate(1.25) contrast(1.12) drop-shadow(0 4px 14px #a5639a33);
+:host-context(html[data-theme='light']) .login-logo {
+  mix-blend-mode: multiply;
+  filter: saturate(1.25) contrast(1.12) drop-shadow(0 4px 14px #a5639a33);
 }
-.login-logo.rise { animation: lg-rise .9s cubic-bezier(.2, .8, .2, 1) .3s both, lg-float 5s ease-in-out 1.3s infinite alternate; }
+.login-logo.rise {
+  animation:
+    lg-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both,
+    lg-float 5s ease-in-out 1.3s infinite alternate;
+}
 
 /* Title between two fine lines that end in a dot of light. */
 h1 {
-  display: flex; align-items: center; justify-content: center; gap: 14px;
-  margin: 2px 0 2px; text-align: center; font-size: 32px; line-height: 1.35; font-weight: 700; color: var(--lg-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 2px 0 2px;
+  text-align: center;
+  font-size: 32px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--lg-ink);
 }
-h1::before, h1::after { content: ''; flex: 0 1 64px; height: 1px; min-width: 22px; background: linear-gradient(90deg, transparent, var(--lg-accent)); }
-h1::after { background: linear-gradient(270deg, transparent, var(--lg-accent)); }
+h1::before,
+h1::after {
+  content: '';
+  flex: 0 1 64px;
+  height: 1px;
+  min-width: 22px;
+  background: linear-gradient(90deg, transparent, var(--lg-accent));
+}
+h1::after {
+  background: linear-gradient(270deg, transparent, var(--lg-accent));
+}
 h1 > span {
   background: linear-gradient(100deg, var(--lg-ink) 38%, var(--lg-accent) 50%, var(--lg-ink) 62%) 0 0 / 250% 100%;
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 0 12px color-mix(in srgb, var(--lg-glow) 35%, transparent));
   animation: lg-title-shine 5s ease-in-out 1.6s infinite;
 }
-.intro { text-align: center; color: var(--lg-muted); margin: 0 0 16px; font-size: 15px; }
-.intro span { color: var(--lg-accent); font-size: 11px; display: inline-block; animation: lg-twinkle-text 2.2s ease-in-out infinite; }
-.intro span:last-child { animation-delay: -1.1s; }
+.intro {
+  text-align: center;
+  color: var(--lg-muted);
+  margin: 0 0 16px;
+  font-size: 15px;
+}
+.intro span {
+  color: var(--lg-accent);
+  font-size: 11px;
+  display: inline-block;
+  animation: lg-twinkle-text 2.2s ease-in-out infinite;
+}
+.intro span:last-child {
+  animation-delay: -1.1s;
+}
 
+// จัดช่องกรอกและองค์ประกอบที่อยู่กับช่องกรอก
 /* ---------- Fields ---------- */
-form { display: block; }
-.field + .field { margin-top: 12px; }
-label { margin: 0 0 6px; font-weight: 600; color: var(--lg-ink); transition: color .25s; }
-.field:focus-within label { color: var(--lg-accent); }
-.input-wrap { position: relative; }
-.field-icon { position: absolute; left: 15px; top: 50%; translate: 0 -50%; color: var(--lg-quiet); pointer-events: none; transition: color .25s, scale .25s; }
-.field:focus-within .field-icon { color: var(--lg-accent); scale: 1.1; }
+form {
+  display: block;
+}
+.field + .field {
+  margin-top: 12px;
+}
+label {
+  margin: 0 0 6px;
+  font-weight: 600;
+  color: var(--lg-ink);
+  transition: color 0.25s;
+}
+.field:focus-within label {
+  color: var(--lg-accent);
+}
+.input-wrap {
+  position: relative;
+}
+.field-icon {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--lg-quiet);
+  pointer-events: none;
+  transition:
+    color 0.25s,
+    scale 0.25s;
+}
+.field:focus-within .field-icon {
+  color: var(--lg-accent);
+  scale: 1.1;
+}
 input:not([type='checkbox']) {
-  min-height: 48px; padding: 0 14px; border-radius: 14px;
-  background: var(--lg-control); color: var(--lg-ink); border: 1px solid var(--lg-line);
-  transition: border-color .25s, box-shadow .3s, background-color .3s;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--lg-control);
+  color: var(--lg-ink);
+  border: 1px solid var(--lg-line);
+  transition:
+    border-color 0.25s,
+    box-shadow 0.3s,
+    background-color 0.3s;
 }
-.input-wrap input { padding-left: 44px; }
-input:not([type='checkbox']):hover { border-color: var(--lg-accent); }
-input::placeholder { color: var(--lg-quiet); }
-input:not([type='checkbox']):focus { outline: none; border-color: var(--lg-accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lg-glow) 24%, transparent), 0 0 22px color-mix(in srgb, var(--lg-glow) 30%, transparent); }
-.password-wrap input { padding-right: 52px; }
-.reveal { position: absolute; right: 2px; top: 0; bottom: 0; min-width: var(--tap); min-height: 0; padding: 0; border: 0; background: none; color: var(--lg-muted); }
-.reveal:hover:not(:disabled) { background: none; transform: none; color: var(--lg-accent); }
-.reveal:active:not(:disabled) { transform: scale(.88); }
-.field-error:not([hidden]) { animation: lg-rise .35s ease both; }
+.input-wrap input {
+  padding-left: 44px;
+}
+input:not([type='checkbox']):hover {
+  border-color: var(--lg-accent);
+}
+input::placeholder {
+  color: var(--lg-quiet);
+}
+input:not([type='checkbox']):focus {
+  outline: none;
+  border-color: var(--lg-accent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--lg-glow) 24%, transparent),
+    0 0 22px color-mix(in srgb, var(--lg-glow) 30%, transparent);
+}
+.password-wrap input {
+  padding-right: 52px;
+}
+.reveal {
+  position: absolute;
+  right: 2px;
+  top: 0;
+  bottom: 0;
+  min-width: var(--tap);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lg-muted);
+}
+.reveal:hover:not(:disabled) {
+  background: none;
+  transform: none;
+  color: var(--lg-accent);
+}
+.reveal:active:not(:disabled) {
+  transform: scale(0.88);
+}
+.field-error:not([hidden]) {
+  animation: lg-rise 0.35s ease both;
+}
 
+// ปุ่มเข้าสู่ระบบ รวมหน้าตาตอนโต้ตอบ
 /* ---------- Buttons ---------- */
-.wide { width: 100%; min-height: 50px; border-radius: 16px; font-weight: 700; }
-button.primary.wide {
-  position: relative; isolation: isolate; overflow: visible; margin-top: 18px; font-size: 17px;
-  color: var(--lg-button-ink); background: var(--lg-primary); background-size: 200% 100%; border: 1px solid #fff0f8;
-  box-shadow: 0 0 22px var(--lg-primary-glow), 0 6px 22px var(--lg-primary-glow), inset 0 1px 1px #ffffffaa;
-  animation: lg-rise .9s cubic-bezier(.2, .8, .2, 1) both, lg-button-flow 6s ease-in-out infinite alternate;
-  animation-delay: calc(.35s + var(--i, 0) * 70ms), 1.5s;
+.wide {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 16px;
+  font-weight: 700;
 }
-button.primary.wide:hover:not(:disabled) { background: var(--lg-primary); background-size: 200% 100%; border-color: #fff; transform: translateY(-2px);
-  box-shadow: 0 0 34px var(--lg-primary-glow), 0 10px 30px var(--lg-primary-glow), inset 0 1px 1px #fff; }
+button.primary.wide {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  margin-top: 18px;
+  font-size: 17px;
+  color: var(--lg-button-ink);
+  background: var(--lg-primary);
+  background-size: 200% 100%;
+  border: 1px solid #fff0f8;
+  box-shadow:
+    0 0 22px var(--lg-primary-glow),
+    0 6px 22px var(--lg-primary-glow),
+    inset 0 1px 1px #ffffffaa;
+  animation:
+    lg-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    lg-button-flow 6s ease-in-out infinite alternate;
+  animation-delay: calc(0.35s + var(--i, 0) * 70ms), 1.5s;
+}
+button.primary.wide:hover:not(:disabled) {
+  background: var(--lg-primary);
+  background-size: 200% 100%;
+  border-color: #fff;
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 34px var(--lg-primary-glow),
+    0 10px 30px var(--lg-primary-glow),
+    inset 0 1px 1px #fff;
+}
 /* Light sweep: on its own every few seconds, faster on hover. */
 button.primary.wide::after {
-  content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit;
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
   background: linear-gradient(100deg, transparent 30%, #ffffffc0 50%, transparent 70%) -150% 0 / 60% 100% no-repeat;
   animation: lg-sweep 4.5s ease-in-out 2s infinite;
 }
-button.primary.wide:hover:not(:disabled)::after { animation-duration: 1.1s; }
-.btn-sparkles { position: absolute; inset: 0; pointer-events: none; }
-.btn-sparkles i { width: 14px; height: 14px; top: 50%; }
-.btn-sparkles i:nth-child(1) { left: -10px; width: 16px; height: 16px; }
-.btn-sparkles i:nth-child(2) { left: 16%; top: 40%; width: 9px; height: 9px; animation-delay: -.8s; }
-.btn-sparkles i:nth-child(3) { left: 84%; top: 60%; width: 9px; height: 9px; animation-delay: -1.6s; }
-.btn-sparkles i:nth-child(4) { left: calc(100% + 10px); width: 16px; height: 16px; animation-delay: -1.2s; }
-.google-signin { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
-.divider { display: flex; gap: 11px; align-items: center; color: var(--lg-quiet); font-size: 14px; }
-.divider::before, .divider::after { content: ''; height: 1px; flex: 1; background: linear-gradient(90deg, transparent, var(--lg-line)); }
-.divider::after { background: linear-gradient(270deg, transparent, var(--lg-line)); }
-button.google { margin: 0; color: var(--lg-ink); background: var(--lg-control); border: 1px solid var(--lg-line); }
-button.google:hover:not(:disabled) { background: var(--lg-control); border-color: var(--lg-accent); transform: translateY(-2px); box-shadow: 0 0 20px color-mix(in srgb, var(--lg-glow) 30%, transparent); }
-.google-mark {
-  display: inline-block; font: 800 20px/1 Arial, sans-serif; transition: transform .6s cubic-bezier(.3, 1.6, .5, 1);
-  background: conic-gradient(#4285f4 0deg 103deg, #34a853 103deg 188deg, #fbbc05 188deg 234deg, #ea4335 234deg 319deg, #4285f4 319deg);
-  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+button.primary.wide:hover:not(:disabled)::after {
+  animation-duration: 1.1s;
 }
-button.google:hover:not(:disabled) .google-mark { transform: rotate(360deg); }
-.hint { color: var(--lg-quiet); line-height: 1.55; }
-.google-signin > .hint { margin: 2px 0 0; text-align: center; font-size: 14px; }
+.btn-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.btn-sparkles i {
+  width: 14px;
+  height: 14px;
+  top: 50%;
+}
+.btn-sparkles i:nth-child(1) {
+  left: -10px;
+  width: 16px;
+  height: 16px;
+}
+.btn-sparkles i:nth-child(2) {
+  left: 16%;
+  top: 40%;
+  width: 9px;
+  height: 9px;
+  animation-delay: -0.8s;
+}
+.btn-sparkles i:nth-child(3) {
+  left: 84%;
+  top: 60%;
+  width: 9px;
+  height: 9px;
+  animation-delay: -1.6s;
+}
+.btn-sparkles i:nth-child(4) {
+  left: calc(100% + 10px);
+  width: 16px;
+  height: 16px;
+  animation-delay: -1.2s;
+}
+// จัดระยะของทางเลือกเข้าสู่ระบบด้วย Google
+.google-signin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.divider {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  color: var(--lg-quiet);
+  font-size: 14px;
+}
+.divider::before,
+.divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, var(--lg-line));
+}
+.divider::after {
+  background: linear-gradient(270deg, transparent, var(--lg-line));
+}
+button.google {
+  margin: 0;
+  color: var(--lg-ink);
+  background: var(--lg-control);
+  border: 1px solid var(--lg-line);
+}
+button.google:hover:not(:disabled) {
+  background: var(--lg-control);
+  border-color: var(--lg-accent);
+  transform: translateY(-2px);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--lg-glow) 30%, transparent);
+}
+.google-mark {
+  display: inline-block;
+  font:
+    800 20px/1 Arial,
+    sans-serif;
+  transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+  background: conic-gradient(
+    #4285f4 0deg 103deg,
+    #34a853 103deg 188deg,
+    #fbbc05 188deg 234deg,
+    #ea4335 234deg 319deg,
+    #4285f4 319deg
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+button.google:hover:not(:disabled) .google-mark {
+  transform: rotate(360deg);
+}
+.hint {
+  color: var(--lg-quiet);
+  line-height: 1.55;
+}
+.google-signin > .hint {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 14px;
+}
 
 /* Registration and signed-in states keep their layout, inside the same card. */
-.register { margin-top: 16px; }
-.register label { margin-top: 13px; }
-.register .hint { margin-top: 6px; }
-.register .wide { margin-top: 22px; }
-.register .register-error { margin: 16px 0 0; }
-.register-sent { margin: 16px 0 0; padding: 12px 14px; border-radius: 14px; border: 1px solid #7ee2a866; background: #7ee2a81f; color: var(--lg-ink); font-weight: 600; }
-.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-.actions > * { flex: 1 1 auto; }
-form.shake { animation: lg-shake 480ms var(--ease); }
+.register {
+  margin-top: 16px;
+}
+.register label {
+  margin-top: 13px;
+}
+.register .hint {
+  margin-top: 6px;
+}
+.register .wide {
+  margin-top: 22px;
+}
+.register .register-error {
+  margin: 16px 0 0;
+}
+.register-sent {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #7ee2a866;
+  background: #7ee2a81f;
+  color: var(--lg-ink);
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.actions > * {
+  flex: 1 1 auto;
+}
+form.shake {
+  animation: lg-shake 480ms var(--ease);
+}
 
 /* ---------- Entrance ---------- */
-.rise { animation: lg-rise .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.35s + var(--i, 0) * 70ms); }
+.rise {
+  animation: lg-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(0.35s + var(--i, 0) * 70ms);
+}
 
-@keyframes lg-art-in { from { scale: 1.14; opacity: 0; } 40% { opacity: 1; } to { scale: 1.03; } }
-@keyframes lg-art-breathe { from { scale: 1.03; } to { scale: 1.08; translate: -.8% .4%; } }
-@keyframes lg-rise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
-@keyframes lg-drop { from { opacity: 0; translate: 0 -14px; } to { opacity: 1; translate: 0 0; } }
-@keyframes lg-card-in { from { opacity: 0; translate: 0 40px; scale: .96; } to { opacity: 1; translate: 0 0; scale: 1; } }
-@keyframes lg-halo { to { opacity: 1; } }
-@keyframes lg-rim { to { --lg-rim: 497deg; } }
-@keyframes lg-title-shine { 0%, 55% { background-position: 100% 0; } 100% { background-position: -50% 0; } }
-@keyframes lg-float { to { translate: 0 -4px; } }
-@keyframes lg-twinkle { 0%, 100% { opacity: .35; scale: .55; rotate: 0deg; } 50% { opacity: 1; scale: 1; rotate: 45deg; } }
-@keyframes lg-twinkle-text { 0%, 100% { opacity: .4; scale: .8; } 50% { opacity: 1; scale: 1.15; } }
-@keyframes lg-button-flow { to { background-position: 100% 0; } }
-@keyframes lg-sweep { 0% { background-position: -150% 0; } 45%, 100% { background-position: 250% 0; } }
-@keyframes lg-shake { 20%, 60% { translate: -8px 0; } 40%, 80% { translate: 8px 0; } }
+@keyframes lg-art-in {
+  from {
+    scale: 1.14;
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    scale: 1.03;
+  }
+}
+@keyframes lg-art-breathe {
+  from {
+    scale: 1.03;
+  }
+  to {
+    scale: 1.08;
+    translate: -0.8% 0.4%;
+  }
+}
+@keyframes lg-rise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes lg-drop {
+  from {
+    opacity: 0;
+    translate: 0 -14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes lg-card-in {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes lg-halo {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes lg-rim {
+  to {
+    --lg-rim: 497deg;
+  }
+}
+@keyframes lg-title-shine {
+  0%,
+  55% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -50% 0;
+  }
+}
+@keyframes lg-float {
+  to {
+    translate: 0 -4px;
+  }
+}
+@keyframes lg-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    scale: 0.55;
+    rotate: 0deg;
+  }
+  50% {
+    opacity: 1;
+    scale: 1;
+    rotate: 45deg;
+  }
+}
+@keyframes lg-twinkle-text {
+  0%,
+  100% {
+    opacity: 0.4;
+    scale: 0.8;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.15;
+  }
+}
+@keyframes lg-button-flow {
+  to {
+    background-position: 100% 0;
+  }
+}
+@keyframes lg-sweep {
+  0% {
+    background-position: -150% 0;
+  }
+  45%,
+  100% {
+    background-position: 250% 0;
+  }
+}
+@keyframes lg-shake {
+  20%,
+  60% {
+    translate: -8px 0;
+  }
+  40%,
+  80% {
+    translate: 8px 0;
+  }
+}
 
 /* ---------- Phone: the card fills the width over the castle side of the garden ---------- */
+// จอแคบลดขนาดการ์ดและขยับปุ่มเปลี่ยนธีม
 @media (max-width: 640px) {
-  .login-scene { justify-content: flex-start; padding: 64px 14px max(22px, env(safe-area-inset-bottom)); }
-  .login-art { inset: 0; }
-  .login-art::before { background-position: 78% center; }
-  .login-theme { top: 12px; right: 14px; }
-  .login-card { width: 100%; max-width: 430px; padding: 20px clamp(16px, 5vw, 24px) 22px; border-radius: 28px; }
-  .login-logo { width: 92px; height: 92px; }
-  h1 { font-size: 27px; gap: 10px; }
-  h1::before, h1::after { flex-basis: 40px; }
-  .intro { font-size: 14px; margin-bottom: 14px; }
-  .field + .field { margin-top: 10px; }
-  button.primary.wide { margin-top: 15px; }
-  .btn-sparkles i:nth-child(1) { left: 6px; }
-  .btn-sparkles i:nth-child(4) { left: calc(100% - 6px); }
+  .login-scene {
+    justify-content: flex-start;
+    padding: 64px 14px max(22px, env(safe-area-inset-bottom));
+  }
+  .login-art {
+    inset: 0;
+  }
+  .login-art::before {
+    background-position: 78% center;
+  }
+  .login-theme {
+    top: 12px;
+    right: 14px;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 430px;
+    padding: 20px clamp(16px, 5vw, 24px) 22px;
+    border-radius: 28px;
+  }
+  .login-logo {
+    width: 92px;
+    height: 92px;
+  }
+  h1 {
+    font-size: 27px;
+    gap: 10px;
+  }
+  h1::before,
+  h1::after {
+    flex-basis: 40px;
+  }
+  .intro {
+    font-size: 14px;
+    margin-bottom: 14px;
+  }
+  .field + .field {
+    margin-top: 10px;
+  }
+  button.primary.wide {
+    margin-top: 15px;
+  }
+  .btn-sparkles i:nth-child(1) {
+    left: 6px;
+  }
+  .btn-sparkles i:nth-child(4) {
+    left: calc(100% - 6px);
+  }
 }
 /* Short phones (e.g. iPhone SE): smaller crown so the main button stays on screen. */
 @media (max-width: 640px) and (max-height: 700px) {
-  .login-scene { padding-top: 56px; }
-  .login-logo { width: 72px; height: 72px; }
-  h1 { font-size: 25px; }
+  .login-scene {
+    padding-top: 56px;
+  }
+  .login-logo {
+    width: 72px;
+    height: 72px;
+  }
+  h1 {
+    font-size: 25px;
+  }
 }
 @media (max-width: 360px) {
-  .login-card { padding-inline: 14px; }
-  h1 { font-size: 24px; }
-  h1::before, h1::after { display: none; }
+  .login-card {
+    padding-inline: 14px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  h1::before,
+  h1::after {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fireflies { opacity: .8; }
-  .login-card, .login-art { transform: none; }
-  h1 > span { -webkit-text-fill-color: currentColor; background: none; }
+  .fireflies {
+    opacity: 0.8;
+  }
+  .login-card,
+  .login-art {
+    transform: none;
+  }
+  h1 > span {
+    -webkit-text-fill-color: currentColor;
+    background: none;
+  }
 }

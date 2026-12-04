@@ -4,15 +4,25 @@ import { adminGuard, memberGuard } from './core/auth/auth.guards';
 
 export const APP_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'inventory/member' },
-  { path: 'auth/login', loadComponent: () => import('./core/auth/login-page.component').then((m) => m.LoginPageComponent) },
-  { path: 'auth/access-denied', loadComponent: () => import('./core/auth/login-page.component').then((m) => m.LoginPageComponent) },
+  {
+    path: 'auth/login',
+    loadComponent: () => import('./core/auth/login-page.component').then((m) => m.LoginPageComponent),
+  },
+  {
+    path: 'auth/access-denied',
+    loadComponent: () => import('./core/auth/login-page.component').then((m) => m.LoginPageComponent),
+  },
   {
     path: 'inventory',
     canActivate: [memberGuard],
     canActivateChild: [memberGuard],
     loadChildren: () => import('./modules/seed-inventory/seed-inventory.module').then((m) => m.SeedInventoryModule),
   },
-  { path: 'admin', canActivate: [adminGuard], loadComponent: () => import('./modules/admin/admin-page.component').then((m) => m.AdminPageComponent) },
+  {
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./modules/admin/admin-page.component').then((m) => m.AdminPageComponent),
+  },
   { path: '**', redirectTo: 'inventory/member' },
 ];
 

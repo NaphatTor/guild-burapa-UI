@@ -2,7 +2,17 @@ import { ChangeDetectionStrategy, Component, HostBinding, Input } from '@angular
 import { FlowerArtVariant, findFlowerArt, flowerArtUrl } from './flower-art';
 
 /** Soft botanical colours from the design tokens. A flower always gets the same one, picked from its id. */
-const BLOOM_COLORS = ['#A78A9E', '#9382A7', '#C6B9C8', '#8A789F', '#C4B68F', '#A58B9F', '#9B758A', '#B6BDCA', '#93AA9D'];
+const BLOOM_COLORS = [
+  '#A78A9E',
+  '#9382A7',
+  '#C6B9C8',
+  '#8A789F',
+  '#C4B68F',
+  '#A58B9F',
+  '#9B758A',
+  '#B6BDCA',
+  '#93AA9D',
+];
 
 /**
  * Decorative flower art used on seed cards and in dialogs. Shows the real picture when the flower has one
@@ -11,21 +21,54 @@ const BLOOM_COLORS = ['#A78A9E', '#9382A7', '#C6B9C8', '#8A789F', '#C4B68F', '#A
 @Component({
   selector: 'app-flower-bloom',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (art; as a) {
-    <img class="art-img" [class.framed]="variant === 'framed'" [src]="a.src" [attr.width]="a.width" [attr.height]="a.height"
-      alt="" aria-hidden="true" loading="lazy" decoding="async" draggable="false">
+  // วาดรูปดอกไม้ตามข้อมูลที่รับมา และเลือกแบบกรอบหรือแบบตัดพื้นหลัง
+  template: ` @if (art; as a) {
+      <img
+        class="art-img"
+        [class.framed]="variant === 'framed'"
+        [src]="a.src"
+        [attr.width]="a.width"
+        [attr.height]="a.height"
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        decoding="async"
+        draggable="false"
+      />
     } @else {
-    <svg class="bloom" aria-hidden="true" focusable="false" [style.color]="color">
-      <use href="assets/flowers/flower-bloom.svg#flower-bloom"></use>
-    </svg>
+      <svg class="bloom" aria-hidden="true" focusable="false" [style.color]="color">
+        <use href="assets/flowers/flower-bloom.svg#flower-bloom"></use>
+      </svg>
     }`,
-  styles: [`
-    :host { display: block; }
-    .bloom { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 13px rgba(143, 108, 134, .13)); }
-    .art-img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; filter: drop-shadow(0 3px 8px rgba(60, 40, 70, .18)); }
-    .art-img.framed { height: auto; object-fit: cover; border-radius: 10px; filter: none; box-shadow: 0 4px 14px rgba(60, 40, 70, .16); }
-  `],
+  // จัดขนาดและการวางรูปดอกไม้ในแต่ละแบบ
+  styles: [
+    `
+      :host {
+        display: block;
+      }
+      .bloom {
+        display: block;
+        width: 100%;
+        height: 100%;
+        filter: drop-shadow(0 0 13px rgba(143, 108, 134, 0.13));
+      }
+      .art-img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        user-select: none;
+        filter: drop-shadow(0 3px 8px rgba(60, 40, 70, 0.18));
+      }
+      .art-img.framed {
+        height: auto;
+        object-fit: cover;
+        border-radius: 10px;
+        filter: none;
+        box-shadow: 0 4px 14px rgba(60, 40, 70, 0.16);
+      }
+    `,
+  ],
 })
 export class FlowerBloomComponent {
   @Input() seed = '';
@@ -35,7 +78,9 @@ export class FlowerBloomComponent {
   @Input() variant: FlowerArtVariant = 'cutout';
 
   /** ให้หน้าที่ใช้งานปรับขนาดกล่องได้ เมื่อดอกไม้นี้มีรูปจริง */
-  @HostBinding('class.has-art') get hasArt(): boolean { return !!findFlowerArt(this.name); }
+  @HostBinding('class.has-art') get hasArt(): boolean {
+    return !!findFlowerArt(this.name);
+  }
 
   /** รูปจริงของดอกไม้ ถ้าไม่มีจะคืน null แล้วใช้ภาพวาดแทน */
   get art(): { src: string; width: number; height: number } | null {

@@ -19,13 +19,17 @@ export class GuildLeaguePageComponent {
   tab: LeagueTab = 'overview';
   overview: PerformanceOverview | null = null;
   readonly tabs: { key: LeagueTab; text: string }[] = [
-    { key: 'overview', text: 'ภาพรวมคะแนน' }, { key: 'record', text: 'บันทึกคะแนน' }, { key: 'history', text: 'ประวัติการแก้' }
+    { key: 'overview', text: 'ภาพรวมคะแนน' },
+    { key: 'record', text: 'บันทึกคะแนน' },
+    { key: 'history', text: 'ประวัติการแก้' },
   ];
   /** The score sheet; absent until the first overview arrives. */
   @ViewChild(PerformanceAdminComponent) private admin?: PerformanceAdminComponent;
 
   /** มีคะแนนที่แก้ไว้แต่ยังไม่ได้บันทึกหรือไม่ (อ่านจากฟอร์มบันทึกคะแนน) */
-  get dirty(): boolean { return (this.admin?.dirtyCount ?? 0) > 0; }
+  get dirty(): boolean {
+    return (this.admin?.dirtyCount ?? 0) > 0;
+  }
 
   /** ถามก่อนออกจากหน้าเมื่อยังมีคะแนนที่ยังไม่ได้บันทึก (เรียกจาก canDeactivate ของ route) */
   confirmLeave(): boolean {
@@ -35,11 +39,16 @@ export class GuildLeaguePageComponent {
   /** ปิดแท็บหรือรีเฟรชระหว่างที่ยังไม่บันทึก ให้เบราว์เซอร์ถามก่อน */
   @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.dirty) { event.preventDefault(); event.returnValue = ''; }
+    if (this.dirty) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
   }
 
   /** เปลี่ยนแท็บที่แสดง (ทั้งสองแท็บยังคง mount อยู่ เพื่อไม่ให้ฟอร์มที่กรอกค้างหาย) */
-  select(tab: LeagueTab): void { this.tab = tab; }
+  select(tab: LeagueTab): void {
+    this.tab = tab;
+  }
 
   /** Arrow keys, Home and End move between the two tabs (WAI-ARIA tabs pattern). */
   onTabKey(event: KeyboardEvent): void {

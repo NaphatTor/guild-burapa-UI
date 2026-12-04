@@ -2,7 +2,11 @@ import { GuildMember } from '../../../shared/models/guild-member.model';
 
 export const MEMBERS: GuildMember[] = [
   {
-    id: 'm1', gameName: 'แมวมึนหัว', nickname: 'มัฟฟิน', active: true, seeds: [
+    id: 'm1',
+    gameName: 'แมวมึนหัว',
+    nickname: 'มัฟฟิน',
+    active: true,
+    seeds: [
       // หน้า 1
       'ดอกแก้วหมอกสีแดง',
       'กาแล็กซีทอประกาย',
@@ -78,9 +82,16 @@ export const MEMBERS: GuildMember[] = [
       'กล้วยไม้หินสีชมพูระเรื่อ',
       'ดอกเทียนสีชมพูอ่อน',
       'ดอกยาสูบสีชมพูอ่อน',
-      'พืชกินแมลงกระต่ายสีม่วงหอม']
+      'พืชกินแมลงกระต่ายสีม่วงหอม',
+    ],
   },
-  { id: 'm2', gameName: 'เสี่ยวฮวา', nickname: 'พี', active: true, seeds: ['บุปผาไม่สาย', 'พิทูเนียสีฟ้าอ่อน', 'ทานตะวัน', 'แมกโนเลียเพิร์ล'] },
+  {
+    id: 'm2',
+    gameName: 'เสี่ยวฮวา',
+    nickname: 'พี',
+    active: true,
+    seeds: ['บุปผาไม่สาย', 'พิทูเนียสีฟ้าอ่อน', 'ทานตะวัน', 'แมกโนเลียเพิร์ล'],
+  },
   { id: 'm3', gameName: 'เฟย เฟยย', nickname: 'เฟย', active: true, seeds: ['ชบาสีชมพู', 'ป๊อปปี้สีม่วงเข้ม'] },
   { id: 'm4', gameName: 'เฟยจิ๋วสายชิล', nickname: 'เฟย', active: false, seeds: ['ดาวเรือง'] },
   { id: 'm13', gameName: 'ซู่ลี่', nickname: 'เหมียว', active: false, seeds: ['ดาวเรือง'] },

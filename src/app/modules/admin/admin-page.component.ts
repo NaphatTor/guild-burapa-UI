@@ -5,20 +5,45 @@ import { RegistrationsComponent } from './registrations.component';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import { MemberApiService } from '../../core/api/member-api.service';
 import { ApiError, toApiError } from '../../core/api/api-error';
-import type { AccountSummary, CreateAccountRequest, CreateMemberRequest, MemberSummary, PatchAccountRequest } from '../../core/api/api.models';
+import type {
+  AccountSummary,
+  CreateAccountRequest,
+  CreateMemberRequest,
+  MemberSummary,
+  PatchAccountRequest,
+} from '../../core/api/api.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { environment } from '../../../environments/environment';
-import { ActiveChoice, AdminFormError, accountUid, memberId, createAccountPayload, patchAccountPayload,
-  resetPasswordPayload, createMemberPayload, patchMemberPayload, memberMappingRequired, setsMemberWithoutMapping,
-  clearMappingAdminOnly, clearsMappingKeepingRole } from './admin-forms';
+import {
+  ActiveChoice,
+  AdminFormError,
+  accountUid,
+  memberId,
+  createAccountPayload,
+  patchAccountPayload,
+  resetPasswordPayload,
+  createMemberPayload,
+  patchMemberPayload,
+  memberMappingRequired,
+  setsMemberWithoutMapping,
+  clearMappingAdminOnly,
+  clearsMappingKeepingRole,
+} from './admin-forms';
 
 type Action = 'createAccount' | 'patchAccount' | 'resetPassword' | 'createMember' | 'patchMember';
-interface ActionState { loading: boolean; error: string; success: string; }
+interface ActionState {
+  loading: boolean;
+  error: string;
+  success: string;
+}
 /** สถานะ loading/error/success เริ่มต้นของทุกการกระทำในหน้า */
-const blankStates = (): Record<Action, ActionState> => Object.fromEntries(
-  ['createAccount', 'patchAccount', 'resetPassword', 'createMember', 'patchMember']
-    .map((key) => [key, { loading: false, error: '', success: '' }])
-) as Record<Action, ActionState>;
+const blankStates = (): Record<Action, ActionState> =>
+  Object.fromEntries(
+    ['createAccount', 'patchAccount', 'resetPassword', 'createMember', 'patchMember'].map((key) => [
+      key,
+      { loading: false, error: '', success: '' },
+    ]),
+  ) as Record<Action, ActionState>;
 /** ฟอร์มสร้างบัญชีว่าง (ค่าเริ่มต้น MEMBER) */
 const accountForm = () => ({ username: '', password: '', role: 'MEMBER', memberId: '' });
 /** ฟอร์มแก้บัญชีว่าง (ไม่แก้ memberId) */
@@ -28,7 +53,13 @@ const resetForm = () => ({ uid: '', password: '', confirmation: '' });
 /** ฟอร์มสร้างสมาชิกว่าง (active เป็นค่าเริ่มต้น) */
 const memberForm = () => ({ gameName: '', nickname: '', active: true });
 /** ฟอร์มแก้สมาชิกว่าง */
-const memberPatch = () => ({ memberId: '', gameName: '', changeNickname: false, nickname: '', active: '' as ActiveChoice });
+const memberPatch = () => ({
+  memberId: '',
+  gameName: '',
+  changeNickname: false,
+  nickname: '',
+  active: '' as ActiveChoice,
+});
 /** อีเมลภายในที่ Firebase ใช้แทนชื่อผู้ใช้ ใช้ค้นหาบัญชีใน Firebase Console */
 const loginEmail = (username: string) => `${username}@${environment.internalEmailDomain}`;
 /** true เมื่อคำขอล้มเหลวโดยไม่รู้ผล (เครือข่ายหลุดหรือหมดเวลา) เซิร์ฟเวอร์อาจทำรายการไปแล้ว */
@@ -59,7 +90,9 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   denied = false;
   authorizationPending = false;
   /** ขอยืนยันสิทธิ์ใหม่หลังเชื่อมต่อไม่ได้ */
-  retryAuthorization(): void { this.auth.retryProfile(); }
+  retryAuthorization(): void {
+    this.auth.retryProfile();
+  }
   private uid: string | null = null;
   private authSubscription = new Subscription();
   private requests = new Subscription();
@@ -78,35 +111,63 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   private recheckAfterDeny = false;
 
   /** รับ service ที่ใช้เรียก API ผู้ดูแลและตรวจสิทธิ์ ไม่มี logic เพิ่ม */
-  constructor(private readonly adminApi: AdminApiService, private readonly memberApi: MemberApiService,
-    private readonly auth: AuthService, private readonly changeDetector: ChangeDetectorRef) {}
+  constructor(
+    private readonly adminApi: AdminApiService,
+    private readonly memberApi: MemberApiService,
+    private readonly auth: AuthService,
+    private readonly changeDetector: ChangeDetectorRef,
+  ) {}
 
   /** ฟังสถานะ auth: โหลดข้อมูลและเปิดฟอร์มเฉพาะ ADMIN ที่ active เมื่อบัญชีเปลี่ยนจะล้างฟอร์ม คำขอค้าง และรหัสผ่านทั้งหมด */
   ngOnInit(): void {
     this.authSubscription = this.auth.state$.subscribe((state) => {
       if (state.uid !== this.selfLockUid) this.selfLockUid = null;
-      if (this.uid && state.uid === this.uid && (state.status === 'loadingProfile'
-          || (state.status === 'error' && state.profileUnavailable))) {
-        this.authorizationPending = true; this.clearPasswords();
+      if (
+        this.uid &&
+        state.uid === this.uid &&
+        (state.status === 'loadingProfile' || (state.status === 'error' && state.profileUnavailable))
+      ) {
+        this.authorizationPending = true;
+        this.clearPasswords();
         if (this.denied) this.recheckAfterDeny = true;
         this.changeDetector.markForCheck();
         return;
       }
       this.authorizationPending = false;
-      const uid = state.status === 'authenticated' && state.profile?.active && state.profile.role === 'ADMIN' ? state.uid : null;
+      const uid =
+        state.status === 'authenticated' && state.profile?.active && state.profile.role === 'ADMIN' ? state.uid : null;
       if (uid && uid === this.uid && this.denied && this.recheckAfterDeny) {
         // A /auth/me check started after the 403 still says active ADMIN: unlock and reload what deny() cleared.
-        this.denied = false; this.recheckAfterDeny = false; this.selfLockUid = null; this.loadMembers();
+        this.denied = false;
+        this.recheckAfterDeny = false;
+        this.selfLockUid = null;
+        this.loadMembers();
       }
-      if (uid === this.uid) { this.changeDetector.markForCheck(); return; }
-      this.requests.unsubscribe(); this.memberRequest.unsubscribe(); this.requests = new Subscription();
-      this.uid = uid; this.authorized = !!uid; this.denied = false; this.recheckAfterDeny = false;
+      if (uid === this.uid) {
+        this.changeDetector.markForCheck();
+        return;
+      }
+      this.requests.unsubscribe();
+      this.memberRequest.unsubscribe();
+      this.requests = new Subscription();
+      this.uid = uid;
+      this.authorized = !!uid;
+      this.denied = false;
+      this.recheckAfterDeny = false;
       if (uid) this.selfLockUid = null;
-      this.members = []; this.accounts = []; this.states = blankStates();
-      this.membersLoading = false; this.membersError = '';
-      this.inactiveWritten.clear(); this.createMemberCheck = null; this.uncertainUsername = null;
-      this.createAccountForm = accountForm(); this.patchAccountForm = accountPatch();
-      this.resetPasswordForm = resetForm(); this.createMemberForm = memberForm(); this.patchMemberForm = memberPatch();
+      this.members = [];
+      this.accounts = [];
+      this.states = blankStates();
+      this.membersLoading = false;
+      this.membersError = '';
+      this.inactiveWritten.clear();
+      this.createMemberCheck = null;
+      this.uncertainUsername = null;
+      this.createAccountForm = accountForm();
+      this.patchAccountForm = accountPatch();
+      this.resetPasswordForm = resetForm();
+      this.createMemberForm = memberForm();
+      this.patchMemberForm = memberPatch();
       if (uid) this.loadMembers();
       this.changeDetector.markForCheck();
     });
@@ -114,44 +175,72 @@ export class AdminPageComponent implements OnInit, OnDestroy {
 
   /** ยกเลิก subscription ทั้งหมดและล้างรหัสผ่านที่ค้างในฟอร์ม */
   ngOnDestroy(): void {
-    this.authSubscription.unsubscribe(); this.requests.unsubscribe(); this.memberRequest.unsubscribe();
+    this.authSubscription.unsubscribe();
+    this.requests.unsubscribe();
+    this.memberRequest.unsubscribe();
     this.clearPasswords();
   }
   /** true เมื่อมีการกระทำใดกำลังทำงาน ใช้กันกดซ้ำ */
-  get busy(): boolean { return Object.values(this.states).some((state) => state.loading); }
+  get busy(): boolean {
+    return Object.values(this.states).some((state) => state.loading);
+  }
   /** true เมื่อเป็น ADMIN ที่ยืนยันแล้ว ไม่ถูกปฏิเสธ และไม่อยู่ระหว่างยืนยันสิทธิ์ใหม่ */
-  get canManage(): boolean { return this.authorized && !this.denied && !this.authorizationPending; }
+  get canManage(): boolean {
+    return this.authorized && !this.denied && !this.authorizationPending;
+  }
   /** true ระหว่างรอโหลดรายชื่อใหม่หลังสร้างสมาชิกแล้วไม่ได้รับผลตอบกลับ ใช้ล็อกฟอร์มสร้างสมาชิก */
-  get memberCheckPending(): boolean { return !!this.createMemberCheck; }
+  get memberCheckPending(): boolean {
+    return !!this.createMemberCheck;
+  }
   /** true เมื่อถูกปฏิเสธระหว่างใช้งานและกดตรวจสิทธิ์ใหม่ได้ (ไม่ใช่กรณีแก้บัญชีตัวเอง ซึ่งตรวจใหม่ให้อยู่แล้ว) */
-  get canRecheck(): boolean { return this.authorized && this.denied && !this.authorizationPending && !this.selfLockUid; }
+  get canRecheck(): boolean {
+    return this.authorized && this.denied && !this.authorizationPending && !this.selfLockUid;
+  }
   /** ข้อความเมื่อหน้าปิดการจัดการ แยกกรณีแก้บัญชีตัวเอง เซิร์ฟเวอร์ปฏิเสธระหว่างใช้งาน และไม่ใช่ ADMIN */
   get lockMessage(): string {
-    if (this.selfLockUid) return 'คุณแก้บัญชีของตัวเองจนไม่ใช่ ADMIN ที่ active แล้ว หน้านี้จึงปิดการจัดการทันที หากต้องการสิทธิ์คืน ให้ ADMIN คนอื่นแก้บัญชีนี้';
-    if (this.authorized && this.denied) return '403 เซิร์ฟเวอร์ปฏิเสธสิทธิ์ ADMIN ของบัญชีนี้ จึงปิดการจัดการไว้ แบบร่างยังอยู่ กด "ตรวจสิทธิ์อีกครั้ง" หากยังเป็น ADMIN ที่ active จะกลับมาใช้งานได้';
+    if (this.selfLockUid)
+      return 'คุณแก้บัญชีของตัวเองจนไม่ใช่ ADMIN ที่ active แล้ว หน้านี้จึงปิดการจัดการทันที หากต้องการสิทธิ์คืน ให้ ADMIN คนอื่นแก้บัญชีนี้';
+    if (this.authorized && this.denied)
+      return '403 เซิร์ฟเวอร์ปฏิเสธสิทธิ์ ADMIN ของบัญชีนี้ จึงปิดการจัดการไว้ แบบร่างยังอยู่ กด "ตรวจสิทธิ์อีกครั้ง" หากยังเป็น ADMIN ที่ active จะกลับมาใช้งานได้';
     return '403 บัญชีนี้ไม่มีสิทธิ์จัดการข้อมูล กรุณาเข้าสู่ระบบด้วยบัญชี ADMIN';
   }
   /** memberId ทั้งหมดที่อยู่ในรายการ ใช้ยอมรับ memberId ที่ API คืนมาแม้รูปแบบต่างจากที่ฟอร์มกำหนด */
-  private get memberIds(): string[] { return this.members.map((item) => item.memberId); }
+  private get memberIds(): string[] {
+    return this.members.map((item) => item.memberId);
+  }
 
   /** โหลดรายชื่อสมาชิก ถ้าเซิร์ฟเวอร์ตอบ 403 จะปิดหน้าจัดการทันที returnFocus = คืนโฟกัสให้ปุ่มโหลดเมื่อเสร็จ (ผู้ใช้กดเอง) */
   loadMembers(returnFocus = false): void {
     if (!this.canManage || this.busy) return;
-    this.memberRequest.unsubscribe(); this.membersLoading = true; this.membersError = '';
+    this.memberRequest.unsubscribe();
+    this.membersLoading = true;
+    this.membersError = '';
     this.membersWrittenDuringLoad.clear();
     this.memberRequest = this.memberApi.list().subscribe({
       next: (members) => {
         // Writes that landed while this read was in flight win over the read's copy; new ones go to the end.
         const written = this.membersWrittenDuringLoad;
-        const merged = [...members.map((item) => written.get(item.memberId) ?? item),
-          ...[...written.values()].filter((item) => !members.some((loaded) => loaded.memberId === item.memberId))];
+        const merged = [
+          ...members.map((item) => written.get(item.memberId) ?? item),
+          ...[...written.values()].filter((item) => !members.some((loaded) => loaded.memberId === item.memberId)),
+        ];
         // The API lists Active members only: keep inactive ones written this session so they do not vanish silently.
-        this.members = [...merged, ...[...this.inactiveWritten.values()].filter((item) => !merged.some((kept) => kept.memberId === item.memberId))];
-        written.clear(); this.membersLoading = false; this.resolveCreateMemberCheck(); this.changeDetector.markForCheck();
+        this.members = [
+          ...merged,
+          ...[...this.inactiveWritten.values()].filter(
+            (item) => !merged.some((kept) => kept.memberId === item.memberId),
+          ),
+        ];
+        written.clear();
+        this.membersLoading = false;
+        this.resolveCreateMemberCheck();
+        this.changeDetector.markForCheck();
         if (returnFocus) this.focusMembersReload();
       },
       error: (error: unknown) => {
-        this.membersLoading = false; this.membersWrittenDuringLoad.clear(); const failure = toApiError(error);
+        this.membersLoading = false;
+        this.membersWrittenDuringLoad.clear();
+        const failure = toApiError(error);
         this.membersError = failure.message;
         const check = this.createMemberCheck;
         if (check && this.states.createMember === check.state) {
@@ -160,89 +249,133 @@ export class AdminPageComponent implements OnInit, OnDestroy {
         if (failure.status === 403 || failure.code === 'ACCESS_DENIED') this.deny();
         this.changeDetector.markForCheck();
         if (returnFocus) this.focusMembersReload();
-      }
+      },
     });
   }
 
   /** สร้างบัญชีใหม่ แล้วจำผลไว้ในรายการและล้างฟอร์ม */
   createAccount(): void {
     let payload: CreateAccountRequest | undefined;
-    this.perform('createAccount', () => this.adminApi.createAccount(payload = createAccountPayload(this.createAccountForm, this.memberIds)), (account) => {
-      if (account.username === this.uncertainUsername) this.uncertainUsername = null;
-      this.rememberAccount(account);
-      this.createAccountForm = accountForm();
-      this.states.createAccount.success = `สร้างบัญชี ${account.username} สำเร็จ (UID: ${account.uid})`;
-    }, (failure) => {
-      const username = payload?.username;
-      // No account-read endpoint: a lost response leaves the UID unknown here, so point to where it can be found.
-      if (username && outcomeUnknown(failure)) {
-        this.uncertainUsername = username;
-        return `ไม่ได้รับผลตอบกลับ บัญชี ${username} อาจถูกสร้างไปแล้ว หน้านี้หา UID ให้ไม่ได้เพราะระบบไม่มีการอ่านข้อมูลบัญชี ผู้ดูแลระบบดู UID ได้ใน Firebase Console ส่วน Authentication โดยค้นหา ${loginEmail(username)} ก่อนลองสร้างซ้ำ`;
-      }
-      if (failure.status === 409 || failure.code === 'CONFLICT') {
-        return username && username === this.uncertainUsername
-          ? `ชื่อผู้ใช้ ${username} มีอยู่แล้ว น่าจะถูกสร้างจากครั้งก่อนที่ไม่ได้รับผลตอบกลับ ไม่ต้องสร้างซ้ำ ดู UID ใน Firebase Console (ค้นหา ${loginEmail(username)}) แล้วใช้ Reset password หากไม่แน่ใจรหัสผ่าน`
-          : 'ชื่อผู้ใช้นี้ถูกใช้แล้ว เลือกชื่ออื่น';
-      }
-      return undefined;
-    });
+    this.perform(
+      'createAccount',
+      () => this.adminApi.createAccount((payload = createAccountPayload(this.createAccountForm, this.memberIds))),
+      (account) => {
+        if (account.username === this.uncertainUsername) this.uncertainUsername = null;
+        this.rememberAccount(account);
+        this.createAccountForm = accountForm();
+        this.states.createAccount.success = `สร้างบัญชี ${account.username} สำเร็จ (UID: ${account.uid})`;
+      },
+      (failure) => {
+        const username = payload?.username;
+        // No account-read endpoint: a lost response leaves the UID unknown here, so point to where it can be found.
+        if (username && outcomeUnknown(failure)) {
+          this.uncertainUsername = username;
+          return `ไม่ได้รับผลตอบกลับ บัญชี ${username} อาจถูกสร้างไปแล้ว หน้านี้หา UID ให้ไม่ได้เพราะระบบไม่มีการอ่านข้อมูลบัญชี ผู้ดูแลระบบดู UID ได้ใน Firebase Console ส่วน Authentication โดยค้นหา ${loginEmail(username)} ก่อนลองสร้างซ้ำ`;
+        }
+        if (failure.status === 409 || failure.code === 'CONFLICT') {
+          return username && username === this.uncertainUsername
+            ? `ชื่อผู้ใช้ ${username} มีอยู่แล้ว น่าจะถูกสร้างจากครั้งก่อนที่ไม่ได้รับผลตอบกลับ ไม่ต้องสร้างซ้ำ ดู UID ใน Firebase Console (ค้นหา ${loginEmail(username)}) แล้วใช้ Reset password หากไม่แน่ใจรหัสผ่าน`
+            : 'ชื่อผู้ใช้นี้ถูกใช้แล้ว เลือกชื่ออื่น';
+        }
+        return undefined;
+      },
+    );
   }
   /** แก้บัญชีตาม UID ถ้าแก้บัญชีของตัวเองและสิทธิ์หลุดจะปฏิเสธทันที ไม่งั้นโหลดโปรไฟล์ใหม่ */
   patchAccount(): void {
     if (!this.canManage || this.busy) return;
     const uid = this.patchAccountForm.uid.trim();
     // Taking away your own ADMIN role or active flag locks this page at once and cannot be undone from here: ask first.
-    if (uid === this.uid && (this.patchAccountForm.role === 'MEMBER' || this.patchAccountForm.active === 'false')
-        && typeof window !== 'undefined' && !window.confirm('UID นี้คือบัญชีที่คุณใช้อยู่ ถ้าบันทึก คุณจะเสียสิทธิ์ ADMIN ทันทีและแก้คืนเองจากหน้านี้ไม่ได้ ต้องการบันทึกใช่ไหม?')) return;
+    if (
+      uid === this.uid &&
+      (this.patchAccountForm.role === 'MEMBER' || this.patchAccountForm.active === 'false') &&
+      typeof window !== 'undefined' &&
+      !window.confirm('UID นี้คือบัญชีที่คุณใช้อยู่ ถ้าบันทึก คุณจะเสียสิทธิ์ ADMIN ทันทีและแก้คืนเองจากหน้านี้ไม่ได้ ต้องการบันทึกใช่ไหม?')
+    )
+      return;
     let payload: PatchAccountRequest | undefined;
-    this.perform('patchAccount', () => this.adminApi.patchAccount(accountUid(uid), payload = patchAccountPayload(this.patchAccountForm, this.memberIds)), (account) => {
-      this.rememberAccount(account); this.patchAccountForm = { ...accountPatch(), uid: account.uid };
-      this.states.patchAccount.success = `แก้ไขบัญชี ${account.username} สำเร็จ`;
-      if (account.uid === this.uid) {
-        if (!account.active || account.role !== 'ADMIN') this.deny(true);
-        this.auth.retryProfile();
-      }
-    }, (failure) => {
-      if ((failure.status === 400 || failure.code === 'INVALID_REQUEST') && payload) {
-        if (setsMemberWithoutMapping(payload)) return memberMappingRequired;
-        if (clearsMappingKeepingRole(payload)) return clearMappingAdminOnly;
-      }
-      if (notFound(failure)) {
-        return typeof payload?.memberId === 'string' ? 'ไม่พบบัญชีที่มี UID นี้ หรือไม่พบ memberId ที่ระบุ ตรวจทั้งสองค่าอีกครั้ง'
-          : 'ไม่พบบัญชีที่มี UID นี้ ตรวจ UID อีกครั้ง';
-      }
-      return undefined;
-    });
+    this.perform(
+      'patchAccount',
+      () =>
+        this.adminApi.patchAccount(
+          accountUid(uid),
+          (payload = patchAccountPayload(this.patchAccountForm, this.memberIds)),
+        ),
+      (account) => {
+        this.rememberAccount(account);
+        this.patchAccountForm = { ...accountPatch(), uid: account.uid };
+        this.states.patchAccount.success = `แก้ไขบัญชี ${account.username} สำเร็จ`;
+        if (account.uid === this.uid) {
+          if (!account.active || account.role !== 'ADMIN') this.deny(true);
+          this.auth.retryProfile();
+        }
+      },
+      (failure) => {
+        if ((failure.status === 400 || failure.code === 'INVALID_REQUEST') && payload) {
+          if (setsMemberWithoutMapping(payload)) return memberMappingRequired;
+          if (clearsMappingKeepingRole(payload)) return clearMappingAdminOnly;
+        }
+        if (notFound(failure)) {
+          return typeof payload?.memberId === 'string'
+            ? 'ไม่พบบัญชีที่มี UID นี้ หรือไม่พบ memberId ที่ระบุ ตรวจทั้งสองค่าอีกครั้ง'
+            : 'ไม่พบบัญชีที่มี UID นี้ ตรวจ UID อีกครั้ง';
+        }
+        return undefined;
+      },
+    );
   }
   /** ตั้งรหัสผ่านชั่วคราวใหม่ให้บัญชี */
   resetPassword(): void {
-    this.perform('resetPassword', () => this.adminApi.resetPassword(accountUid(this.resetPasswordForm.uid),
-      resetPasswordPayload(this.resetPasswordForm)), () => {
-      this.states.resetPassword.success = 'ตั้งรหัสผ่านใหม่สำเร็จ กรุณาแจ้งผู้ใช้ผ่านช่องทางที่ปลอดภัย';
-    }, (failure) => notFound(failure) ? 'ไม่พบบัญชีที่มี UID นี้ ตรวจ UID อีกครั้ง' : undefined);
+    this.perform(
+      'resetPassword',
+      () =>
+        this.adminApi.resetPassword(
+          accountUid(this.resetPasswordForm.uid),
+          resetPasswordPayload(this.resetPasswordForm),
+        ),
+      () => {
+        this.states.resetPassword.success = 'ตั้งรหัสผ่านใหม่สำเร็จ กรุณาแจ้งผู้ใช้ผ่านช่องทางที่ปลอดภัย';
+      },
+      (failure) => (notFound(failure) ? 'ไม่พบบัญชีที่มี UID นี้ ตรวจ UID อีกครั้ง' : undefined),
+    );
   }
   /** สร้างสมาชิกใหม่ แล้วจำผลไว้ในรายการและล้างฟอร์ม */
   createMember(): void {
     if (this.createMemberCheck) return;
     let payload: CreateMemberRequest | undefined;
-    this.perform('createMember', () => this.adminApi.createMember(payload = createMemberPayload(this.createMemberForm)), (member) => {
-      this.rememberMember(member); this.createMemberForm = memberForm();
-      this.states.createMember.success = `สร้างสมาชิก ${member.gameName} สำเร็จ (memberId: ${member.memberId})`;
-    }, (failure) => {
-      if (!payload || !outcomeUnknown(failure)) return undefined;
-      // No idempotency key: a retry could create a duplicate. Hold the form until a fresh list shows what exists.
-      this.createMemberCheck = { gameName: payload.gameName, state: this.states.createMember };
-      this.loadMembers();
-      return `ไม่ได้รับผลตอบกลับ สมาชิก "${payload.gameName}" อาจถูกสร้างไปแล้ว กำลังโหลดรายชื่อสมาชิกใหม่ ตรวจรายการก่อนลองสร้างซ้ำ (ถ้าโหลดไม่เริ่ม กด "โหลดสมาชิก Active ล่าสุด")`;
-    });
+    this.perform(
+      'createMember',
+      () => this.adminApi.createMember((payload = createMemberPayload(this.createMemberForm))),
+      (member) => {
+        this.rememberMember(member);
+        this.createMemberForm = memberForm();
+        this.states.createMember.success = `สร้างสมาชิก ${member.gameName} สำเร็จ (memberId: ${member.memberId})`;
+      },
+      (failure) => {
+        if (!payload || !outcomeUnknown(failure)) return undefined;
+        // No idempotency key: a retry could create a duplicate. Hold the form until a fresh list shows what exists.
+        this.createMemberCheck = { gameName: payload.gameName, state: this.states.createMember };
+        this.loadMembers();
+        return `ไม่ได้รับผลตอบกลับ สมาชิก "${payload.gameName}" อาจถูกสร้างไปแล้ว กำลังโหลดรายชื่อสมาชิกใหม่ ตรวจรายการก่อนลองสร้างซ้ำ (ถ้าโหลดไม่เริ่ม กด "โหลดสมาชิก Active ล่าสุด")`;
+      },
+    );
   }
   /** แก้ข้อมูลสมาชิกตาม memberId */
   patchMember(): void {
-    this.perform('patchMember', () => this.adminApi.patchMember(memberId(this.patchMemberForm.memberId, this.memberIds),
-      patchMemberPayload(this.patchMemberForm)), (member) => {
-      this.rememberMember(member); this.patchMemberForm = { ...memberPatch(), memberId: member.memberId };
-      this.states.patchMember.success = `แก้ไขสมาชิก ${member.gameName} สำเร็จ`;
-    }, (failure) => notFound(failure) ? 'ไม่พบสมาชิกที่มี memberId นี้ ตรวจ memberId อีกครั้ง' : undefined);
+    this.perform(
+      'patchMember',
+      () =>
+        this.adminApi.patchMember(
+          memberId(this.patchMemberForm.memberId, this.memberIds),
+          patchMemberPayload(this.patchMemberForm),
+        ),
+      (member) => {
+        this.rememberMember(member);
+        this.patchMemberForm = { ...memberPatch(), memberId: member.memberId };
+        this.states.patchMember.success = `แก้ไขสมาชิก ${member.gameName} สำเร็จ`;
+      },
+      (failure) => (notFound(failure) ? 'ไม่พบสมาชิกที่มี memberId นี้ ตรวจ memberId อีกครั้ง' : undefined),
+    );
   }
   /** เติม UID ของบัญชีที่เลือกลงฟอร์มแก้ไขและฟอร์มรีเซ็ตรหัสผ่าน */
   useAccount(account: AccountSummary): void {
@@ -252,7 +385,8 @@ export class AdminPageComponent implements OnInit, OnDestroy {
     setTimeout(() => {
       if (typeof document === 'undefined') return;
       const field = document.getElementById('edit-uid');
-      field?.scrollIntoView({ behavior: 'smooth', block: 'center' }); (field as HTMLInputElement | null)?.focus({ preventScroll: true });
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      (field as HTMLInputElement | null)?.focus({ preventScroll: true });
     });
   }
   /** เติม memberId ที่เลือกลงฟอร์มแก้สมาชิก */
@@ -263,7 +397,8 @@ export class AdminPageComponent implements OnInit, OnDestroy {
     setTimeout(() => {
       if (typeof document === 'undefined') return;
       const field = document.getElementById('edit-game');
-      field?.scrollIntoView({ behavior: 'smooth', block: 'center' }); (field as HTMLInputElement | null)?.focus({ preventScroll: true });
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      (field as HTMLInputElement | null)?.focus({ preventScroll: true });
     });
   }
 
@@ -272,8 +407,12 @@ export class AdminPageComponent implements OnInit, OnDestroy {
    * ถ้าเจอ 403 ปฏิเสธทันที และล้างรหัสผ่านออกจากฟอร์มเสมอแม้ล้มเหลว
    * describeError (ถ้ามี) คืนข้อความเฉพาะของการกระทำนั้นแทนข้อความทั่วไป คืน undefined เพื่อใช้ข้อความเดิม
    */
-  private perform<T>(action: Action, request: () => Observable<T>, onSuccess: (result: T) => void,
-    describeError?: (failure: ApiError) => string | undefined): void {
+  private perform<T>(
+    action: Action,
+    request: () => Observable<T>,
+    onSuccess: (result: T) => void,
+    describeError?: (failure: ApiError) => string | undefined,
+  ): void {
     if (!this.canManage || this.busy) return;
     const state: ActionState = { loading: false, error: '', success: '' };
     this.states[action] = state;
@@ -282,45 +421,63 @@ export class AdminPageComponent implements OnInit, OnDestroy {
     try {
       const response = request();
       state.loading = true;
-      this.requests.add(response.subscribe({
-        next: (result) => { state.loading = false; onSuccess(result); this.changeDetector.markForCheck(); },
-        error: (error: unknown) => {
-          state.loading = false; const failure = toApiError(error); state.error = (describeError?.(failure) ?? failure.message) + passwordNote;
-          if (failure.status === 403 || failure.code === 'ACCESS_DENIED') this.deny();
-          this.changeDetector.markForCheck();
-        }
-      }));
+      this.requests.add(
+        response.subscribe({
+          next: (result) => {
+            state.loading = false;
+            onSuccess(result);
+            this.changeDetector.markForCheck();
+          },
+          error: (error: unknown) => {
+            state.loading = false;
+            const failure = toApiError(error);
+            state.error = (describeError?.(failure) ?? failure.message) + passwordNote;
+            if (failure.status === 403 || failure.code === 'ACCESS_DENIED') this.deny();
+            this.changeDetector.markForCheck();
+          },
+        }),
+      );
     } catch (error: unknown) {
       state.loading = false;
       state.error = (error instanceof AdminFormError ? error.message : toApiError(error).message) + passwordNote;
     } finally {
       // Passwords live only long enough to submit, never in summary/history/storage.
       if (action === 'createAccount') this.createAccountForm.password = '';
-      if (action === 'resetPassword') { this.resetPasswordForm.password = ''; this.resetPasswordForm.confirmation = ''; }
+      if (action === 'resetPassword') {
+        this.resetPasswordForm.password = '';
+        this.resetPasswordForm.confirmation = '';
+      }
     }
   }
   /** เพิ่มหรือแทนที่บัญชีในรายการที่จำไว้ (ไม่มี endpoint อ่านบัญชี จึงจำจากผลตอบกลับ) */
   private rememberAccount(account: AccountSummary): void {
     // Replace in place so an edited account keeps its position; only a new account goes to the end.
     this.accounts = this.accounts.some((item) => item.uid === account.uid)
-      ? this.accounts.map((item) => item.uid === account.uid ? account : item)
+      ? this.accounts.map((item) => (item.uid === account.uid ? account : item))
       : [...this.accounts, account];
   }
   /** อัปเดตรายการสมาชิกจากผลเขียน ถ้ายังโหลดรายชื่ออยู่จะจำไว้รวมกับผลโหลด กันข้อมูลเก่าทับและกันรายการขาด */
   private rememberMember(member: MemberSummary): void {
-    if (member.active) this.inactiveWritten.delete(member.memberId); else this.inactiveWritten.set(member.memberId, member);
+    if (member.active) this.inactiveWritten.delete(member.memberId);
+    else this.inactiveWritten.set(member.memberId, member);
     // A read started before this write must not replace its successful response, nor be cancelled (the list would stay incomplete).
     if (this.membersLoading) this.membersWrittenDuringLoad.set(member.memberId, member);
     // Replace in place so an edited member keeps its position; only a new member goes to the end.
     this.members = this.members.some((item) => item.memberId === member.memberId)
-      ? this.members.map((item) => item.memberId === member.memberId ? member : item)
+      ? this.members.map((item) => (item.memberId === member.memberId ? member : item))
       : [...this.members, member];
   }
   /** ปิดหน้าจัดการ: ล้างข้อมูลสมาชิก บัญชี และรหัสผ่าน เมื่อสิทธิ์ถูกปฏิเสธ selfLock = แก้บัญชีตัวเองจนเสียสิทธิ์ */
   private deny(selfLock = false): void {
-    this.denied = true; this.recheckAfterDeny = false; if (selfLock) this.selfLockUid = this.uid;
-    this.memberRequest.unsubscribe(); this.membersLoading = false; this.membersWrittenDuringLoad.clear();
-    this.members = []; this.accounts = []; this.clearPasswords();
+    this.denied = true;
+    this.recheckAfterDeny = false;
+    if (selfLock) this.selfLockUid = this.uid;
+    this.memberRequest.unsubscribe();
+    this.membersLoading = false;
+    this.membersWrittenDuringLoad.clear();
+    this.members = [];
+    this.accounts = [];
+    this.clearPasswords();
   }
   /** หลังโหลดรายชื่อสำเร็จ บอกผลการตรวจการสร้างสมาชิกที่ไม่ได้รับผลตอบกลับ แล้วปลดล็อกฟอร์มสร้าง */
   private resolveCreateMemberCheck(): void {
@@ -338,11 +495,14 @@ export class AdminPageComponent implements OnInit, OnDestroy {
     setTimeout(() => {
       if (typeof document === 'undefined') return;
       const button = document.getElementById('members-reload') as HTMLButtonElement | null;
-      if (button && !button.disabled) button.focus(); else document.getElementById('members-heading')?.focus();
+      if (button && !button.disabled) button.focus();
+      else document.getElementById('members-heading')?.focus();
     });
   }
   /** ล้างรหัสผ่านทั้งหมดที่ค้างในฟอร์ม */
   private clearPasswords(): void {
-    this.createAccountForm.password = ''; this.resetPasswordForm.password = ''; this.resetPasswordForm.confirmation = '';
+    this.createAccountForm.password = '';
+    this.resetPasswordForm.password = '';
+    this.resetPasswordForm.confirmation = '';
   }
 }

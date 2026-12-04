@@ -6,5 +6,7 @@ import type { InventoryRow } from './api.models';
 export class InventoryApiService {
   private readonly api = inject(ApiClient);
   /** ดึงภาพรวมดอกไม้ในกิลด์: ดอกไม้แต่ละชนิดและสมาชิกที่ถือเมล็ด */
-  list() { return this.api.get<InventoryRow[]>('/inventory'); }
+  list() {
+    return this.api.get<InventoryRow[]>('/inventory');
+  }
 }

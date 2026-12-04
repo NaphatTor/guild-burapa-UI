@@ -1,166 +1,314 @@
-<output class="notice" *ngIf="authorizationPending">{{ 'admin.authPending' | t }}
-  <button class="outline" type="button" (click)="retryAuthorization()">{{ 'common.retryAuthorization' | t }}</button></output>
+<output class="notice" *ngIf="authorizationPending"
+  >{{ 'admin.authPending' | translate }}
+  <button class="outline" type="button" (click)="retryAuthorization()">
+    {{ 'common.retryAuthorization' | translate }}
+  </button></output
+>
+<!-- ชื่อหน้าจัดการสมาชิกและบัญชี -->
 <section class="page-head rise" style="--i: 0">
-  <div class="eyebrow">{{ 'admin.eyebrow' | t }}</div>
-  <h1>{{ 'nav.admin' | t }}</h1>
-  <p>{{ 'admin.subtitle' | t }}</p>
+  <div class="eyebrow">{{ 'admin.eyebrow' | translate }}</div>
+  <h1>{{ 'nav.admin' | translate }}</h1>
+  <p>{{ 'admin.subtitle' | translate }}</p>
 </section>
-<div class="error" role="alert" *ngIf="denied || !authorized">{{ lockMessage }} <button class="outline" type="button"
-    *ngIf="canRecheck" (click)="retryAuthorization()">{{ 'admin.recheck' | t }}</button></div>
+<!-- ข้อความเมื่อเข้าไม่ได้ พร้อมปุ่มให้ลองตรวจสิทธิ์อีกครั้ง -->
+<div class="error" role="alert" *ngIf="denied || !authorized">
+  {{ lockMessage }}
+  <button class="outline" type="button" *ngIf="canRecheck" (click)="retryAuthorization()">
+    {{ 'admin.recheck' | translate }}
+  </button>
+</div>
+<!-- เครื่องมือจัดการจะแสดงเมื่อ authorized เป็นจริง เริ่มจากคำขอสมัคร -->
 <ng-container *ngIf="authorized">
   <app-registrations></app-registrations>
-  <div class="notice">{{ 'admin.accountsNotice' | t }}</div>
-  <output class="message loading-line" *ngIf="membersLoading"><span class="spinner"
-      aria-hidden="true"></span>{{ 'admin.loadingMembers' | t }}</output>
-  <div class="error" role="alert" *ngIf="membersError">{{ membersError }} <button class="outline" type="button"
-      [disabled]="!canManage || busy" (click)="loadMembers(true)">{{ 'common.retryLoad' | t }}</button></div>
+  <div class="notice">{{ 'admin.accountsNotice' | translate }}</div>
+  <output class="message loading-line" *ngIf="membersLoading"
+    ><span class="spinner" aria-hidden="true"></span>{{ 'admin.loadingMembers' | translate }}</output
+  >
+  <!-- ข้อความผิดพลาดจากการโหลดรายชื่อสมาชิก -->
+  <div class="error" role="alert" *ngIf="membersError">
+    {{ membersError }}
+    <button class="outline" type="button" [disabled]="!canManage || busy" (click)="loadMembers(true)">
+      {{ 'common.retryLoad' | translate }}
+    </button>
+  </div>
+  <!-- รายการสมาชิกที่โหลดมา พร้อมปุ่มโหลดใหม่ -->
   <section class="card">
     <div class="section-bar">
-      <h2 id="members-heading" tabindex="-1">{{ 'common.member' | t }}</h2><button id="members-reload" class="outline" type="button"
-        [disabled]="!canManage || busy || membersLoading" (click)="loadMembers(true)">{{ 'admin.reloadActiveMembers' | t }}</button>
+      <h2 id="members-heading" tabindex="-1">{{ 'common.member' | translate }}</h2>
+      <button
+        id="members-reload"
+        class="outline"
+        type="button"
+        [disabled]="!canManage || busy || membersLoading"
+        (click)="loadMembers(true)"
+      >
+        {{ 'admin.reloadActiveMembers' | translate }}
+      </button>
     </div>
-    <p class="hint">{{ 'admin.membersHint' | t }}</p>
+    <p class="hint">{{ 'admin.membersHint' | translate }}</p>
     <ul class="summaries">
-      <li *ngFor="let member of members"><strong>{{ member.gameName }}</strong> {{ member.nickname ? '(' +
-        member.nickname + ')' : '' }} · {{ member.active ? ('common.active' | t) : ('common.inactive' | t)
-        }}<code>{{ member.memberId }}</code><button type="button" class="outline" [disabled]="!canManage || busy"
-          [attr.aria-label]="'admin.useMemberIdFor' | t: { name: member.gameName }" (click)="useMember(member.memberId)">{{ 'admin.useMemberId' | t }}</button></li>
+      <li *ngFor="let member of members">
+        <strong>{{ member.gameName }}</strong> {{ member.nickname ? '(' + member.nickname + ')' : '' }} ·
+        {{ member.active ? ('common.active' | translate) : ('common.inactive' | translate) }}<code>{{ member.memberId }}</code
+        ><button
+          type="button"
+          class="outline"
+          [disabled]="!canManage || busy"
+          [attr.aria-label]="'admin.useMemberIdFor' | translate: { name: member.gameName }"
+          (click)="useMember(member.memberId)"
+        >
+          {{ 'admin.useMemberId' | translate }}
+        </button>
+      </li>
     </ul>
-    <p class="hint" *ngIf="!denied && !membersLoading && !membersError && !members.length">{{ 'admin.noMembers' | t }}</p>
+    <p class="hint" *ngIf="!denied && !membersLoading && !membersError && !members.length">
+      {{ 'admin.noMembers' | translate }}
+    </p>
   </section>
   <div class="grid">
     <section class="card">
-      <h2>{{ 'admin.createMember' | t }}</h2>
+      <h2>{{ 'admin.createMember' | translate }}</h2>
+      <!-- ฟอร์มเพิ่มสมาชิกใหม่ ส่งข้อมูลด้วย createMember() -->
       <form (ngSubmit)="createMember()" novalidate>
         <fieldset [disabled]="!canManage || busy || memberCheckPending">
-          <label for="create-game">{{ 'common.gameName' | t }}</label><input id="create-game" name="gameName"
-            [(ngModel)]="createMemberForm.gameName" required maxlength="100">
-          <label for="create-nick">{{ 'admin.nicknameOptional' | t }}</label><input id="create-nick" name="nickname"
-            [(ngModel)]="createMemberForm.nickname" maxlength="100">
-          <label class="check"><input type="checkbox" name="active" [(ngModel)]="createMemberForm.active">
-            {{ 'admin.activateMember' | t }}</label>
-          <button class="primary" type="submit">{{ states.createMember.loading ? ('admin.creating' | t) : ('admin.createMember' | t)
-            }}</button>
+          <label for="create-game">{{ 'common.gameName' | translate }}</label><input
+            id="create-game"
+            name="gameName"
+            [(ngModel)]="createMemberForm.gameName"
+            required
+            maxlength="100"
+          />
+          <label for="create-nick">{{ 'admin.nicknameOptional' | translate }}</label><input
+            id="create-nick"
+            name="nickname"
+            [(ngModel)]="createMemberForm.nickname"
+            maxlength="100"
+          />
+          <label class="check"
+            ><input type="checkbox" name="active" [(ngModel)]="createMemberForm.active" />
+            {{ 'admin.activateMember' | translate }}</label
+          >
+          <button class="primary" type="submit">
+            {{ states.createMember.loading ? ('admin.creating' | translate) : ('admin.createMember' | translate) }}
+          </button>
         </fieldset>
       </form>
       <ng-container *ngTemplateOutlet="feedback; context: { $implicit: states.createMember }"></ng-container>
     </section>
     <section class="card">
-      <h2>{{ 'admin.editMember' | t }}</h2>
+      <h2>{{ 'admin.editMember' | translate }}</h2>
+      <!-- ฟอร์มแก้ข้อมูลสมาชิกที่เลือก ส่งข้อมูลด้วย patchMember() -->
       <form (ngSubmit)="patchMember()" novalidate>
         <fieldset [disabled]="!canManage || busy">
-          <label for="edit-member-id">{{ 'admin.memberId' | t }}</label><input id="edit-member-id" name="memberId"
-            [(ngModel)]="patchMemberForm.memberId" required>
-          <label for="edit-game">{{ 'admin.newGameName' | t }}</label><input id="edit-game" name="gameName"
-            [(ngModel)]="patchMemberForm.gameName" maxlength="100">
-          <label class="check"><input type="checkbox" name="changeNickname"
-              [(ngModel)]="patchMemberForm.changeNickname"> {{ 'admin.changeNickname' | t }}</label>
-          <label for="edit-nick">{{ 'admin.newNickname' | t }}</label><input id="edit-nick" name="nickname"
-            [(ngModel)]="patchMemberForm.nickname" [disabled]="!patchMemberForm.changeNickname" maxlength="100">
-          <label for="edit-member-active">{{ 'common.status' | t }}</label><select id="edit-member-active" name="active"
-            [(ngModel)]="patchMemberForm.active">
-            <option value="">{{ 'common.keep' | t }}</option>
-            <option value="true">{{ 'common.active' | t }}</option>
-            <option value="false">{{ 'common.inactive' | t }}</option>
+          <label for="edit-member-id">{{ 'admin.memberId' | translate }}</label><input
+            id="edit-member-id"
+            name="memberId"
+            [(ngModel)]="patchMemberForm.memberId"
+            required
+          />
+          <label for="edit-game">{{ 'admin.newGameName' | translate }}</label><input
+            id="edit-game"
+            name="gameName"
+            [(ngModel)]="patchMemberForm.gameName"
+            maxlength="100"
+          />
+          <label class="check"
+            ><input type="checkbox" name="changeNickname" [(ngModel)]="patchMemberForm.changeNickname" />
+            {{ 'admin.changeNickname' | translate }}</label
+          >
+          <label for="edit-nick">{{ 'admin.newNickname' | translate }}</label><input
+            id="edit-nick"
+            name="nickname"
+            [(ngModel)]="patchMemberForm.nickname"
+            [disabled]="!patchMemberForm.changeNickname"
+            maxlength="100"
+          />
+          <label for="edit-member-active">{{ 'common.status' | translate }}</label><select
+            id="edit-member-active"
+            name="active"
+            [(ngModel)]="patchMemberForm.active"
+          >
+            <option value="">{{ 'common.keep' | translate }}</option>
+            <option value="true">{{ 'common.active' | translate }}</option>
+            <option value="false">{{ 'common.inactive' | translate }}</option>
           </select>
-          <button class="primary" type="submit">{{ states.patchMember.loading ? ('common.saving' | t) : ('admin.saveMember' | t)
-            }}</button>
+          <button class="primary" type="submit">
+            {{ states.patchMember.loading ? ('common.saving' | translate) : ('admin.saveMember' | translate) }}
+          </button>
         </fieldset>
       </form>
       <ng-container *ngTemplateOutlet="feedback; context: { $implicit: states.patchMember }"></ng-container>
     </section>
     <section class="card">
-      <h2>{{ 'admin.createAccount' | t }}</h2>
+      <h2>{{ 'admin.createAccount' | translate }}</h2>
+      <!-- ฟอร์มสร้างบัญชีล็อกอิน ส่งข้อมูลด้วย createAccount() -->
       <form (ngSubmit)="createAccount()" novalidate autocomplete="off">
         <fieldset [disabled]="!canManage || busy">
-          <label for="create-username">{{ 'common.username' | t }}</label><input id="create-username" name="username"
-            [(ngModel)]="createAccountForm.username" required maxlength="50" autocomplete="off" autocapitalize="none">
-          <label for="create-password">{{ 'admin.tempPassword' | t }}</label><input id="create-password" name="password"
-            type="password" [(ngModel)]="createAccountForm.password" required minlength="6" maxlength="20"
-            autocomplete="new-password">
-          <label for="create-role">{{ 'admin.role' | t }}</label><select id="create-role" name="role"
-            [(ngModel)]="createAccountForm.role">
-            <option value="MEMBER">{{ 'admin.roleMember' | t }}</option>
-            <option value="ADMIN">{{ 'admin.eyebrow' | t }}</option>
+          <label for="create-username">{{ 'common.username' | translate }}</label><input
+            id="create-username"
+            name="username"
+            [(ngModel)]="createAccountForm.username"
+            required
+            maxlength="50"
+            autocomplete="off"
+            autocapitalize="none"
+          />
+          <label for="create-password">{{ 'admin.tempPassword' | translate }}</label><input
+            id="create-password"
+            name="password"
+            type="password"
+            [(ngModel)]="createAccountForm.password"
+            required
+            minlength="6"
+            maxlength="20"
+            autocomplete="new-password"
+          />
+          <label for="create-role">{{ 'admin.role' | translate }}</label><select
+            id="create-role"
+            name="role"
+            [(ngModel)]="createAccountForm.role"
+          >
+            <option value="MEMBER">{{ 'admin.roleMember' | translate }}</option>
+            <option value="ADMIN">{{ 'admin.eyebrow' | translate }}</option>
           </select>
-          <label for="create-mapping">{{ 'admin.memberIdRequired' | t }}</label><input id="create-mapping" name="memberId"
-            [(ngModel)]="createAccountForm.memberId" list="admin-member-ids">
-          <button class="primary" type="submit">{{ states.createAccount.loading ? ('admin.creating' | t) : ('admin.createAccount' | t)
-            }}</button>
+          <label for="create-mapping">{{ 'admin.memberIdRequired' | translate }}</label><input
+            id="create-mapping"
+            name="memberId"
+            [(ngModel)]="createAccountForm.memberId"
+            list="admin-member-ids"
+          />
+          <button class="primary" type="submit">
+            {{ states.createAccount.loading ? ('admin.creating' | translate) : ('admin.createAccount' | translate) }}
+          </button>
         </fieldset>
       </form>
-      <p class="hint">{{ 'admin.createAccountHint' | t }}</p>
+      <p class="hint">{{ 'admin.createAccountHint' | translate }}</p>
       <ng-container *ngTemplateOutlet="feedback; context: { $implicit: states.createAccount }"></ng-container>
     </section>
     <section class="card">
-      <h2>{{ 'admin.editAccount' | t }}</h2>
+      <h2>{{ 'admin.editAccount' | translate }}</h2>
+      <!-- ฟอร์มแก้บัญชีล็อกอินที่เลือก ส่งข้อมูลด้วย patchAccount() -->
       <form (ngSubmit)="patchAccount()" novalidate>
         <fieldset [disabled]="!canManage || busy">
-          <label for="edit-uid">{{ 'admin.accountUid' | t }}</label><input id="edit-uid" name="uid" [(ngModel)]="patchAccountForm.uid"
-            required maxlength="128">
-          <label for="edit-role">{{ 'admin.role' | t }}</label><select id="edit-role" name="role" [(ngModel)]="patchAccountForm.role">
-            <option value="">{{ 'common.keep' | t }}</option>
-            <option value="MEMBER">{{ 'admin.roleMember' | t }}</option>
-            <option value="ADMIN">{{ 'admin.eyebrow' | t }}</option>
+          <label for="edit-uid">{{ 'admin.accountUid' | translate }}</label><input
+            id="edit-uid"
+            name="uid"
+            [(ngModel)]="patchAccountForm.uid"
+            required
+            maxlength="128"
+          />
+          <label for="edit-role">{{ 'admin.role' | translate }}</label><select
+            id="edit-role"
+            name="role"
+            [(ngModel)]="patchAccountForm.role"
+          >
+            <option value="">{{ 'common.keep' | translate }}</option>
+            <option value="MEMBER">{{ 'admin.roleMember' | translate }}</option>
+            <option value="ADMIN">{{ 'admin.eyebrow' | translate }}</option>
           </select>
-          <label for="edit-mapping-mode">{{ 'admin.memberMapping' | t }}</label><select id="edit-mapping-mode" name="mapping"
-            [(ngModel)]="patchAccountForm.mapping">
-            <option value="keep">{{ 'common.keep' | t }}</option>
-            <option value="set">{{ 'admin.mappingSet' | t }}</option>
-            <option value="clear">{{ 'admin.mappingClear' | t }}</option>
+          <label for="edit-mapping-mode">{{ 'admin.memberMapping' | translate }}</label><select
+            id="edit-mapping-mode"
+            name="mapping"
+            [(ngModel)]="patchAccountForm.mapping"
+          >
+            <option value="keep">{{ 'common.keep' | translate }}</option>
+            <option value="set">{{ 'admin.mappingSet' | translate }}</option>
+            <option value="clear">{{ 'admin.mappingClear' | translate }}</option>
           </select>
-          <label for="edit-mapping" *ngIf="patchAccountForm.mapping === 'set'">{{ 'admin.newMemberId' | t }}</label><input
-            *ngIf="patchAccountForm.mapping === 'set'" id="edit-mapping" name="memberId"
-            [(ngModel)]="patchAccountForm.memberId" list="admin-member-ids">
-          <label for="edit-account-active">{{ 'common.status' | t }}</label><select id="edit-account-active" name="active"
-            [(ngModel)]="patchAccountForm.active">
-            <option value="">{{ 'common.keep' | t }}</option>
-            <option value="true">{{ 'common.active' | t }}</option>
-            <option value="false">{{ 'common.inactive' | t }}</option>
+          <label for="edit-mapping" *ngIf="patchAccountForm.mapping === 'set'">{{
+            'admin.newMemberId' | translate
+          }}</label><input
+            *ngIf="patchAccountForm.mapping === 'set'"
+            id="edit-mapping"
+            name="memberId"
+            [(ngModel)]="patchAccountForm.memberId"
+            list="admin-member-ids"
+          />
+          <label for="edit-account-active">{{ 'common.status' | translate }}</label><select
+            id="edit-account-active"
+            name="active"
+            [(ngModel)]="patchAccountForm.active"
+          >
+            <option value="">{{ 'common.keep' | translate }}</option>
+            <option value="true">{{ 'common.active' | translate }}</option>
+            <option value="false">{{ 'common.inactive' | translate }}</option>
           </select>
-          <p class="hint">{{ 'admin.editAccountHint' | t }}</p>
-          <button class="primary" type="submit">{{ states.patchAccount.loading ? ('common.saving' | t) : ('admin.saveAccount' | t)
-            }}</button>
+          <p class="hint">{{ 'admin.editAccountHint' | translate }}</p>
+          <button class="primary" type="submit">
+            {{ states.patchAccount.loading ? ('common.saving' | translate) : ('admin.saveAccount' | translate) }}
+          </button>
         </fieldset>
       </form>
       <ng-container *ngTemplateOutlet="feedback; context: { $implicit: states.patchAccount }"></ng-container>
     </section>
     <section class="card">
-      <h2>{{ 'admin.resetPasswordTitle' | t }}</h2>
+      <h2>{{ 'admin.resetPasswordTitle' | translate }}</h2>
+      <!-- ฟอร์มตั้งรหัสผ่านใหม่ให้บัญชีที่เลือก -->
       <form (ngSubmit)="resetPassword()" novalidate autocomplete="off">
         <fieldset [disabled]="!canManage || busy">
-          <label for="reset-uid">{{ 'admin.accountUid' | t }}</label><input id="reset-uid" name="uid" [(ngModel)]="resetPasswordForm.uid"
-            required maxlength="128">
-          <label for="reset-password">{{ 'admin.newPassword' | t }}</label><input id="reset-password" name="password"
-            type="password" [(ngModel)]="resetPasswordForm.password" required minlength="6" maxlength="20"
-            autocomplete="new-password">
-          <label for="reset-confirmation">{{ 'admin.confirmNewPassword' | t }}</label><input id="reset-confirmation" name="confirmation"
-            type="password" [(ngModel)]="resetPasswordForm.confirmation" required maxlength="20"
-            autocomplete="new-password">
-          <button class="primary" type="submit">{{ states.resetPassword.loading ? ('admin.settingPassword' | t) :
-            ('admin.setNewPassword' | t) }}</button>
+          <label for="reset-uid">{{ 'admin.accountUid' | translate }}</label><input
+            id="reset-uid"
+            name="uid"
+            [(ngModel)]="resetPasswordForm.uid"
+            required
+            maxlength="128"
+          />
+          <label for="reset-password">{{ 'admin.newPassword' | translate }}</label><input
+            id="reset-password"
+            name="password"
+            type="password"
+            [(ngModel)]="resetPasswordForm.password"
+            required
+            minlength="6"
+            maxlength="20"
+            autocomplete="new-password"
+          />
+          <label for="reset-confirmation">{{ 'admin.confirmNewPassword' | translate }}</label><input
+            id="reset-confirmation"
+            name="confirmation"
+            type="password"
+            [(ngModel)]="resetPasswordForm.confirmation"
+            required
+            maxlength="20"
+            autocomplete="new-password"
+          />
+          <button class="primary" type="submit">
+            {{ states.resetPassword.loading ? ('admin.settingPassword' | translate) : ('admin.setNewPassword' | translate) }}
+          </button>
         </fieldset>
       </form>
-      <p class="hint">{{ 'admin.resetPasswordHint' | t }}</p>
+      <p class="hint">{{ 'admin.resetPasswordHint' | translate }}</p>
       <ng-container *ngTemplateOutlet="feedback; context: { $implicit: states.resetPassword }"></ng-container>
     </section>
+    <!-- รายการบัญชีที่เพิ่งสร้างหรือแก้ในเซสชันนี้ -->
     <section class="card">
-      <h2>{{ 'admin.sessionAccounts' | t }}</h2>
+      <h2>{{ 'admin.sessionAccounts' | translate }}</h2>
       <ul class="summaries">
-        <li *ngFor="let account of accounts"><strong>{{ account.username }}</strong> · {{ account.role }} / {{
-          account.active ? ('common.active' | t) : ('common.inactive' | t) }}<code>{{ account.uid }}</code><span>{{ 'admin.memberIdValue' | t: { value: (account.memberId ||
-            ('admin.notMapped' | t)) } }}</span><button class="outline" type="button" [disabled]="!canManage || busy"
-            [attr.aria-label]="'admin.useUidFor' | t: { name: account.username }" (click)="useAccount(account)">{{ 'admin.useUid' | t }}</button></li>
+        <li *ngFor="let account of accounts">
+          <strong>{{ account.username }}</strong> · {{ account.role }} /
+          {{ account.active ? ('common.active' | translate) : ('common.inactive' | translate) }}<code>{{ account.uid }}</code
+          ><span>{{ 'admin.memberIdValue' | translate: { value: account.memberId || ('admin.notMapped' | translate) } }}</span
+          ><button
+            class="outline"
+            type="button"
+            [disabled]="!canManage || busy"
+            [attr.aria-label]="'admin.useUidFor' | translate: { name: account.username }"
+            (click)="useAccount(account)"
+          >
+            {{ 'admin.useUid' | translate }}
+          </button>
+        </li>
       </ul>
-      <p class="hint" *ngIf="!denied && !accounts.length">{{ 'admin.sessionAccountsEmpty' | t }}</p>
+      <p class="hint" *ngIf="!denied && !accounts.length">{{ 'admin.sessionAccountsEmpty' | translate }}</p>
     </section>
   </div>
   <datalist id="admin-member-ids">
     <option *ngFor="let member of members" [value]="member.memberId">{{ member.gameName }}</option>
   </datalist>
 </ng-container>
+<!-- ส่วนแสดงผลสำเร็จหรือข้อผิดพลาด ใช้ซ้ำใต้หลายฟอร์ม -->
 <ng-template #feedback let-state>
-  <output class="message" *ngIf="state.loading">{{ 'admin.submitting' | t }}</output>
+  <output class="message" *ngIf="state.loading">{{ 'admin.submitting' | translate }}</output>
   <div class="error" role="alert" *ngIf="state.error">{{ state.error }}</div>
   <output class="success" *ngIf="state.success">{{ state.success }}</output>
 </ng-template>

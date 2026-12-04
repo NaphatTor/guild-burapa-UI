@@ -1,20 +1,97 @@
-:host { display: block; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.history { display: grid; gap: 10px; }
-.history-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.history-head h2 { margin: 0; flex: 1 1 180px; font-size: 18px; }
-.history-head select { flex: 1 1 200px; width: auto; }
-.outline.small { min-height: 36px; padding: 6px 12px; font-size: 14px; }
-.hint { margin: 0; }
-.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-m); }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-thead th { background: rgba(var(--rgb-field), .6); color: var(--muted); font-weight: 600; padding: 8px; text-align: left; white-space: nowrap; }
-tbody tr { border-top: 1px solid var(--line); background: var(--surface); }
-tbody td { padding: 8px; vertical-align: top; }
-td.time { white-space: nowrap; color: var(--muted); }
-td.member { font-weight: 600; }
-td.change { white-space: nowrap; }
-.before { color: var(--muted); }
-.tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--ink-2); font-size: 14px; white-space: nowrap; }
-tr.CLEAR .tag { background: var(--danger-soft); color: var(--danger); }
-tr.STATUS_CHANGE .tag { background: var(--warn-soft); color: var(--warn); }
+// จัดหน้าตาประวัติการแก้คะแนน
+:host {
+  display: block;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.history {
+  display: grid;
+  gap: 10px;
+}
+// จัดหัวข้อ ตัวเลือกรอบ และปุ่มโหลดใหม่ให้อยู่ด้วยกัน
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.history-head h2 {
+  margin: 0;
+  flex: 1 1 180px;
+  font-size: 18px;
+}
+.history-head select {
+  flex: 1 1 200px;
+  width: auto;
+}
+.outline.small {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.hint {
+  margin: 0;
+}
+// กรอบเลื่อนแนวนอนและรูปแบบเซลล์ในตารางประวัติ
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+thead th {
+  background: rgba(var(--rgb-field), 0.6);
+  color: var(--muted);
+  font-weight: 600;
+  padding: 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+tbody tr {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+tbody td {
+  padding: 8px;
+  vertical-align: top;
+}
+td.time {
+  white-space: nowrap;
+  color: var(--muted);
+}
+td.member {
+  font-weight: 600;
+}
+td.change {
+  white-space: nowrap;
+}
+.before {
+  color: var(--muted);
+}
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+tr.CLEAR .tag {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+tr.STATUS_CHANGE .tag {
+  background: var(--warn-soft);
+  color: var(--warn);
+}

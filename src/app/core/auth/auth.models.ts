@@ -36,17 +36,22 @@ export interface AuthState {
 export function readAuthProfile(value: unknown, uid: string): AuthProfile {
   if (!value || typeof value !== 'object') throw new Error('Invalid auth profile');
   const data = value as Record<string, unknown>;
-  if (data['uid'] !== uid || typeof data['username'] !== 'string' ||
-      !/^[A-Za-z0-9._-]{3,50}$/.test(data['username']) ||
-      (data['role'] !== 'MEMBER' && data['role'] !== 'ADMIN') ||
-      typeof data['active'] !== 'boolean' ||
-      (data['memberId'] != null && typeof data['memberId'] !== 'string') ||
-      (data['role'] === 'MEMBER' && (typeof data['memberId'] !== 'string' || !data['memberId'].trim()))) {
+  if (
+    data['uid'] !== uid ||
+    typeof data['username'] !== 'string' ||
+    !/^[A-Za-z0-9._-]{3,50}$/.test(data['username']) ||
+    (data['role'] !== 'MEMBER' && data['role'] !== 'ADMIN') ||
+    typeof data['active'] !== 'boolean' ||
+    (data['memberId'] != null && typeof data['memberId'] !== 'string') ||
+    (data['role'] === 'MEMBER' && (typeof data['memberId'] !== 'string' || !data['memberId'].trim()))
+  ) {
     throw new Error('Invalid auth profile');
   }
   return {
-    uid, username: data['username'], role: data['role'],
+    uid,
+    username: data['username'],
+    role: data['role'],
     memberId: typeof data['memberId'] === 'string' ? data['memberId'] : null,
-    active: data['active']
+    active: data['active'],
   };
 }

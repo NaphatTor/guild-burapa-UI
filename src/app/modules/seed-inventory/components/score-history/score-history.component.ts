@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, SimpleChanges } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnChanges,
+  OnDestroy,
+  SimpleChanges,
+} from '@angular/core';
 import { Subscription } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
@@ -34,10 +42,15 @@ export class ScoreHistoryComponent implements OnChanges, OnDestroy {
   private request = new Subscription();
 
   /** รับ API กับ ChangeDetectorRef สำหรับสั่งวาดหน้าใหม่หลังโหลดข้อมูลแบบ async */
-  constructor(private readonly api: PerformanceApiService, private readonly changeDetector: ChangeDetectorRef) {}
+  constructor(
+    private readonly api: PerformanceApiService,
+    private readonly changeDetector: ChangeDetectorRef,
+  ) {}
 
   /** รอบทั้งหมดเรียงใหม่ไปเก่า */
-  get rounds(): CompetitionRound[] { return [...(this.overview?.rounds ?? [])].sort((a, b) => b.roundNo - a.roundNo); }
+  get rounds(): CompetitionRound[] {
+    return [...(this.overview?.rounds ?? [])].sort((a, b) => b.roundNo - a.roundNo);
+  }
 
   /** เลือกรอบเริ่มต้น (รอบใหม่สุด) เมื่อได้ overview และโหลดใหม่ทุกครั้งที่แท็บถูกเปิด */
   ngOnChanges(changes: SimpleChanges): void {
@@ -47,27 +60,42 @@ export class ScoreHistoryComponent implements OnChanges, OnDestroy {
   }
 
   /** ยกเลิกคำขอที่ค้างเมื่อออกจากหน้า */
-  ngOnDestroy(): void { this.request.unsubscribe(); }
+  ngOnDestroy(): void {
+    this.request.unsubscribe();
+  }
 
   /** เปลี่ยนรอบแล้วโหลดประวัติของรอบนั้น */
-  select(roundNo: number | string): void { this.roundNo = Number(roundNo); this.load(); }
+  select(roundNo: number | string): void {
+    this.roundNo = Number(roundNo);
+    this.load();
+  }
 
   /** โหลดประวัติของรอบที่เลือก ทิ้งผลถ้าผู้ใช้เปลี่ยนรอบก่อนโหลดเสร็จ */
   load(): void {
     this.request.unsubscribe();
-    this.errorMessage = ''; this.entries = []; this.loaded = false;
+    this.errorMessage = '';
+    this.entries = [];
+    this.loaded = false;
     const roundNo = this.roundNo;
-    if (roundNo === null) { this.loading = false; return; }
+    if (roundNo === null) {
+      this.loading = false;
+      return;
+    }
     this.loading = true;
     this.request = this.api.scoreHistory(roundNo).subscribe({
       next: (entries) => {
         if (roundNo !== this.roundNo) return;
-        this.entries = entries; this.loading = false; this.loaded = true; this.changeDetector.markForCheck();
+        this.entries = entries;
+        this.loading = false;
+        this.loaded = true;
+        this.changeDetector.markForCheck();
       },
       error: (error: unknown) => {
         if (roundNo !== this.roundNo) return;
-        this.loading = false; this.errorMessage = toApiError(error).message; this.changeDetector.markForCheck();
-      }
+        this.loading = false;
+        this.errorMessage = toApiError(error).message;
+        this.changeDetector.markForCheck();
+      },
     });
   }
 
@@ -81,7 +109,11 @@ export class ScoreHistoryComponent implements OnChanges, OnDestroy {
   }
 
   /** trackBy ของรายการประวัติ */
-  trackEntry(_: number, entry: ScoreHistoryEntry): string { return entry.id; }
+  trackEntry(_: number, entry: ScoreHistoryEntry): string {
+    return entry.id;
+  }
   /** trackBy ของรอบ */
-  trackRound(_: number, round: CompetitionRound): number { return round.roundNo; }
+  trackRound(_: number, round: CompetitionRound): number {
+    return round.roundNo;
+  }
 }

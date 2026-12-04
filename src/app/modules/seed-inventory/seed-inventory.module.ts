@@ -13,19 +13,21 @@ import { ScoreHistoryComponent } from './components/score-history/score-history.
 
 @NgModule({
   declarations: [
-    MemberSeedsPageComponent, 
-    GuildOverviewPageComponent, 
-    GuildLeaguePageComponent, 
+    MemberSeedsPageComponent,
+    GuildOverviewPageComponent,
+    GuildLeaguePageComponent,
     MemberPerformanceStripComponent,
-    GuildRosterComponent, 
+    GuildRosterComponent,
     PerformanceAdminComponent,
-    ScoreHistoryComponent],
+    ScoreHistoryComponent,
+  ],
   imports: [
-    SharedModule, 
-    SeedInventoryRoutingModule, 
-    LotusIconComponent, 
-    SearchIconComponent, 
-    SaveIconComponent, 
-    CheckIconComponent],
+    SharedModule,
+    SeedInventoryRoutingModule,
+    LotusIconComponent,
+    SearchIconComponent,
+    SaveIconComponent,
+    CheckIconComponent,
+  ],
 })
-export class SeedInventoryModule { }
+export class SeedInventoryModule {}

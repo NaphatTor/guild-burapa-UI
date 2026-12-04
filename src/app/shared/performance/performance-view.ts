@@ -15,7 +15,11 @@ export interface ScoreCell {
 }
 
 export const STATE_LABEL: Record<CellState, string> = {
-  pass: 'ผ่าน', fail: 'ไม่ผ่าน', noScore: 'ไม่มีคะแนน', absent: 'ไม่อยู่ในกิลด์', pending: 'รอบันทึก'
+  pass: 'ผ่าน',
+  fail: 'ไม่ผ่าน',
+  noScore: 'ไม่มีคะแนน',
+  absent: 'ไม่อยู่ในกิลด์',
+  pending: 'รอบันทึก',
 };
 
 /** สร้างช่องคะแนนของสมาชิกหนึ่งคนในหนึ่งรอบ: ไม่มีรายการ = pending, NO_SCORE/ABSENT แยกกัน, 0 เป็นตัวเลขและต่ำกว่าเกณฑ์ = fail */
@@ -31,7 +35,9 @@ export function cellFor(round: CompetitionRound, score: RoundScore | undefined, 
 /** One cell per round, oldest first. */
 export function cellsFor(rounds: CompetitionRound[], scores: RoundScore[], threshold: number): ScoreCell[] {
   const byRound = new Map(scores.map((score) => [score.roundNo, score]));
-  return [...rounds].sort((a, b) => a.roundNo - b.roundNo).map((round) => cellFor(round, byRound.get(round.roundNo), threshold));
+  return [...rounds]
+    .sort((a, b) => a.roundNo - b.roundNo)
+    .map((round) => cellFor(round, byRound.get(round.roundNo), threshold));
 }
 
 /** เอา count รอบล่าสุดจากท้ายรายการ (รายการเรียงเก่าไปใหม่) */
@@ -73,8 +79,12 @@ export function newestDonationsFirst(history: DonationHistory | null): DonationH
   /** 0 = รายการเดียวกับ latest ที่ server ส่งมา ให้อยู่บนสุดเมื่อวันที่ตรงกัน */
   const rank = (record: { total: number; recordedOn: string }) =>
     latest && record.total === latest.total && record.recordedOn === latest.recordedOn ? 0 : 1;
-  const updates = (history.updates ?? []).map((record, index) => ({ record, index }))
-    .sort((a, b) => b.record.recordedOn.localeCompare(a.record.recordedOn) || rank(a.record) - rank(b.record) || a.index - b.index)
+  const updates = (history.updates ?? [])
+    .map((record, index) => ({ record, index }))
+    .sort(
+      (a, b) =>
+        b.record.recordedOn.localeCompare(a.record.recordedOn) || rank(a.record) - rank(b.record) || a.index - b.index,
+    )
     .map((item) => item.record);
   return { ...history, updates, latest: updates[0] ?? latest };
 }

@@ -1,13 +1,35 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, HostListener, OnDestroy, OnInit, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  Output,
+} from '@angular/core';
 import { Subscription, forkJoin } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
 import type {
-  CompetitionRound, DonationHistory, MemberPerformance, PerformanceOverview, RoundScore, RoundStandings, StandingEntry
+  CompetitionRound,
+  DonationHistory,
+  MemberPerformance,
+  PerformanceOverview,
+  RoundScore,
+  RoundStandings,
+  StandingEntry,
 } from '../../../../core/api/api.models';
 import { hasAnyResult, leagueSummaryText, noRankReason, rankLine } from '../../../../shared/performance/league-summary';
 import {
-  STATE_LABEL, ScoreCell, cellFor, cellsFor, formatNumber, latestRecordedRound, newestDonationsFirst, thaiDate
+  STATE_LABEL,
+  ScoreCell,
+  cellFor,
+  cellsFor,
+  formatNumber,
+  latestRecordedRound,
+  newestDonationsFirst,
+  thaiDate,
 } from '../../../../shared/performance/performance-view';
 
 export type RosterFilter = 'all' | 'fail' | 'noScore' | 'pending';
@@ -63,16 +85,24 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   readonly thaiDate = thaiDate;
   readonly formatNumber = formatNumber;
   readonly filters: { key: RosterFilter; text: string }[] = [
-    { key: 'all', text: 'ทั้งหมด' }, { key: 'fail', text: 'ไม่ผ่านเกณฑ์' },
-    { key: 'noScore', text: 'ไม่มีคะแนน' }, { key: 'pending', text: 'รอบันทึก' }
+    { key: 'all', text: 'ทั้งหมด' },
+    { key: 'fail', text: 'ไม่ผ่านเกณฑ์' },
+    { key: 'noScore', text: 'ไม่มีคะแนน' },
+    { key: 'pending', text: 'รอบันทึก' },
   ];
   /** Matches the CSS breakpoint where the side panel turns into a bottom sheet (see the scss). */
-  private readonly narrowQuery = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 1100px)') : null;
+  private readonly narrowQuery =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 1100px)')
+      : null;
   /** True when there is room for the side panel; false means the detail opens in the shared modal instead. */
   wide = !(this.narrowQuery?.matches ?? false);
   private readonly onNarrowChange = (event: MediaQueryListEvent): void => {
     this.wide = !event.matches;
-    if (!this.selectedId) { this.changeDetector.markForCheck(); return; }
+    if (!this.selectedId) {
+      this.changeDetector.markForCheck();
+      return;
+    }
     // The open detail moves between the side panel and the modal. Focus the opener first so the modal remembers it
     // (it returns focus to whatever was focused when it opened), then put the keyboard on the new close button.
     this.opener?.focus();
@@ -87,15 +117,23 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   @Output() readonly overviewChange = new EventEmitter<PerformanceOverview>();
 
   /** รับ API กับ ChangeDetectorRef สำหรับสั่งวาดหน้าใหม่หลังโหลดข้อมูลแบบ async */
-  constructor(private readonly api: PerformanceApiService, private readonly changeDetector: ChangeDetectorRef) {}
+  constructor(
+    private readonly api: PerformanceApiService,
+    private readonly changeDetector: ChangeDetectorRef,
+  ) {}
 
   /** โหลดภาพรวมคะแนนครั้งแรกเมื่อเปิดแท็บ */
-  ngOnInit(): void { this.narrowQuery?.addEventListener('change', this.onNarrowChange); this.load(); }
+  ngOnInit(): void {
+    this.narrowQuery?.addEventListener('change', this.onNarrowChange);
+    this.load();
+  }
 
   /** ยกเลิก request ที่ค้างอยู่ทั้งหมด กันผลตอบกลับมาเขียนทับหลังออกจากหน้า */
   ngOnDestroy(): void {
-    this.request.unsubscribe(); this.detailRequest.unsubscribe();
-    this.summaryRequest.unsubscribe(); this.rankRequest.unsubscribe();
+    this.request.unsubscribe();
+    this.detailRequest.unsubscribe();
+    this.summaryRequest.unsubscribe();
+    this.rankRequest.unsubscribe();
     this.narrowQuery?.removeEventListener('change', this.onNarrowChange);
   }
 
@@ -129,9 +167,10 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
       const name = member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName;
       const scores = new Map(member.scores.map((score) => [score.roundNo, score]));
       return {
-        member, name,
+        member,
+        name,
         cells: windowRounds.map((round) => cellFor(round, scores.get(round.roundNo), threshold)),
-        latest: latestRound ? cellFor(latestRound, scores.get(latestRound.roundNo), threshold) : null
+        latest: latestRound ? cellFor(latestRound, scores.get(latestRound.roundNo), threshold) : null,
       };
     });
   }
@@ -159,39 +198,53 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   }
 
   /** มีรอบแข่งแล้วแต่ยังไม่มีรายการบันทึกของใครเลย (คอลัมน์ล่าสุดแสดง 'ยังไม่มีคะแนน') */
-  get noneRecorded(): boolean { return !!this.overview?.rounds.length && !this.latestRound; }
+  get noneRecorded(): boolean {
+    return !!this.overview?.rounds.length && !this.latestRound;
+  }
 
   /** นับจำนวนสมาชิกที่สถานะรอบล่าสุดตรงกับ state ที่ระบุ ใช้โชว์ตัวเลขสรุป */
-  count(state: 'fail' | 'noScore' | 'pending'): number { return this.allRows.filter((row) => row.latest?.state === state).length; }
+  count(state: 'fail' | 'noScore' | 'pending'): number {
+    return this.allRows.filter((row) => row.latest?.state === state).length;
+  }
 
   /** แถวของสมาชิกที่เปิดรายละเอียดอยู่ หรือ null ถ้ายังไม่ได้เลือก */
-  get selected(): RosterRow | null { return this.allRows.find((row) => row.member.memberId === this.selectedId) ?? null; }
+  get selected(): RosterRow | null {
+    return this.allRows.find((row) => row.member.memberId === this.selectedId) ?? null;
+  }
 
   /** โหลด overview จาก API (ยกเลิกคำขอเก่าก่อน) ถ้าเปิดโหมดทุกรอบและมีรอบใหม่เพิ่มจะขอซ้ำอีกครั้งให้ครบ แล้วส่ง overviewChange ให้แท็บบันทึกคะแนน */
   load(): void {
     this.request.unsubscribe();
-    this.loading = true; this.errorMessage = '';
+    this.loading = true;
+    this.errorMessage = '';
     const windowSize = this.showAllRounds ? Math.max(1, this.overview?.rounds.length ?? 6) : undefined;
     this.request = this.api.overview(windowSize).subscribe({
       next: (overview) => {
         // A round added since the last load can widen "all rounds"; ask once more for the full set.
         if (this.showAllRounds && (windowSize ?? 0) < overview.rounds.length) {
-          this.overview = overview; this.load(); return;
+          this.overview = overview;
+          this.load();
+          return;
         }
-        this.overview = overview; this.loading = false; this.overviewChange.emit(overview);
+        this.overview = overview;
+        this.loading = false;
+        this.overviewChange.emit(overview);
         // Keep the chosen summary round if it still exists, otherwise default to the latest recorded (or newest) round.
         if (this.summaryRoundNo === null || !overview.rounds.some((round) => round.roundNo === this.summaryRoundNo))
           this.summaryRoundNo = (this.latestRound ?? this.roundsNewestFirst[0])?.roundNo ?? null;
-        this.loadSummary(); this.loadRanks();
+        this.loadSummary();
+        this.loadRanks();
         // Rounds or the pass threshold may have changed: re-derive the open member's rows from the new overview.
         this.rebuildDetailCells();
-        if (this.selectedId && !overview.members.some((member) => member.memberId === this.selectedId)) this.closeDetail();
+        if (this.selectedId && !overview.members.some((member) => member.memberId === this.selectedId))
+          this.closeDetail();
         this.changeDetector.markForCheck();
       },
       error: (error: unknown) => {
-        this.loading = false; this.errorMessage = toApiError(error).message;
+        this.loading = false;
+        this.errorMessage = toApiError(error).message;
         this.changeDetector.markForCheck();
-      }
+      },
     });
   }
 
@@ -203,11 +256,15 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   /** ข้อความสรุปของรอบที่เลือก หรือ '' ถ้ายังโหลดไม่เสร็จหรือรอบนั้นยังไม่มีผลเลย */
   get summaryText(): string {
     const summary = this.summary;
-    return summary && summary.roundNo === this.summaryRoundNo && hasAnyResult(summary) ? leagueSummaryText(summary) : '';
+    return summary && summary.roundNo === this.summaryRoundNo && hasAnyResult(summary)
+      ? leagueSummaryText(summary)
+      : '';
   }
 
   /** ปุ่มคัดลอกใช้ได้เมื่อโหลดสรุปของรอบที่เลือกแล้ว และรอบนั้นมีผลบันทึกอย่างน้อยหนึ่งคน */
-  get canCopy(): boolean { return !this.summaryLoading && !!this.summaryText; }
+  get canCopy(): boolean {
+    return !this.summaryLoading && !!this.summaryText;
+  }
 
   /** อันดับของสมาชิกในรอบล่าสุดที่มีผล (จาก API) หรือ null ถ้ายังไม่โหลด */
   standingFor(memberId: string): StandingEntry | null {
@@ -216,25 +273,35 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
 
   /** เลือกรอบของสรุปผลแล้วโหลดตารางอันดับของรอบนั้น */
   selectSummaryRound(roundNo: number | string): void {
-    this.summaryRoundNo = Number(roundNo); this.copyStatus = ''; this.loadSummary();
+    this.summaryRoundNo = Number(roundNo);
+    this.copyStatus = '';
+    this.loadSummary();
   }
 
   /** โหลดตารางอันดับของรอบที่เลือกสำหรับสรุปผล (ยกเลิกคำขอเก่าก่อน) */
   loadSummary(): void {
     this.summaryRequest.unsubscribe();
-    this.summary = null; this.summaryError = '';
+    this.summary = null;
+    this.summaryError = '';
     const roundNo = this.summaryRoundNo;
-    if (roundNo === null) { this.summaryLoading = false; return; }
+    if (roundNo === null) {
+      this.summaryLoading = false;
+      return;
+    }
     this.summaryLoading = true;
     this.summaryRequest = this.api.standings(roundNo).subscribe({
       next: (standings) => {
         if (roundNo !== this.summaryRoundNo) return;
-        this.summary = standings; this.summaryLoading = false; this.changeDetector.markForCheck();
+        this.summary = standings;
+        this.summaryLoading = false;
+        this.changeDetector.markForCheck();
       },
       error: (error: unknown) => {
         if (roundNo !== this.summaryRoundNo) return;
-        this.summaryLoading = false; this.summaryError = toApiError(error).message; this.changeDetector.markForCheck();
-      }
+        this.summaryLoading = false;
+        this.summaryError = toApiError(error).message;
+        this.changeDetector.markForCheck();
+      },
     });
   }
 
@@ -242,10 +309,19 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   private loadRanks(): void {
     this.rankRequest.unsubscribe();
     const latest = this.latestRound;
-    if (!latest) { this.rankStandings = null; return; }
+    if (!latest) {
+      this.rankStandings = null;
+      return;
+    }
     this.rankRequest = this.api.standings(latest.roundNo).subscribe({
-      next: (standings) => { this.rankStandings = standings; this.changeDetector.markForCheck(); },
-      error: () => { this.rankStandings = null; this.changeDetector.markForCheck(); }
+      next: (standings) => {
+        this.rankStandings = standings;
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.rankStandings = null;
+        this.changeDetector.markForCheck();
+      },
     });
   }
 
@@ -255,7 +331,8 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
     if (!text) return;
     let copied = false;
     try {
-      await navigator.clipboard.writeText(text); copied = true;
+      await navigator.clipboard.writeText(text);
+      copied = true;
     } catch {
       copied = copyWithSelection(text);
     }
@@ -264,12 +341,18 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   }
 
   /** สลับระหว่างแสดง 6 รอบล่าสุดกับทุกรอบ แล้วโหลดข้อมูลใหม่ให้ตรงกับช่วงรอบ */
-  toggleAllRounds(): void { this.showAllRounds = !this.showAllRounds; this.load(); }
+  toggleAllRounds(): void {
+    this.showAllRounds = !this.showAllRounds;
+    this.load();
+  }
   /** เปลี่ยนตัวกรองสถานะรอบล่าสุด */
-  setFilter(filter: RosterFilter): void { this.filter = filter; }
+  setFilter(filter: RosterFilter): void {
+    this.filter = filter;
+  }
   /** ล้างคำค้นและตัวกรองกลับเป็นค่าเริ่มต้น */
   resetFilters(): void {
-    this.query = ''; this.filter = 'all';
+    this.query = '';
+    this.filter = 'all';
     // The button sits in the empty state that is about to disappear; keep the keyboard on the search box.
     document.getElementById('roster-search')?.focus();
   }
@@ -277,22 +360,32 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   /** เปิดรายละเอียดสมาชิก โหลดคะแนนทุกรอบกับประวัติบริจาคพร้อมกัน ทิ้งผลถ้าผู้ใช้เปลี่ยนไปเลือกคนอื่นก่อนโหลดเสร็จ */
   open(row: RosterRow, moveFocus = true): void {
     this.detailRequest.unsubscribe();
-    if (moveFocus && !this.selectedId && document.activeElement instanceof HTMLElement) this.opener = document.activeElement;
+    if (moveFocus && !this.selectedId && document.activeElement instanceof HTMLElement)
+      this.opener = document.activeElement;
     this.selectedId = row.member.memberId;
-    this.detailCells = []; this.detailDonations = null; this.detailError = ''; this.detailLoading = true;
+    this.detailCells = [];
+    this.detailDonations = null;
+    this.detailError = '';
+    this.detailLoading = true;
     const memberId = row.member.memberId;
-    this.detailRequest = forkJoin({ scores: this.api.memberScores(memberId), donations: this.api.donations(memberId) }).subscribe({
+    this.detailRequest = forkJoin({
+      scores: this.api.memberScores(memberId),
+      donations: this.api.donations(memberId),
+    }).subscribe({
       next: ({ scores, donations }) => {
         if (memberId !== this.selectedId || !this.overview) return;
-        this.detailScores = scores; this.detailDonations = newestDonationsFirst(donations); this.detailLoading = false;
+        this.detailScores = scores;
+        this.detailDonations = newestDonationsFirst(donations);
+        this.detailLoading = false;
         this.rebuildDetailCells();
         this.changeDetector.markForCheck();
       },
       error: (error: unknown) => {
         if (memberId !== this.selectedId) return;
-        this.detailLoading = false; this.detailError = toApiError(error).message;
+        this.detailLoading = false;
+        this.detailError = toApiError(error).message;
         this.changeDetector.markForCheck();
-      }
+      },
     });
     // Put the keyboard inside the panel or modal, on its close button (also after "ลองใหม่" re-renders the retry button away).
     if (moveFocus) {
@@ -303,12 +396,19 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
 
   /** กด Esc เพื่อปิดแผงข้าง (โหมดจอกว้าง) ส่วน modal จอแคบจัดการ Esc เองผ่าน event cancel ของ <dialog> */
   @HostListener('document:keydown.escape')
-  onEscape(): void { if (this.selectedId && this.wide) this.closeDetail(); }
+  onEscape(): void {
+    if (this.selectedId && this.wide) this.closeDetail();
+  }
 
   /** ปิดรายละเอียดและล้างข้อมูลของสมาชิกที่เลือก พร้อมยกเลิกคำขอที่ค้าง */
   closeDetail(): void {
-    this.detailRequest.unsubscribe(); this.selectedId = ''; this.detailCells = []; this.detailScores = []; this.detailDonations = null;
-    this.opener?.focus(); this.opener = null;
+    this.detailRequest.unsubscribe();
+    this.selectedId = '';
+    this.detailCells = [];
+    this.detailScores = [];
+    this.detailDonations = null;
+    this.opener?.focus();
+    this.opener = null;
   }
 
   /** สร้างแถวคะแนนทุกรอบของสมาชิกที่เปิดอยู่จากคะแนนดิบ + overview ล่าสุด (ล่าสุดอยู่บน) ไม่ทำอะไรถ้ายังโหลดไม่เสร็จ */
@@ -318,25 +418,48 @@ export class GuildRosterComponent implements OnInit, OnDestroy {
   }
 
   /** นับจำนวนรอบที่ไม่ผ่านเกณฑ์ (state = fail) ในรายการ cell */
-  failCount(cells: ScoreCell[]): number { return cells.filter((cell) => cell.state === 'fail').length; }
+  failCount(cells: ScoreCell[]): number {
+    return cells.filter((cell) => cell.state === 'fail').length;
+  }
   /** จำนวนรอบที่มีคะแนนตัวเลข (ผ่านหรือไม่ผ่าน) ใช้เป็นตัวหารของ 'ไม่ผ่านเกณฑ์ X จาก Y รอบ' ไม่นับรอบที่ไม่อยู่ในกิลด์ ไม่มีคะแนน หรือยังไม่บันทึก */
-  scoredCount(cells: ScoreCell[]): number { return cells.filter((cell) => cell.state === 'pass' || cell.state === 'fail').length; }
+  scoredCount(cells: ScoreCell[]): number {
+    return cells.filter((cell) => cell.state === 'pass' || cell.state === 'fail').length;
+  }
   /** trackBy ของแถวสมาชิก ใช้ memberId เป็นตัวระบุ */
-  trackMember(_: number, row: RosterRow): string { return row.member.memberId; }
+  trackMember(_: number, row: RosterRow): string {
+    return row.member.memberId;
+  }
   /** trackBy ของรอบ ใช้เลขรอบเป็นตัวระบุ */
-  trackRound(_: number, item: { roundNo: number }): number { return item.roundNo; }
+  trackRound(_: number, item: { roundNo: number }): number {
+    return item.roundNo;
+  }
 
   /** เรียกหลังผู้ดูแลแก้คะแนนหรือยอดบริจาค: โหลดภาพรวมใหม่ และโหลดรายละเอียดของคนที่เปิดอยู่ซ้ำ */
-  onAdminChanged(): void { this.load(); if (this.selected) this.open(this.selected, false); }
+  onAdminChanged(): void {
+    this.load();
+    if (this.selected) this.open(this.selected, false);
+  }
 
   /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก ใช้กับช่องค้นหา */
-  private normalize(value: string): string { return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase(); }
+  private normalize(value: string): string {
+    return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
+  }
 }
 
 /** วิธีสำรองเมื่อไม่มี Clipboard API (เช่นหน้าไม่ใช่ https): ใช้ textarea ชั่วคราวกับ execCommand('copy') */
 function copyWithSelection(text: string): boolean {
   const area = document.createElement('textarea');
-  area.value = text; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
-  document.body.appendChild(area); area.select();
-  try { return document.execCommand('copy'); } catch { return false; } finally { area.remove(); }
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  try {
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    area.remove();
+  }
 }

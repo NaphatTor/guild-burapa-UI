@@ -23,5 +23,6 @@ export function translate(key: I18nKey, params?: I18nParams): string {
   if (typeof value !== 'string') return key;
   if (!params) return value;
   return value.replace(PLACEHOLDER, (match, param: string) =>
-    Object.prototype.hasOwnProperty.call(params, param) ? String(params[param] ?? '') : match);
+    Object.prototype.hasOwnProperty.call(params, param) ? String(params[param] ?? '') : match,
+  );
 }

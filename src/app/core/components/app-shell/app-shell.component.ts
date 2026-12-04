@@ -29,10 +29,17 @@ export class AppShellComponent {
 
   async linkGoogle(): Promise<void> {
     if (this.googleBusy) return;
-    this.googleBusy = true; this.googleMessage = '';
-    try { await this.auth.linkGoogle(); this.googleMessage = 'ผูก Google สำเร็จ ครั้งต่อไปเข้าสู่ระบบด้วย Google นี้ได้เลย'; }
-    catch (error) { this.googleMessage = authErrorMessage(error); }
-    finally { this.googleBusy = false; this.cdr.markForCheck(); }
+    this.googleBusy = true;
+    this.googleMessage = '';
+    try {
+      await this.auth.linkGoogle();
+      this.googleMessage = 'ผูก Google สำเร็จ ครั้งต่อไปเข้าสู่ระบบด้วย Google นี้ได้เลย';
+    } catch (error) {
+      this.googleMessage = authErrorMessage(error);
+    } finally {
+      this.googleBusy = false;
+      this.cdr.markForCheck();
+    }
   }
   menuOpen = false;
   // UID whose profile was last verified as active. Only that account may stay on a page during an outage.
@@ -45,12 +52,17 @@ export class AppShellComponent {
    * ช่วงเซิร์ฟเวอร์ล่มของบัญชีเดิมจะไม่ไล่ออก เพื่อไม่ให้ร่างที่แก้ค้างอยู่หาย
    */
   constructor() {
-    this.router.events.pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed(inject(DestroyRef)))
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
       .subscribe(() => {
         this.menuOpen = false;
         this.updateTitle();
         // Move focus to <main> after navigation, including the direct admin entry so keyboard and screen reader users land on the new page.
-        if ((++this.navigations > 1 || this.isSidebarPage('/admin')) && !this.router.url.startsWith('/auth/')) setTimeout(() => document.getElementById('main')?.focus({ preventScroll: true }));
+        if ((++this.navigations > 1 || this.isSidebarPage('/admin')) && !this.router.url.startsWith('/auth/'))
+          setTimeout(() => document.getElementById('main')?.focus({ preventScroll: true }));
       });
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
       if (state.uid !== this.authState?.uid) this.googleMessage = '';
@@ -58,17 +70,21 @@ export class AppShellComponent {
       // The URL can stay the same while the state changes (outage, retry, sign-out), so refresh the title here too.
       if (this.navigations > 0) this.updateTitle();
       if (state.status === 'authenticated' && state.profile?.active) this.verifiedUid = state.uid;
-      else if (state.status !== 'loadingProfile' && !(state.status === 'error' && state.profileUnavailable)) this.verifiedUid = null;
+      else if (state.status !== 'loadingProfile' && !(state.status === 'error' && state.profileUnavailable))
+        this.verifiedUid = null;
       // A dependency outage for the same account keeps the page mounted so it can retain its draft.
       // The page itself disables writes until the profile is verified again.
-      if (state.status === 'error' && state.profileUnavailable && state.uid !== null && state.uid === this.verifiedUid) return;
+      if (state.status === 'error' && state.profileUnavailable && state.uid !== null && state.uid === this.verifiedUid)
+        return;
       const adminPage = ADMIN_ONLY_PATHS.includes(this.router.url.split(/[?#]/u)[0]);
-      if (((this.router.url.startsWith('/inventory') || adminPage) &&
+      if (
+        ((this.router.url.startsWith('/inventory') || adminPage) &&
           (state.status === 'signedOut' || state.status === 'accessDenied' || state.status === 'error')) ||
-          (adminPage && state.status === 'authenticated' && (!state.profile?.active || state.profile.role !== 'ADMIN'))) {
+        (adminPage && state.status === 'authenticated' && (!state.profile?.active || state.profile.role !== 'ADMIN'))
+      ) {
         // Keep the page as returnUrl (e.g. signed out in another tab) so signing in again returns to it.
         void this.router.navigate([state.status === 'signedOut' ? '/auth/login' : '/auth/access-denied'], {
-          queryParams: { returnUrl: this.router.url }
+          queryParams: { returnUrl: this.router.url },
         });
       }
     });
@@ -76,7 +92,10 @@ export class AppShellComponent {
     const wide = typeof window !== 'undefined' ? window.matchMedia?.('(min-width: 601px)') : undefined;
     if (wide) {
       const onWide = (event: MediaQueryListEvent) => {
-        if (event.matches && this.menuOpen) { this.menuOpen = false; this.cdr.markForCheck(); }
+        if (event.matches && this.menuOpen) {
+          this.menuOpen = false;
+          this.cdr.markForCheck();
+        }
       };
       wide.addEventListener('change', onWide);
       inject(DestroyRef).onDestroy(() => wide.removeEventListener('change', onWide));
@@ -138,8 +157,11 @@ export class AppShellComponent {
     if (this.menuOpen) setTimeout(() => document.querySelector<HTMLElement>('#app-menu a.nav-link')?.focus());
   }
   /** ปิดเมนูข้างบนมือถือ */
-  closeMenu(): void { this.menuOpen = false; }
+  closeMenu(): void {
+    this.menuOpen = false;
+  }
 
+  /** ตรวจว่าใช่หรือไม่ส่วนที่เกี่ยวกับ Sidebar Page */
   isSidebarPage(path: string): boolean {
     return this.router.url.split(/[?#]/u)[0] === path;
   }
@@ -178,7 +200,7 @@ export class AppShellComponent {
     // The flag makes the canDeactivate guards ask for this navigation (auth-driven redirects stay exempt).
     this.auth.logoutPending = true;
     try {
-      if (!await this.router.navigateByUrl('/auth/login')) return;
+      if (!(await this.router.navigateByUrl('/auth/login'))) return;
       await this.auth.logout();
     } catch (error) {
       this.logoutError = authErrorMessage(error);

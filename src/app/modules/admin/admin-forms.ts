@@ -1,10 +1,18 @@
-import type { CreateAccountRequest, CreateMemberRequest, PatchAccountRequest, PatchMemberRequest, ResetPasswordRequest } from '../../core/api/api.models';
+import type {
+  CreateAccountRequest,
+  CreateMemberRequest,
+  PatchAccountRequest,
+  PatchMemberRequest,
+  ResetPasswordRequest,
+} from '../../core/api/api.models';
 import type { UserRole } from '../../core/auth/auth.models';
 
 export type ActiveChoice = '' | 'true' | 'false';
 export class AdminFormError extends Error {}
 /** โยน AdminFormError พร้อมข้อความไทยเมื่อเงื่อนไขไม่ผ่าน ใช้ตรวจฟอร์มทุกตัว */
-function requireValue(valid: boolean, message: string): void { if (!valid) throw new AdminFormError(message); }
+function requireValue(valid: boolean, message: string): void {
+  if (!valid) throw new AdminFormError(message);
+}
 /** ตรวจว่าเป็น MEMBER หรือ ADMIN */
 function role(value: string): UserRole {
   requireValue(value === 'MEMBER' || value === 'ADMIN', 'กรุณาเลือกสิทธิ์ MEMBER หรือ ADMIN');
@@ -21,8 +29,15 @@ export function memberId(value: string, known: readonly string[] = []): string {
 /** ตรวจ UID บัญชี (ไม่ว่าง ไม่เกิน 128 ไม่มี / หรืออักขระควบคุม) */
 export function accountUid(value: string): string {
   const id = value.trim();
-  requireValue(id.length > 0 && id.length <= 128 && !id.includes('/') && id !== '.' && id !== '..'
-    && !/[\u0000-\u001f\u007f-\u009f]/u.test(id), 'กรุณาระบุ UID บัญชีให้ถูกต้อง');
+  requireValue(
+    id.length > 0 &&
+      id.length <= 128 &&
+      !id.includes('/') &&
+      id !== '.' &&
+      id !== '..' &&
+      !/[\u0000-\u001f\u007f-\u009f]/u.test(id),
+    'กรุณาระบุ UID บัญชีให้ถูกต้อง',
+  );
   return id;
 }
 /** ตรวจความยาวรหัสผ่าน 6 ถึง 20 ตัวอักษร */
@@ -49,21 +64,26 @@ function active(value: ActiveChoice): boolean {
 }
 
 /** ตรวจฟอร์มสร้างบัญชีและสร้าง payload: ชื่อผู้ใช้ตัวพิมพ์เล็ก, MEMBER ต้องมี memberId, ADMIN ผูก memberId หรือไม่ก็ได้ */
-export function createAccountPayload(form: { username: string; password: string; role: string; memberId: string },
-  knownMemberIds: readonly string[] = []): CreateAccountRequest {
+export function createAccountPayload(
+  form: { username: string; password: string; role: string; memberId: string },
+  knownMemberIds: readonly string[] = [],
+): CreateAccountRequest {
   const username = form.username.trim().toLowerCase();
   requireValue(/^[a-z0-9._-]{3,50}$/.test(username), 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว ใช้เฉพาะ A–Z, 0–9, . - หรือ _');
   const selectedRole = role(form.role);
   const mapping = form.memberId.trim() ? memberId(form.memberId, knownMemberIds) : null;
   requireValue(selectedRole !== 'MEMBER' || mapping !== null, 'บัญชี MEMBER ต้องระบุ memberId');
   const common = { username, temporaryPassword: password(form.password) };
-  return selectedRole === 'MEMBER' ? { ...common, role: 'MEMBER', memberId: mapping! }
+  return selectedRole === 'MEMBER'
+    ? { ...common, role: 'MEMBER', memberId: mapping! }
     : { ...common, role: 'ADMIN', memberId: mapping };
 }
 
 /** สร้าง payload แก้บัญชีเฉพาะฟิลด์ที่เลือก (keep/set/clear memberId) ต้องแก้อย่างน้อยหนึ่งอย่าง ส่วนความถูกต้องของผลลัพธ์เซิร์ฟเวอร์ตรวจอีกชั้น */
-export function patchAccountPayload(form: { role: string; mapping: string; memberId: string; active: ActiveChoice },
-  knownMemberIds: readonly string[] = []): PatchAccountRequest {
+export function patchAccountPayload(
+  form: { role: string; mapping: string; memberId: string; active: ActiveChoice },
+  knownMemberIds: readonly string[] = [],
+): PatchAccountRequest {
   const patch: { role?: UserRole; memberId?: string | null; active?: boolean } = {};
   if (form.role) patch.role = role(form.role);
   requireValue(['keep', 'set', 'clear'].includes(form.mapping), 'กรุณาเลือกวิธีแก้ memberId');
@@ -82,7 +102,8 @@ export function setsMemberWithoutMapping(patch: PatchAccountRequest): boolean {
   return patch.role === 'MEMBER' && !('memberId' in patch);
 }
 /** ข้อความเมื่อเซิร์ฟเวอร์ปฏิเสธ (400) การล้าง memberId โดยคง role เดิม ซึ่งฝั่ง client ไม่รู้ว่าเป็น MEMBER หรือไม่ */
-export const clearMappingAdminOnly = 'ล้าง memberId ได้เฉพาะบัญชี ADMIN หากบัญชีนี้เป็น MEMBER ให้เลือก "เปลี่ยน memberId" หรือตั้งสิทธิ์เป็น ADMIN ในครั้งเดียวกัน';
+export const clearMappingAdminOnly =
+  'ล้าง memberId ได้เฉพาะบัญชี ADMIN หากบัญชีนี้เป็น MEMBER ให้เลือก "เปลี่ยน memberId" หรือตั้งสิทธิ์เป็น ADMIN ในครั้งเดียวกัน';
 /** true เมื่อ patch ล้าง memberId แต่ไม่ได้ส่ง role (คง role เดิมที่ client ไม่รู้) */
 export function clearsMappingKeepingRole(patch: PatchAccountRequest): boolean {
   return 'memberId' in patch && patch.memberId === null && !('role' in patch);
@@ -95,12 +116,21 @@ export function resetPasswordPayload(form: { password: string; confirmation: str
   return { temporaryPassword };
 }
 /** ตรวจฟอร์มสร้างสมาชิก */
-export function createMemberPayload(form: { gameName: string; nickname: string; active: boolean }): CreateMemberRequest {
+export function createMemberPayload(form: {
+  gameName: string;
+  nickname: string;
+  active: boolean;
+}): CreateMemberRequest {
   requireValue(typeof form.active === 'boolean', 'สถานะ active ไม่ถูกต้อง');
   return { gameName: name(form.gameName), nickname: nickname(form.nickname), active: form.active };
 }
 /** สร้าง payload แก้สมาชิกเฉพาะฟิลด์ที่เลือก ต้องแก้อย่างน้อยหนึ่งอย่าง */
-export function patchMemberPayload(form: { gameName: string; changeNickname: boolean; nickname: string; active: ActiveChoice }): PatchMemberRequest {
+export function patchMemberPayload(form: {
+  gameName: string;
+  changeNickname: boolean;
+  nickname: string;
+  active: ActiveChoice;
+}): PatchMemberRequest {
   const patch: { gameName?: string; nickname?: string | null; active?: boolean } = {};
   // "เว้นว่างเพื่อคงเดิม": a box holding only spaces counts as empty, not as an invalid new name.
   if (form.gameName.trim()) patch.gameName = name(form.gameName);

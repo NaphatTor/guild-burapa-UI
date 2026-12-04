@@ -1,5 +1,15 @@
 import { Injectable, inject } from '@angular/core';
-import { EmailAuthProvider, GoogleAuthProvider, User, linkWithCredential, linkWithPopup, onIdTokenChanged, signInWithPopup, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import {
+  EmailAuthProvider,
+  GoogleAuthProvider,
+  User,
+  linkWithCredential,
+  linkWithPopup,
+  onIdTokenChanged,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
 import { Observable, map, shareReplay } from 'rxjs';
 import { FIREBASE_AUTH } from './firebase.providers';
 import { environment } from '../../../environments/environment';
@@ -9,10 +19,16 @@ export class FirebaseAuthClient {
   private readonly auth = inject(FIREBASE_AUTH);
 
   readonly user$ = new Observable<User | null>((subscriber) =>
-    onIdTokenChanged(this.auth, (user) => subscriber.next(user), (error) => subscriber.error(error))
+    onIdTokenChanged(
+      this.auth,
+      (user) => subscriber.next(user),
+      (error) => subscriber.error(error),
+    ),
   ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
 
-  readonly googleLinked$ = this.user$.pipe(map(user => !!user?.providerData.some(provider => provider.providerId === 'google.com')));
+  readonly googleLinked$ = this.user$.pipe(
+    map((user) => !!user?.providerData.some((provider) => provider.providerId === 'google.com')),
+  );
 
   private googleProvider(): GoogleAuthProvider {
     const provider = new GoogleAuthProvider();
@@ -31,9 +47,10 @@ export class FirebaseAuthClient {
     await user.reload();
     if (this.auth.currentUser?.uid !== uid) throw new Error('AUTHENTICATION_REQUIRED');
     const email = `${username}@${environment.internalEmailDomain}`;
-    if (user.providerData.some(provider => provider.providerId === 'password')) {
+    if (user.providerData.some((provider) => provider.providerId === 'password')) {
       // Resume after a lost response without replacing an already linked password.
-      if (user.email !== email) throw Object.assign(new Error('Username already linked'), { code: 'auth/email-already-in-use' });
+      if (user.email !== email)
+        throw Object.assign(new Error('Username already linked'), { code: 'auth/email-already-in-use' });
       return;
     }
     await linkWithCredential(user, EmailAuthProvider.credential(email, password));

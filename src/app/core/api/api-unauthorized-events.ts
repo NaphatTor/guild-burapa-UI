@@ -11,5 +11,7 @@ export class ApiUnauthorizedEvents {
   readonly unauthorized$ = this.events.asObservable();
 
   /** เรียกจาก interceptor เมื่อคำขอไปยัง API ได้ 401 หรือ 403 */
-  notify(): void { this.events.next(); }
+  notify(): void {
+    this.events.next();
+  }
 }

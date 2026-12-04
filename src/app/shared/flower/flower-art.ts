@@ -13,9 +13,14 @@ export interface FlowerArt {
 
 export type FlowerArtVariant = 'framed' | 'cutout';
 
+/** ปรับให้เป็นรูปแบบมาตรฐานส่วนที่เกี่ยวกับ Flower Name */
 export function normalizeFlowerName(name: string): string {
   // ไม่สนช่องว่างรอบวงเล็บ เช่น "ล่าเงาสีน้ำเงิน (โลมา)" กับ "ล่าเงาสีน้ำเงิน(โลมา)" ถือเป็นชื่อเดียวกัน
-  return name.trim().replace(/\s+/g, ' ').replace(/\s*([()])\s*/g, '$1').toLocaleLowerCase('th');
+  return name
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([()])\s*/g, '$1')
+    .toLocaleLowerCase('th');
 }
 
 const FLOWER_ART_ENTRIES: [string, FlowerArt][] = [
@@ -42,6 +47,7 @@ const FLOWER_ART_ENTRIES: [string, FlowerArt][] = [
 
 const FLOWER_ART = new Map(FLOWER_ART_ENTRIES.map(([name, art]) => [normalizeFlowerName(name), art]));
 
+/** ค้นหาส่วนที่เกี่ยวกับ Flower Art */
 export function findFlowerArt(name: string | null | undefined): FlowerArt | undefined {
   return name ? FLOWER_ART.get(normalizeFlowerName(name)) : undefined;
 }

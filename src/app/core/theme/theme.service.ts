@@ -6,7 +6,9 @@ export type Theme = 'dark' | 'light';
 /** Key in this browser's storage. It holds only the chosen look, never account or guild data. */
 export const THEME_STORAGE_KEY = 'gb-theme';
 
-interface ViewTransitionLike { finished: Promise<unknown>; }
+interface ViewTransitionLike {
+  finished: Promise<unknown>;
+}
 type StartViewTransition = (update: () => void) => ViewTransitionLike;
 
 /**
@@ -27,16 +29,25 @@ export class ThemeService {
       try {
         if (event.key !== THEME_STORAGE_KEY) return;
         const next = event.newValue;
-        if ((next === 'light' || next === 'dark') && next !== this.theme) { this.apply(next); this.state.next(next); }
-      } catch { /* storage blocked: keep the current theme */ }
+        if ((next === 'light' || next === 'dark') && next !== this.theme) {
+          this.apply(next);
+          this.state.next(next);
+        }
+      } catch {
+        /* storage blocked: keep the current theme */
+      }
     });
   }
 
   /** ธีมปัจจุบัน */
-  get theme(): Theme { return this.state.value; }
+  get theme(): Theme {
+    return this.state.value;
+  }
 
   /** สลับ dark กับ light ส่งพิกัดปุ่มมาเพื่อให้ภาพเปลี่ยนแบบวงกลมขยายออกจากจุดที่กด */
-  toggle(origin?: { x: number; y: number }): void { this.set(this.theme === 'dark' ? 'light' : 'dark', origin); }
+  toggle(origin?: { x: number; y: number }): void {
+    this.set(this.theme === 'dark' ? 'light' : 'dark', origin);
+  }
 
   /**
    * เปลี่ยนเป็นธีมที่ระบุ: ใช้ View Transition ถ้าเบราว์เซอร์รองรับและผู้ใช้ไม่ได้ขอลดการเคลื่อนไหว
@@ -47,10 +58,17 @@ export class ThemeService {
     const root = this.doc.documentElement;
     const win = this.doc.defaultView;
     const reduce = !!win?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const commit = () => { this.apply(next); this.state.next(next); this.save(next); };
+    const commit = () => {
+      this.apply(next);
+      this.state.next(next);
+      this.save(next);
+    };
     const start = (this.doc as Document & { startViewTransition?: StartViewTransition }).startViewTransition;
     if (!reduce && typeof start === 'function' && origin && win) {
-      const radius = Math.hypot(Math.max(origin.x, win.innerWidth - origin.x), Math.max(origin.y, win.innerHeight - origin.y));
+      const radius = Math.hypot(
+        Math.max(origin.x, win.innerWidth - origin.x),
+        Math.max(origin.y, win.innerHeight - origin.y),
+      );
       root.style.setProperty('--vt-x', `${origin.x}px`);
       root.style.setProperty('--vt-y', `${origin.y}px`);
       root.style.setProperty('--vt-r', `${Math.ceil(radius)}px`);
@@ -72,15 +90,23 @@ export class ThemeService {
     try {
       const saved = this.doc.defaultView?.localStorage?.getItem(THEME_STORAGE_KEY);
       if (saved === 'light' || saved === 'dark') return saved;
-    } catch { /* storage blocked: fall back to the default */ }
+    } catch {
+      /* storage blocked: fall back to the default */
+    }
     return 'dark';
   }
 
   /** ตั้ง data-theme บน <html> */
-  private apply(theme: Theme): void { this.doc.documentElement.setAttribute('data-theme', theme); }
+  private apply(theme: Theme): void {
+    this.doc.documentElement.setAttribute('data-theme', theme);
+  }
 
   /** จำตัวเลือกไว้ ถ้าเก็บไม่ได้ก็ข้ามไปเงียบ ๆ */
   private save(theme: Theme): void {
-    try { this.doc.defaultView?.localStorage?.setItem(THEME_STORAGE_KEY, theme); } catch { /* not persisted */ }
+    try {
+      this.doc.defaultView?.localStorage?.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      /* not persisted */
+    }
   }
 }

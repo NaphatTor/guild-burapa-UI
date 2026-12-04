@@ -1,18 +1,95 @@
-:host { display: block; }
-.bars { position: relative; display: flex; align-items: flex-end; gap: 8px; height: 128px; padding: 0 2px; border-bottom: 1px solid var(--line); }
-.bars.mini { height: 28px; gap: 3px; border-bottom: 0; }
-.col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
-.mini .col { flex: none; width: 8px; }
+// จัดแถบคะแนนกับป้ายตัวเลขในแต่ละช่องของกราฟ
+:host {
+  display: block;
+}
+.bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 128px;
+  padding: 0 2px;
+  border-bottom: 1px solid var(--line);
+}
+.bars.mini {
+  height: 28px;
+  gap: 3px;
+  border-bottom: 0;
+}
+.col {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.mini .col {
+  flex: none;
+  width: 8px;
+}
 /* 8-digit scores at 320px: let the label wrap inside its column instead of spilling into the next one. */
-.value { max-width: 100%; font-size: 14px; line-height: 1.2; font-weight: 600; color: var(--ink-2); text-align: center; overflow-wrap: anywhere; }
-.bar { display: block; width: 64%; min-width: 26px; max-width: 76px; box-sizing: border-box; border-radius: 12px 12px 4px 4px; background: var(--line-strong); }
-.mini .bar { width: 100%; min-width: 0; border-radius: 3px; }
-.bar.pass { background: var(--bar-pass); }
-.bar.fail { background: var(--bar-fail); }
-.bar.noScore { background: var(--bar-noscore); }
-.bar.absent { background: var(--line); }
-.bar.pending { background: transparent; border: 1.5px dashed var(--line-strong); }
-.col:last-of-type .bar.pass { background: var(--accent); }
-.threshold { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--danger); opacity: .55; pointer-events: none; }
-.dates { display: flex; gap: 8px; padding: 4px 2px 0; }
-.dates span { flex: 1; min-width: 0; text-align: center; font-size: 14px; line-height: 1.3; color: var(--muted); }
+.value {
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.bar {
+  display: block;
+  width: 64%;
+  min-width: 26px;
+  max-width: 76px;
+  box-sizing: border-box;
+  border-radius: 12px 12px 4px 4px;
+  background: var(--line-strong);
+}
+.mini .bar {
+  width: 100%;
+  min-width: 0;
+  border-radius: 3px;
+}
+.bar.pass {
+  background: var(--bar-pass);
+}
+.bar.fail {
+  background: var(--bar-fail);
+}
+.bar.noScore {
+  background: var(--bar-noscore);
+}
+.bar.absent {
+  background: var(--line);
+}
+.bar.pending {
+  background: transparent;
+  border: 1.5px dashed var(--line-strong);
+}
+.col:last-of-type .bar.pass {
+  background: var(--accent);
+}
+.threshold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed var(--danger);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.dates {
+  display: flex;
+  gap: 8px;
+  padding: 4px 2px 0;
+}
+.dates span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--muted);
+}

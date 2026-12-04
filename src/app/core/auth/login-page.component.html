@@ -1,50 +1,110 @@
+<!-- อ่านสถานะบัญชีเพื่อเลือกว่าจะแสดงหน้าล็อกอิน แบบฟอร์มสมัคร หรือข้อความแจ้งสถานะ -->
 <div class="login-scene" *ngIf="auth.state$ | async as state" #scene>
   <!-- Background: the enchanted garden at night (brightened to pink-lilac in light mode); petals, sparkles and fireflies drift on the canvas above it. -->
+  <!-- ภาพพื้นหลังและปุ่มเปลี่ยนธีมของหน้าเข้าสู่ระบบ -->
   <div class="login-art" aria-hidden="true"></div>
   <canvas class="petals fireflies" aria-hidden="true"></canvas>
   <app-theme-toggle class="login-theme"></app-theme-toggle>
 
+  <!-- กล่องหลักที่รวมโลโก้ หัวเรื่อง และทางเลือกในการเข้าสู่ระบบ -->
   <section class="login-card" aria-labelledby="auth-title">
     <span class="spot" aria-hidden="true"></span>
-    <span class="card-stars" aria-hidden="true"><i class="s-top"></i><i class="s-tl"></i><i class="s-tr"></i><i class="s-bl"></i><i class="s-br"></i></span>
-    <img class="guild-wordmark login-logo rise" style="--i:0" src="assets/brand/guild-full-emblem.webp" [alt]="'common.guildName' | t" width="640" height="640">
-    <h1 id="auth-title" class="rise" style="--i:1" *ngIf="!(deniedPage && state.status === 'authenticated'); else deniedTitle"><span>{{ 'login.title' | t }}</span></h1>
-    <ng-template #deniedTitle><h1 id="auth-title" class="rise" style="--i:1"><span>{{ 'login.deniedTitle' | t }}</span></h1></ng-template>
-    <p class="intro rise" style="--i:2" *ngIf="!(deniedPage && state.status === 'authenticated')"><span aria-hidden="true">✦</span> {{ 'login.welcome' | t }} <span aria-hidden="true">✦</span></p>
-
-    <p *ngIf="deniedPage && state.status === 'authenticated'" class="error" role="alert">{{ 'login.deniedMessage' | t }}</p>
-    <p *ngIf="state.status === 'initializing'" class="notice" role="status">{{ 'login.checkingStatus' | t }}</p>
-    <p *ngIf="state.status === 'loadingProfile'" class="notice" role="status" aria-live="polite">
-      {{ 'common.connectingServer' | t }}
+    <span class="card-stars" aria-hidden="true"
+      ><i class="s-top"></i><i class="s-tl"></i><i class="s-tr"></i><i class="s-bl"></i><i class="s-br"></i
+    ></span>
+    <img
+      class="guild-wordmark login-logo rise"
+      style="--i: 0"
+      src="assets/brand/guild-full-emblem.webp"
+      [alt]="'common.guildName' | translate"
+      width="640"
+      height="640"
+    />
+    <h1
+      id="auth-title"
+      class="rise"
+      style="--i: 1"
+      *ngIf="!(deniedPage && state.status === 'authenticated'); else deniedTitle"
+    >
+      <span>{{ 'login.title' | translate }}</span>
+    </h1>
+    <ng-template #deniedTitle
+      ><h1 id="auth-title" class="rise" style="--i: 1">
+        <span>{{ 'login.deniedTitle' | translate }}</span>
+      </h1></ng-template
+    >
+    <p class="intro rise" style="--i: 2" *ngIf="!(deniedPage && state.status === 'authenticated')">
+      <span aria-hidden="true">✦</span> {{ 'login.welcome' | translate }} <span aria-hidden="true">✦</span>
     </p>
 
-    <form *ngIf="!state.uid && state.status !== 'initializing'" #loginForm="ngForm" (ngSubmit)="login()" novalidate [class.shake]="shaking">
-      <div class="field rise" style="--i:3">
-        <label for="username">{{ 'common.username' | t }}</label>
+    <!-- ข้อความระหว่างตรวจสอบบัญชี โหลดโปรไฟล์ หรือพบว่าเข้าหน้านี้ไม่ได้ -->
+    <p *ngIf="deniedPage && state.status === 'authenticated'" class="error" role="alert">
+      {{ 'login.deniedMessage' | translate }}
+    </p>
+    <p *ngIf="state.status === 'initializing'" class="notice" role="status">{{ 'login.checkingStatus' | translate }}</p>
+    <p *ngIf="state.status === 'loadingProfile'" class="notice" role="status" aria-live="polite">
+      {{ 'common.connectingServer' | translate }}
+    </p>
+
+    <!-- แบบฟอร์มเข้าสู่ระบบด้วยบัญชี เมื่อส่งฟอร์มจะเรียก login() -->
+    <form
+      *ngIf="!state.uid && state.status !== 'initializing'"
+      #loginForm="ngForm"
+      (ngSubmit)="login()"
+      novalidate
+      [class.shake]="shaking"
+    >
+      <div class="field rise" style="--i: 3">
+        <label for="username">{{ 'common.username' | translate }}</label>
         <div class="input-wrap">
           <svg class="field-icon" width="19" height="19" aria-hidden="true">
             <use href="assets/icons/user.svg#user"></use>
           </svg>
-          <input id="username" name="username" [(ngModel)]="username" (ngModelChange)="onFieldInput('username')" maxlength="50"
-            autocomplete="username" autocapitalize="none" spellcheck="false" [placeholder]="'login.usernamePlaceholder' | t" [disabled]="submitting"
-            [class.is-invalid]="!!usernameError || credentialsRejected" [attr.aria-invalid]="usernameError || credentialsRejected ? 'true' : null"
-            [attr.aria-describedby]="usernameError ? 'username-error' : null">
+          <input
+            id="username"
+            name="username"
+            [(ngModel)]="username"
+            (ngModelChange)="onFieldInput('username')"
+            maxlength="50"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            [placeholder]="'login.usernamePlaceholder' | translate"
+            [disabled]="submitting"
+            [class.is-invalid]="!!usernameError || credentialsRejected"
+            [attr.aria-invalid]="usernameError || credentialsRejected ? 'true' : null"
+            [attr.aria-describedby]="usernameError ? 'username-error' : null"
+          />
         </div>
         <span class="field-error" id="username-error" role="alert" *ngIf="usernameError">{{ usernameError }}</span>
       </div>
 
-      <div class="field rise" style="--i:4">
-        <label for="password">{{ 'common.password' | t }}</label>
+      <div class="field rise" style="--i: 4">
+        <label for="password">{{ 'common.password' | translate }}</label>
         <div class="input-wrap password-wrap">
           <svg class="field-icon" width="19" height="19" aria-hidden="true">
             <use href="assets/icons/lock.svg#lock"></use>
           </svg>
-          <input id="password" name="password" [type]="showPassword ? 'text' : 'password'" [(ngModel)]="password" (ngModelChange)="onFieldInput('password')"
-            autocomplete="current-password" [placeholder]="'login.passwordPlaceholder' | t" [disabled]="submitting"
-            [class.is-invalid]="!!passwordError || credentialsRejected" [attr.aria-invalid]="passwordError || credentialsRejected ? 'true' : null"
-            [attr.aria-describedby]="passwordError ? 'password-error' : null">
-          <button type="button" class="reveal" (click)="showPassword = !showPassword" [attr.aria-pressed]="showPassword"
-            [attr.aria-label]="showPassword ? ('login.hidePassword' | t) : ('login.showPassword' | t)">
+          <input
+            id="password"
+            name="password"
+            [type]="showPassword ? 'text' : 'password'"
+            [(ngModel)]="password"
+            (ngModelChange)="onFieldInput('password')"
+            autocomplete="current-password"
+            [placeholder]="'login.passwordPlaceholder' | translate"
+            [disabled]="submitting"
+            [class.is-invalid]="!!passwordError || credentialsRejected"
+            [attr.aria-invalid]="passwordError || credentialsRejected ? 'true' : null"
+            [attr.aria-describedby]="passwordError ? 'password-error' : null"
+          />
+          <button
+            type="button"
+            class="reveal"
+            (click)="showPassword = !showPassword"
+            [attr.aria-pressed]="showPassword"
+            [attr.aria-label]="showPassword ? ('login.hidePassword' | translate) : ('login.showPassword' | translate)"
+          >
             <svg width="20" height="20" aria-hidden="true">
               <use href="assets/icons/eye.svg#eye"></use>
               <use *ngIf="showPassword" href="assets/icons/eye.svg#eye-slash"></use>
@@ -54,49 +114,120 @@
         <span class="field-error" id="password-error" role="alert" *ngIf="passwordError">{{ passwordError }}</span>
       </div>
 
-      <button type="submit" class="primary wide rise" style="--i:5" [disabled]="submitting">
+      <button type="submit" class="primary wide rise" style="--i: 5" [disabled]="submitting">
         <span class="btn-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span class="spinner" *ngIf="submitting" aria-hidden="true"></span>
-        {{ submitting ? ('login.submitting' | t) : ('login.submit' | t) }}
+        {{ submitting ? ('login.submitting' | translate) : ('login.submit' | translate) }}
       </button>
     </form>
 
+    <!-- ทางเลือกสำหรับเข้าสู่ระบบด้วย Google -->
     <div *ngIf="!state.uid && state.status !== 'initializing'" class="google-signin">
-      <div class="divider rise" style="--i:6">{{ 'login.or' | t }}</div>
-      <button type="button" class="secondary wide google rise" style="--i:7" [disabled]="submitting" (click)="loginGoogle()">
-        <span class="google-mark" aria-hidden="true">G</span> {{ 'login.google' | t }}
+      <div class="divider rise" style="--i: 6">{{ 'login.or' | translate }}</div>
+      <button
+        type="button"
+        class="secondary wide google rise"
+        style="--i: 7"
+        [disabled]="submitting"
+        (click)="loginGoogle()"
+      >
+        <span class="google-mark" aria-hidden="true">G</span> {{ 'login.google' | translate }}
       </button>
-      <p class="hint rise" style="--i:8">{{ 'login.linkGoogleHint' | t }}</p>
+      <p class="hint rise" style="--i: 8">{{ 'login.linkGoogleHint' | translate }}</p>
     </div>
 
-    <form *ngIf="state.registration?.status === 'NEW' || state.registration?.status === 'SETUP'" class="register" (ngSubmit)="register()" novalidate>
-      <p class="hint">{{ 'login.existingMemberHint' | t }}</p>
-      <label for="register-game">{{ 'common.gameName' | t }}</label>
-      <input id="register-game" name="gameName" [(ngModel)]="gameName" maxlength="100" required [disabled]="registrationBusy" [readOnly]="state.registration?.status === 'SETUP'" aria-describedby="register-game-hint">
-      <p class="hint" id="register-game-hint">{{ 'login.gameNameHint' | t }}</p>
-      <label for="register-username">{{ 'common.username' | t }}</label>
-      <input id="register-username" name="registrationUsername" [(ngModel)]="registrationUsername" maxlength="50" autocomplete="username" autocapitalize="none" spellcheck="false" required [disabled]="registrationBusy" [readOnly]="state.registration?.status === 'SETUP'">
-      <p class="hint">{{ 'login.usernameRule' | t }}</p>
-      <label for="register-password">{{ 'login.setPassword' | t }}</label>
-      <input id="register-password" name="registrationPassword" type="password" [(ngModel)]="registrationPassword" autocomplete="new-password" maxlength="20" required [disabled]="registrationBusy">
-      <p class="hint">{{ 'login.passwordRule' | t }}</p>
-      <label for="register-password-confirm">{{ 'login.confirmPassword' | t }}</label>
-      <input id="register-password-confirm" name="registrationPasswordConfirm" type="password" [(ngModel)]="registrationPasswordConfirm" autocomplete="new-password" maxlength="20" required [disabled]="registrationBusy">
+    <!-- แบบฟอร์มส่งข้อมูลสมัครสำหรับบัญชีที่อยู่ในสถานะ NEW หรือ SETUP -->
+    <form
+      *ngIf="state.registration?.status === 'NEW' || state.registration?.status === 'SETUP'"
+      class="register"
+      (ngSubmit)="register()"
+      novalidate
+    >
+      <p class="hint">{{ 'login.existingMemberHint' | translate }}</p>
+      <label for="register-game">{{ 'common.gameName' | translate }}</label>
+      <input
+        id="register-game"
+        name="gameName"
+        [(ngModel)]="gameName"
+        maxlength="100"
+        required
+        [disabled]="registrationBusy"
+        [readOnly]="state.registration?.status === 'SETUP'"
+        aria-describedby="register-game-hint"
+      />
+      <p class="hint" id="register-game-hint">{{ 'login.gameNameHint' | translate }}</p>
+      <label for="register-username">{{ 'common.username' | translate }}</label>
+      <input
+        id="register-username"
+        name="registrationUsername"
+        [(ngModel)]="registrationUsername"
+        maxlength="50"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        required
+        [disabled]="registrationBusy"
+        [readOnly]="state.registration?.status === 'SETUP'"
+      />
+      <p class="hint">{{ 'login.usernameRule' | translate }}</p>
+      <label for="register-password">{{ 'login.setPassword' | translate }}</label>
+      <input
+        id="register-password"
+        name="registrationPassword"
+        type="password"
+        [(ngModel)]="registrationPassword"
+        autocomplete="new-password"
+        maxlength="20"
+        required
+        [disabled]="registrationBusy"
+      />
+      <p class="hint">{{ 'login.passwordRule' | translate }}</p>
+      <label for="register-password-confirm">{{ 'login.confirmPassword' | translate }}</label>
+      <input
+        id="register-password-confirm"
+        name="registrationPasswordConfirm"
+        type="password"
+        [(ngModel)]="registrationPasswordConfirm"
+        autocomplete="new-password"
+        maxlength="20"
+        required
+        [disabled]="registrationBusy"
+      />
       <p *ngIf="registrationError" class="error register-error" role="alert">{{ registrationError }}</p>
-      <button type="submit" class="primary wide" [disabled]="registrationBusy">{{ registrationBusy ? ('login.registering' | t) : ('login.register' | t) }}</button>
-      <p class="hint">{{ 'login.afterApprovalHint' | t }}</p>
+      <button type="submit" class="primary wide" [disabled]="registrationBusy">
+        {{ registrationBusy ? ('login.registering' | translate) : ('login.register' | translate) }}
+      </button>
+      <p class="hint">{{ 'login.afterApprovalHint' | translate }}</p>
     </form>
 
-    <p *ngIf="registrationSent && state.uid" class="success register-sent" role="status">{{ 'login.registrationSent' | t }}</p>
-    <p *ngIf="state.message && !(registrationSent && state.registration?.status === 'PENDING')" [class.notice]="!!state.registration" [class.error]="!state.registration" [attr.role]="state.registration ? 'status' : 'alert'">{{ state.message }}</p>
+    <!-- ข้อความตอบกลับหลังส่งคำขอสมัคร หรือเมื่อเกิดข้อผิดพลาด -->
+    <p *ngIf="registrationSent && state.uid" class="success register-sent" role="status">
+      {{ 'login.registrationSent' | translate }}
+    </p>
+    <p
+      *ngIf="state.message && !(registrationSent && state.registration?.status === 'PENDING')"
+      [class.notice]="!!state.registration"
+      [class.error]="!state.registration"
+      [attr.role]="state.registration ? 'status' : 'alert'"
+    >
+      {{ state.message }}
+    </p>
     <p *ngIf="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
     <!-- Shown during a slow profile check too, so the user can always sign out instead of waiting. -->
+    <!-- ปุ่มจัดการเซสชันสำหรับคนที่เข้าสู่ระบบแล้ว -->
     <div *ngIf="state.uid" class="actions">
-      <a *ngIf="state.status === 'authenticated'" class="btn primary" routerLink="/inventory/member">{{ 'login.backToInventory' | t }}</a>
-      <button *ngIf="state.status === 'error' || state.status === 'accessDenied'" type="button" class="primary" (click)="retryProfile()">
-        {{ state.status === 'error' ? ('login.retryConnect' | t) : ('login.recheckAccess' | t) }}
+      <a *ngIf="state.status === 'authenticated'" class="btn primary" routerLink="/inventory/member">{{
+        'login.backToInventory' | translate
+      }}</a>
+      <button
+        *ngIf="state.status === 'error' || state.status === 'accessDenied'"
+        type="button"
+        class="primary"
+        (click)="retryProfile()"
+      >
+        {{ state.status === 'error' ? ('login.retryConnect' | translate) : ('login.recheckAccess' | translate) }}
       </button>
-      <button type="button" class="secondary" (click)="logout()">{{ 'common.logout' | t }}</button>
+      <button type="button" class="secondary" (click)="logout()">{{ 'common.logout' | translate }}</button>
     </div>
   </section>
 </div>

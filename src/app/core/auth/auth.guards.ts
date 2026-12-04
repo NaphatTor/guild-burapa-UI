@@ -16,9 +16,9 @@ function requireRoles(roles: UserRole[], returnUrl: string) {
     map((state) => {
       if (state.status === 'authenticated' && state.profile?.active && roles.includes(state.profile.role)) return true;
       return router.createUrlTree([state.status === 'signedOut' ? '/auth/login' : '/auth/access-denied'], {
-        queryParams: { returnUrl }
+        queryParams: { returnUrl },
       });
-    })
+    }),
   );
 }
 

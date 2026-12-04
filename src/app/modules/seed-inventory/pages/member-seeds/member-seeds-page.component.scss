@@ -1,3 +1,4 @@
+// จัดหน้าคลังสมาชิก ตั้งแต่สถานะโหลด แผงค้นหา ไปจนถึงแถบบันทึก
 output {
   display: block;
 }
@@ -18,9 +19,10 @@ output {
   border-radius: 50%;
   border: 2px solid var(--line-strong);
   border-top-color: var(--accent);
-  animation: spin .8s linear infinite;
+  animation: spin 0.8s linear infinite;
 }
 
+// กล่องจำลองที่โชว์ขณะรอคลังโหลด
 .skeletons {
   display: grid;
   gap: 12px;
@@ -30,7 +32,6 @@ output {
 .skeleton.short {
   width: 60%;
 }
-
 
 .save {
   margin-top: 18px;
@@ -44,7 +45,7 @@ output {
 }
 
 .save .spinner {
-  border-color: rgba(var(--rgb-on-accent), .4);
+  border-color: rgba(var(--rgb-on-accent), 0.4);
   border-top-color: var(--on-accent);
 }
 
@@ -71,11 +72,12 @@ output {
   flex-wrap: wrap;
 }
 
-.section-bar+.chips {
+.section-bar + .chips {
   margin-top: 14px;
 }
 
 /* Garden panel (prototype: inventory) */
+// จัดหัวแผงคลังและข้อมูลสมาชิกที่เลือก
 .garden-head {
   display: flex;
   align-items: baseline;
@@ -100,6 +102,7 @@ output {
   font-variant-numeric: tabular-nums;
 }
 
+// พื้นที่เลือกและค้นหาชื่อสมาชิก
 .member-field {
   margin-bottom: 28px;
 }
@@ -139,9 +142,11 @@ output {
   padding: 45px 16px 35px;
 }
 
-.garden-empty>span {
+.garden-empty > span {
   display: block;
-  font: 45px Georgia, serif;
+  font:
+    45px Georgia,
+    serif;
   color: var(--rose);
   margin-bottom: 14px;
 }
@@ -168,11 +173,12 @@ output {
 }
 
 .filters button.active {
-  background: rgba(var(--rgb-purple), .25);
+  background: rgba(var(--rgb-purple), 0.25);
   border-color: var(--muted-purple);
   color: var(--text);
 }
 
+// จัดการ์ดดอกไม้เป็นตารางและกำหนดระยะระหว่างการ์ด
 .flowers {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -187,7 +193,8 @@ output {
   min-width: 0;
   padding: 18px;
   border-radius: var(--radius-m);
-  background: radial-gradient(ellipse at 50% 15%, rgba(var(--rgb-purple), .16), transparent 75%), rgba(var(--rgb-card), .45);
+  background:
+    radial-gradient(ellipse at 50% 15%, rgba(var(--rgb-purple), 0.16), transparent 75%), rgba(var(--rgb-card), 0.45);
   border: 1px solid var(--line);
 }
 
@@ -222,8 +229,9 @@ output {
 }
 
 .flower-card.on {
-  border-color: rgba(var(--rgb-gold), .55);
-  background: radial-gradient(ellipse at 50% 15%, rgba(var(--rgb-rose), .28), transparent 75%), rgba(var(--rgb-raised), .6);
+  border-color: rgba(var(--rgb-gold), 0.55);
+  background:
+    radial-gradient(ellipse at 50% 15%, rgba(var(--rgb-rose), 0.28), transparent 75%), rgba(var(--rgb-raised), 0.6);
 }
 
 .more {
@@ -231,6 +239,7 @@ output {
   margin: 16px auto 0;
 }
 
+// จัดกล่องค้นหาดอกไม้และส่วนเพิ่มชื่อดอกไม้ใหม่
 /* Finder: search and add in one panel (approved mock). The add button is always visible; it creates a flower once the
    typed name is new, otherwise it takes the user to the search box. Corner leaves sway gently. */
 .finder {
@@ -240,11 +249,12 @@ output {
   border-radius: var(--radius-l);
   overflow: hidden;
   border: 1px solid var(--line);
-  background: radial-gradient(ellipse at 15% 0%, rgba(var(--rgb-purple), .12), transparent 60%), rgba(var(--rgb-card), .7);
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(var(--rgb-purple), 0.12), transparent 60%), rgba(var(--rgb-card), 0.7);
 }
 
 .finder.ready {
-  border-color: rgba(var(--rgb-gold), .32);
+  border-color: rgba(var(--rgb-gold), 0.32);
 }
 
 .finder-leaf {
@@ -252,7 +262,7 @@ output {
   width: 96px;
   height: 190px;
   pointer-events: none;
-  opacity: .8;
+  opacity: 0.8;
   background: url('/assets/brand/side-plant.webp') center / contain no-repeat;
   animation: leaf-sway 6s ease-in-out infinite alternate;
 }
@@ -334,8 +344,8 @@ output {
 
 @keyframes twinkle {
   50% {
-    opacity: .2;
-    transform: scale(.6);
+    opacity: 0.2;
+    transform: scale(0.6);
   }
 }
 
@@ -362,13 +372,13 @@ output {
 }
 
 .finder-input::after {
-  content: "";
+  content: '';
   position: absolute;
   left: 54px;
   top: 14px;
   bottom: 14px;
   width: 1px;
-  background: rgba(var(--rgb-rose), .35);
+  background: rgba(var(--rgb-rose), 0.35);
   pointer-events: none;
 }
 
@@ -381,8 +391,8 @@ output {
 }
 
 .finder-input input:focus {
-  border-color: rgba(var(--rgb-gold), .55);
-  box-shadow: 0 0 0 3px rgba(var(--rgb-gold), .08);
+  border-color: rgba(var(--rgb-gold), 0.55);
+  box-shadow: 0 0 0 3px rgba(var(--rgb-gold), 0.08);
 }
 
 .finder-add {
@@ -409,7 +419,7 @@ output {
 
 @keyframes add-pulse {
   50% {
-    box-shadow: 0 0 0 5px rgba(var(--rgb-gold), .12);
+    box-shadow: 0 0 0 5px rgba(var(--rgb-gold), 0.12);
   }
 }
 
@@ -466,6 +476,7 @@ output {
 }
 
 /* Save bar: a long bar that floats at the bottom of the screen across the whole garden width while the garden is on screen. */
+// แถบบันทึกอยู่ด้านล่างเพื่อให้กดได้ระหว่างเลื่อนรายการ
 .sticky-save {
   position: sticky;
   bottom: max(20px, env(safe-area-inset-bottom, 0px));
@@ -476,16 +487,16 @@ output {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 14px 12px 26px;
-  background: linear-gradient(90deg, rgba(var(--rgb-card), .97), rgba(var(--rgb-raised), .97));
-  border: 1px solid rgba(var(--rgb-rose), .45);
+  background: linear-gradient(90deg, rgba(var(--rgb-card), 0.97), rgba(var(--rgb-raised), 0.97));
+  border: 1px solid rgba(var(--rgb-rose), 0.45);
   border-radius: 22px;
-  box-shadow: 0 16px 36px rgba(var(--rgb-shadow), calc(.4 * var(--shadow-k)));
+  box-shadow: 0 16px 36px rgba(var(--rgb-shadow), calc(0.4 * var(--shadow-k)));
   backdrop-filter: blur(10px);
   animation: fab-in 480ms var(--ease) both;
 }
 
 .sticky-save::before {
-  content: "";
+  content: '';
   position: absolute;
   right: 230px;
   top: 50%;
@@ -493,7 +504,7 @@ output {
   height: 56px;
   transform: translateY(-50%);
   pointer-events: none;
-  opacity: .75;
+  opacity: 0.75;
   background-image: url('/assets/brand/save-bar-flower.svg');
   background-position: center;
   background-size: contain;
@@ -503,13 +514,15 @@ output {
 
 @keyframes twinkle-soft {
   50% {
-    opacity: .45;
+    opacity: 0.45;
   }
 }
 
 .sticky-save.dirty {
-  border-color: rgba(var(--rgb-gold), .7);
-  animation: fab-in 480ms var(--ease) both, fab-glow 2.4s ease-in-out 480ms infinite;
+  border-color: rgba(var(--rgb-gold), 0.7);
+  animation:
+    fab-in 480ms var(--ease) both,
+    fab-glow 2.4s ease-in-out 480ms infinite;
 }
 
 .sticky-save .save {
@@ -552,13 +565,15 @@ output {
 
 @keyframes fab-glow {
   50% {
-    box-shadow: 0 16px 36px rgba(var(--rgb-shadow), calc(.4 * var(--shadow-k))), 0 0 0 5px rgba(var(--rgb-gold), .14);
+    box-shadow:
+      0 16px 36px rgba(var(--rgb-shadow), calc(0.4 * var(--shadow-k))),
+      0 0 0 5px rgba(var(--rgb-gold), 0.14);
   }
 }
 
 @keyframes badge-pop {
   from {
-    transform: scale(.4);
+    transform: scale(0.4);
   }
 
   70% {
@@ -627,6 +642,7 @@ output {
   }
 }
 
+// ปรับจำนวนคอลัมน์และขนาดการ์ดดอกไม้บนจอมือถือ
 @media (max-width: 600px) {
   .flowers {
     gap: 10px;

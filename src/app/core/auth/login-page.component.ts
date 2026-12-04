@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, ViewChild, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  ElementRef,
+  ViewChild,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -19,7 +27,7 @@ const PASSWORD_LENGTH_MESSAGE = 'รหัสผ่านต้องยาว 6
   imports: [CommonModule, FormsModule, RouterLink, ThemeToggleComponent, TranslatePipe],
   templateUrl: './login-page.component.html',
   styleUrls: ['./login-page.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager
+  changeDetection: ChangeDetectionStrategy.Eager,
 })
 export class LoginPageComponent {
   readonly auth = inject(AuthService);
@@ -66,31 +74,43 @@ export class LoginPageComponent {
 
   /** ล้าง timer ตอนปิดหน้า และเมื่อล็อกอินสำเร็จพาไปหน้าที่ขอ (เฉพาะ /inventory หรือ /admin ภายในแอป ไม่รับ URL ภายนอก) */
   constructor() {
-    inject(DestroyRef).onDestroy(() => { if (this.shakeTimer) clearTimeout(this.shakeTimer); this.stopMotion?.(); });
+    inject(DestroyRef).onDestroy(() => {
+      if (this.shakeTimer) clearTimeout(this.shakeTimer);
+      this.stopMotion?.();
+    });
     this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
       if (state.uid !== this.registrationUid) {
         this.registrationUid = state.uid;
-        this.registrationError = ''; this.registrationSent = false;
-        this.gameName = ''; this.registrationUsername = '';
-        this.registrationPassword = ''; this.registrationPasswordConfirm = '';
+        this.registrationError = '';
+        this.registrationSent = false;
+        this.gameName = '';
+        this.registrationUsername = '';
+        this.registrationPassword = '';
+        this.registrationPasswordConfirm = '';
       }
       if (state.registration?.status === 'SETUP') {
         this.gameName = state.registration.gameName;
         this.registrationUsername = state.registration.username ?? '';
       }
       if (!state.uid || state.registration?.status === 'PENDING' || state.status === 'authenticated') {
-        this.registrationPassword = ''; this.registrationPasswordConfirm = '';
+        this.registrationPassword = '';
+        this.registrationPasswordConfirm = '';
       }
       const path = this.route.snapshot.routeConfig?.path;
       // While the shell is signing out (auth.logoutPending) the still-authenticated state must not bounce back.
-      if (state.status === 'authenticated' && !this.auth.logoutPending && (path === 'auth/login' ||
-          (path === 'auth/access-denied' && this.returnAfterRetry))) {
+      if (
+        state.status === 'authenticated' &&
+        !this.auth.logoutPending &&
+        (path === 'auth/login' || (path === 'auth/access-denied' && this.returnAfterRetry))
+      ) {
         this.returnAfterRetry = false;
         const requested = this.route.snapshot.queryParamMap.get('returnUrl') ?? '';
         // Only internal routes of this app are allowed as a post-login destination (never an external URL).
         // /admin is included so an ADMIN sent to sign in by the admin guard returns there; its guard still decides access.
-        const returnUrl = /^\/(?:inventory|admin)(?:\/|$)/.test(requested) && !requested.includes('\\')
-          ? requested : '/inventory/member';
+        const returnUrl =
+          /^\/(?:inventory|admin)(?:\/|$)/.test(requested) && !requested.includes('\\')
+            ? requested
+            : '/inventory/member';
         void this.router.navigateByUrl(returnUrl);
       }
       if (state.status === 'error' || state.status === 'accessDenied' || state.status === 'signedOut') {
@@ -112,12 +132,18 @@ export class LoginPageComponent {
   private validate(only?: 'username' | 'password'): boolean {
     const name = this.username.trim();
     if (!only || only === 'username') {
-      this.usernameError = !name ? 'กรุณากรอกชื่อผู้ใช้'
-        : !USERNAME_RULE.test(name) ? 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, . - หรือ _' : '';
+      this.usernameError = !name
+        ? 'กรุณากรอกชื่อผู้ใช้'
+        : !USERNAME_RULE.test(name)
+          ? 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, . - หรือ _'
+          : '';
     }
     if (!only || only === 'password') {
-      this.passwordError = !this.password ? 'กรุณากรอกรหัสผ่าน'
-        : this.password.length < 6 || this.password.length > 20 ? PASSWORD_LENGTH_MESSAGE : '';
+      this.passwordError = !this.password
+        ? 'กรุณากรอกรหัสผ่าน'
+        : this.password.length < 6 || this.password.length > 20
+          ? PASSWORD_LENGTH_MESSAGE
+          : '';
     }
     return !this.usernameError && !this.passwordError;
   }
@@ -125,7 +151,9 @@ export class LoginPageComponent {
   /** ตรวจฟอร์ม แล้วล็อกอิน ถ้ารหัสผิดแสดงกรอบแดงทั้งสองช่อง ล้างรหัสผ่านออกจาก memory ของฟอร์มทันทีหลังส่ง */
   async login(): Promise<void> {
     if (this.submitting) return;
-    this.attempted = true; this.errorMessage = ''; this.credentialsRejected = false;
+    this.attempted = true;
+    this.errorMessage = '';
+    this.credentialsRejected = false;
     if (!this.validate()) {
       this.shake();
       this.focusField(this.usernameError ? 'username' : 'password');
@@ -143,7 +171,8 @@ export class LoginPageComponent {
       failed = true;
       this.returnAfterRetry = false;
       if (isCredentialError(error)) {
-        this.credentialsRejected = true; this.passwordError = CREDENTIAL_MESSAGE;
+        this.credentialsRejected = true;
+        this.passwordError = CREDENTIAL_MESSAGE;
       } else {
         this.errorMessage = authErrorMessage(error);
       }
@@ -158,45 +187,66 @@ export class LoginPageComponent {
 
   async loginGoogle(): Promise<void> {
     if (this.submitting) return;
-    this.submitting = true; this.errorMessage = ''; this.password = ''; this.returnAfterRetry = true;
-    try { await this.auth.loginGoogle(); }
-    catch (error) { this.returnAfterRetry = false; this.errorMessage = authErrorMessage(error); }
-    finally { this.submitting = false; this.cdr.markForCheck(); }
+    this.submitting = true;
+    this.errorMessage = '';
+    this.password = '';
+    this.returnAfterRetry = true;
+    try {
+      await this.auth.loginGoogle();
+    } catch (error) {
+      this.returnAfterRetry = false;
+      this.errorMessage = authErrorMessage(error);
+    } finally {
+      this.submitting = false;
+      this.cdr.markForCheck();
+    }
   }
 
+  /** ส่งข้อมูลจากแบบฟอร์มสมัคร */
   async register(): Promise<void> {
     if (this.registrationBusy) return;
-    this.errorMessage = ''; this.registrationError = '';
+    this.errorMessage = '';
+    this.registrationError = '';
     // The game name may be Thai or any language; only the username (the sign-in name) is limited to a-z, 0-9, . - _.
     if (!this.gameName.trim() || this.gameName.trim().length > 100) {
-      this.failRegistration('register-game', 'กรุณากรอกชื่อในเกม 1–100 ตัวอักษร (พิมพ์ภาษาไทยได้)'); return;
+      this.failRegistration('register-game', 'กรุณากรอกชื่อในเกม 1–100 ตัวอักษร (พิมพ์ภาษาไทยได้)');
+      return;
     }
     const username = this.registrationUsername.trim();
     if (!USERNAME_RULE.test(username)) {
-      this.failRegistration('register-username', /[\u0E00-\u0E7F]/u.test(username)
-        ? 'ชื่อผู้ใช้ใช้ภาษาไทยไม่ได้ เพราะใช้เป็นชื่อเข้าสู่ระบบ ใช้ A–Z, a–z, 0–9, . - หรือ _ (ชื่อในเกมพิมพ์ภาษาไทยได้ตามปกติ)'
-        : 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, . - หรือ _'); return;
+      this.failRegistration(
+        'register-username',
+        /[\u0E00-\u0E7F]/u.test(username)
+          ? 'ชื่อผู้ใช้ใช้ภาษาไทยไม่ได้ เพราะใช้เป็นชื่อเข้าสู่ระบบ ใช้ A–Z, a–z, 0–9, . - หรือ _ (ชื่อในเกมพิมพ์ภาษาไทยได้ตามปกติ)'
+          : 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว และใช้เฉพาะ A–Z, a–z, 0–9, . - หรือ _',
+      );
+      return;
     }
     if (this.registrationPassword.length < 6 || this.registrationPassword.length > 20) {
-      this.failRegistration('register-password', PASSWORD_LENGTH_MESSAGE); return;
+      this.failRegistration('register-password', PASSWORD_LENGTH_MESSAGE);
+      return;
     }
     if (this.registrationPassword !== this.registrationPasswordConfirm) {
-      this.failRegistration('register-password-confirm', 'รหัสผ่านทั้งสองช่องไม่ตรงกัน'); return;
+      this.failRegistration('register-password-confirm', 'รหัสผ่านทั้งสองช่องไม่ตรงกัน');
+      return;
     }
     this.registrationBusy = true;
     try {
       await this.auth.registerGoogle(this.gameName, this.registrationUsername, this.registrationPassword);
       this.registrationSent = true;
-    }
-    catch (error) {
+    } catch (error) {
       const failure = toApiError(error);
-      this.registrationError = failure.status === 409 ? 'ชื่อผู้ใช้นี้ถูกใช้แล้ว หรือข้อมูลคำขอไม่ตรงกับที่จองไว้ กรุณาตรวจสอบสิทธิ์อีกครั้ง'
-        : error && typeof error === 'object' && 'code' in error && String(error.code).startsWith('auth/') ? authErrorMessage(error)
-        : 'ส่งคำขอไม่สำเร็จ กดตรวจสอบสิทธิ์อีกครั้งเพื่อตรวจสถานะก่อนลองใหม่';
-    }
-    finally {
-      this.registrationPassword = ''; this.registrationPasswordConfirm = '';
-      this.registrationBusy = false; this.cdr.markForCheck();
+      this.registrationError =
+        failure.status === 409
+          ? 'ชื่อผู้ใช้นี้ถูกใช้แล้ว หรือข้อมูลคำขอไม่ตรงกับที่จองไว้ กรุณาตรวจสอบสิทธิ์อีกครั้ง'
+          : error && typeof error === 'object' && 'code' in error && String(error.code).startsWith('auth/')
+            ? authErrorMessage(error)
+            : 'ส่งคำขอไม่สำเร็จ กดตรวจสอบสิทธิ์อีกครั้งเพื่อตรวจสถานะก่อนลองใหม่';
+    } finally {
+      this.registrationPassword = '';
+      this.registrationPasswordConfirm = '';
+      this.registrationBusy = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -221,8 +271,12 @@ export class LoginPageComponent {
     if (this.shakeTimer) clearTimeout(this.shakeTimer);
     // Re-add the class on the next frame so the animation restarts on every failed attempt.
     this.shakeTimer = setTimeout(() => {
-      this.shaking = true; this.cdr.markForCheck();
-      this.shakeTimer = setTimeout(() => { this.shaking = false; this.cdr.markForCheck(); }, 520);
+      this.shaking = true;
+      this.cdr.markForCheck();
+      this.shakeTimer = setTimeout(() => {
+        this.shaking = false;
+        this.cdr.markForCheck();
+      }, 520);
     }, 20);
   }
 

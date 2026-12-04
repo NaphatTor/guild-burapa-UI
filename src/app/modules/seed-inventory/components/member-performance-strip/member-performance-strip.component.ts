@@ -5,7 +5,15 @@ import { toApiError } from '../../../../core/api/api-error';
 import type { DonationHistory, RoundStandings, StandingEntry } from '../../../../core/api/api.models';
 import { noRankReason, rankLine } from '../../../../shared/performance/league-summary';
 import {
-  STATE_LABEL, ScoreCell, cellsFor, formatNumber, lastCells, latestRecorded, newestDonationsFirst, previousScored, thaiDate
+  STATE_LABEL,
+  ScoreCell,
+  cellsFor,
+  formatNumber,
+  lastCells,
+  latestRecorded,
+  newestDonationsFirst,
+  previousScored,
+  thaiDate,
 } from '../../../../shared/performance/performance-view';
 
 /**
@@ -43,30 +51,46 @@ export class MemberPerformanceStripComponent implements OnChanges, OnDestroy {
   private request = new Subscription();
 
   /** รับ API กับ ChangeDetectorRef สำหรับสั่งวาดหน้าใหม่หลังโหลดข้อมูลแบบ async */
-  constructor(private readonly api: PerformanceApiService, private readonly changeDetector: ChangeDetectorRef) {}
+  constructor(
+    private readonly api: PerformanceApiService,
+    private readonly changeDetector: ChangeDetectorRef,
+  ) {}
 
   /** เมื่อ memberId เปลี่ยน: รีเซ็ตการเปิด/ปิดแถบ (MEMBER เปิดไว้ตาม startOpen) แล้วโหลดผลงานของสมาชิกคนนั้นใหม่ */
   ngOnChanges(): void {
-    this.expanded = this.startOpen; this.showAllRounds = false; this.showDonationHistory = false;
+    this.expanded = this.startOpen;
+    this.showAllRounds = false;
+    this.showDonationHistory = false;
     this.load();
   }
 
   /** ยกเลิก request ที่ค้างอยู่เมื่อออกจากหน้า */
-  ngOnDestroy(): void { this.request.unsubscribe(); this.standingsRequest.unsubscribe(); }
+  ngOnDestroy(): void {
+    this.request.unsubscribe();
+    this.standingsRequest.unsubscribe();
+  }
 
   /** แถวอันดับของสมาชิกคนนี้ในรอบล่าสุดที่มีผล หรือ null */
   get standing(): StandingEntry | null {
     return this.standings?.entries.find((entry) => entry.memberId === this.memberId) ?? null;
   }
   /** "อันดับ 4 · ↑ 3 · +120 คะแนน" หรือ '' ถ้าไม่มีอันดับ */
-  get rankText(): string { return rankLine(this.standing); }
+  get rankText(): string {
+    return rankLine(this.standing);
+  }
   /** เหตุที่ไม่มีอันดับในรอบนั้น (ยังไม่ได้บันทึก / ไม่มีคะแนน / ไม่อยู่ในกิลด์) */
-  get noRankText(): string { return this.standings && !this.rankText ? noRankReason(this.standing) : ''; }
+  get noRankText(): string {
+    return this.standings && !this.rankText ? noRankReason(this.standing) : '';
+  }
 
   /** 6 รอบล่าสุดที่ใช้วาดกราฟแท่งและ chip คะแนน */
-  get recentCells(): ScoreCell[] { return lastCells(this.cells, 6); }
+  get recentCells(): ScoreCell[] {
+    return lastCells(this.cells, 6);
+  }
   /** รอบล่าสุดที่มีการบันทึกจริง (ข้ามรอบที่ยังเป็น pending) */
-  get latest(): ScoreCell | null { return latestRecorded(this.cells); }
+  get latest(): ScoreCell | null {
+    return latestRecorded(this.cells);
+  }
   /** รอบก่อนหน้าที่มีตัวเลขให้เทียบกับคะแนนล่าสุด (ข้ามรอบไม่มีคะแนน ไม่อยู่ และรอบันทึก) หรือ null */
   get previous(): ScoreCell | null {
     const latest = this.latest;
@@ -74,13 +98,16 @@ export class MemberPerformanceStripComponent implements OnChanges, OnDestroy {
   }
   /** ผลต่างคะแนนล่าสุดกับรอบก่อนหน้าที่เป็นตัวเลข เป็น null ถ้าไม่มีตัวเลขให้เทียบ (ไม่นับ 0 กับไม่มีคะแนนรวมกัน) */
   get delta(): number | null {
-    const latest = this.latest; const previous = this.previous;
+    const latest = this.latest;
+    const previous = this.previous;
     if (!latest || latest.score === null || !previous || previous.score === null) return null;
     return latest.score - previous.score;
   }
   /** ข้อความผลต่าง: 0 = เท่าเดิม, ถ้ารอบที่เทียบไม่ใช่รอบก่อนหน้าติดกันให้บอกเลขรอบนั้น */
   get deltaText(): string {
-    const delta = this.delta; const previous = this.previous; const latest = this.latest;
+    const delta = this.delta;
+    const previous = this.previous;
+    const latest = this.latest;
     if (delta === null || !previous || !latest) return '';
     const index = this.cells.findIndex((cell) => cell.roundNo === latest.roundNo);
     const adjacent = index > 0 && this.cells[index - 1].roundNo === previous.roundNo;
@@ -93,46 +120,73 @@ export class MemberPerformanceStripComponent implements OnChanges, OnDestroy {
     return newest && newest.state === 'pending' ? newest : null;
   }
   /** รายการทุกรอบเรียงล่าสุดอยู่บน */
-  get allCellsNewestFirst(): ScoreCell[] { return [...this.cells].reverse(); }
+  get allCellsNewestFirst(): ScoreCell[] {
+    return [...this.cells].reverse();
+  }
   /** ประวัติยอดบริจาคสะสมที่เก่ากว่าค่าล่าสุด */
-  get olderUpdates() { return (this.donations?.updates ?? []).slice(1); }
+  get olderUpdates() {
+    return (this.donations?.updates ?? []).slice(1);
+  }
   /** มีข้อมูลให้แสดงหรือไม่ (มีคะแนนที่บันทึกแล้ว หรือมียอดบริจาค) ถ้าไม่มีจะแสดงสถานะว่าง */
-  get hasAnything(): boolean { return this.cells.some((cell) => cell.state !== 'pending') || !!this.donations?.latest; }
+  get hasAnything(): boolean {
+    return this.cells.some((cell) => cell.state !== 'pending') || !!this.donations?.latest;
+  }
 
   /** โหลดรอบ คะแนน และยอดบริจาคของสมาชิกพร้อมกัน ทิ้งผลถ้าเปลี่ยนสมาชิกไปแล้ว ไม่พบข้อมูล (NOT_FOUND) ถือเป็นสถานะว่าง ไม่ใช่ error */
   load(): void {
     this.request.unsubscribe();
-    this.loading = false; this.loaded = false; this.errorMessage = ''; this.cells = []; this.donations = null;
-    this.standingsRequest.unsubscribe(); this.standings = null;
+    this.loading = false;
+    this.loaded = false;
+    this.errorMessage = '';
+    this.cells = [];
+    this.donations = null;
+    this.standingsRequest.unsubscribe();
+    this.standings = null;
     if (!this.memberId) return;
     const memberId = this.memberId;
     this.loading = true;
     this.standingsRequest = this.api.standings().subscribe({
-      next: (standings) => { if (memberId === this.memberId) { this.standings = standings; this.changeDetector.markForCheck(); } },
-      error: () => { /* no rounds yet or the call failed: the rank line is simply not shown */ }
-    });
-    this.request = forkJoin({ info: this.api.rounds(), scores: this.api.memberScores(memberId), donations: this.api.donations(memberId) })
-      .subscribe({
-        next: ({ info, scores, donations }) => {
-          if (memberId !== this.memberId) return;
-          this.threshold = info.passThreshold;
-          this.cells = cellsFor(info.rounds, scores, info.passThreshold);
-          this.donations = newestDonationsFirst(donations);
-          this.loading = false; this.loaded = true;
-          this.changeDetector.markForCheck();
-        },
-        error: (error: unknown) => {
-          if (memberId !== this.memberId) return;
-          this.loading = false;
-          const apiError = toApiError(error);
-          // A member who left or is not linked has no results; that is an empty state, not a failure.
-          if (apiError.code === 'NOT_FOUND') { this.loaded = true; this.cells = []; this.donations = null; }
-          else this.errorMessage = 'โหลดผลงานกิลด์ไม่สำเร็จ ข้อมูลเมล็ดพันธุ์ยังใช้งานได้ตามปกติ';
+      next: (standings) => {
+        if (memberId === this.memberId) {
+          this.standings = standings;
           this.changeDetector.markForCheck();
         }
-      });
+      },
+      error: () => {
+        /* no rounds yet or the call failed: the rank line is simply not shown */
+      },
+    });
+    this.request = forkJoin({
+      info: this.api.rounds(),
+      scores: this.api.memberScores(memberId),
+      donations: this.api.donations(memberId),
+    }).subscribe({
+      next: ({ info, scores, donations }) => {
+        if (memberId !== this.memberId) return;
+        this.threshold = info.passThreshold;
+        this.cells = cellsFor(info.rounds, scores, info.passThreshold);
+        this.donations = newestDonationsFirst(donations);
+        this.loading = false;
+        this.loaded = true;
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        if (memberId !== this.memberId) return;
+        this.loading = false;
+        const apiError = toApiError(error);
+        // A member who left or is not linked has no results; that is an empty state, not a failure.
+        if (apiError.code === 'NOT_FOUND') {
+          this.loaded = true;
+          this.cells = [];
+          this.donations = null;
+        } else this.errorMessage = 'โหลดผลงานกิลด์ไม่สำเร็จ ข้อมูลเมล็ดพันธุ์ยังใช้งานได้ตามปกติ';
+        this.changeDetector.markForCheck();
+      },
+    });
   }
 
   /** เปิดหรือพับรายละเอียดของแถบผลงาน */
-  toggle(): void { this.expanded = !this.expanded; }
+  toggle(): void {
+    this.expanded = !this.expanded;
+  }
 }

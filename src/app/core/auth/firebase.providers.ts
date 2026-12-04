@@ -5,9 +5,7 @@ import { environment } from '../../../environments/environment';
 
 export const FIREBASE_APP = new InjectionToken<FirebaseApp>('FIREBASE_APP', {
   providedIn: 'root',
-  factory: () => getApps().some((app) => app.name === '[DEFAULT]')
-    ? getApp()
-    : initializeApp(environment.firebase)
+  factory: () => (getApps().some((app) => app.name === '[DEFAULT]') ? getApp() : initializeApp(environment.firebase)),
 });
 
 // Connect synchronously before any auth operation or auth-state subscription.
@@ -19,7 +17,7 @@ export const FIREBASE_AUTH = new InjectionToken<Auth>('FIREBASE_AUTH', {
       connectAuthEmulator(auth, environment.emulators.authUrl);
     }
     return auth;
-  }
+  },
 });
 
 /** คืน Firebase app และตรวจว่า projectId/appId ตรงกับ environment ป้องกันเชื่อมผิดโปรเจกต์ */

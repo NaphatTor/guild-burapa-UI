@@ -1,119 +1,383 @@
-.app-shell { min-height: 100vh; }
+// จัดโครงแอป เมนูข้าง แถบบน และเนื้อหาหลัก
+.app-shell {
+  min-height: 100vh;
+}
 
+// ซ่อนลิงก์ข้ามเมนูจนกว่าจะเข้ามาโฟกัสด้วยคีย์บอร์ด
 .skip-link {
-  position: fixed; left: 12px; top: -80px; z-index: 200; padding: 12px 18px; border-radius: var(--radius-s);
-  background: var(--raised); color: var(--text); font-weight: 500; text-decoration: none; box-shadow: var(--shadow);
+  position: fixed;
+  left: 12px;
+  top: -80px;
+  z-index: 200;
+  padding: 12px 18px;
+  border-radius: var(--radius-s);
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: var(--shadow);
   transition: top var(--t-hover) var(--ease);
 }
-.skip-link:focus { top: 12px; }
+.skip-link:focus {
+  top: 12px;
+}
 
-.layout { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; }
-.has-nav .layout { grid-template-columns: 216px minmax(0, 1fr); }
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+}
+.has-nav .layout {
+  grid-template-columns: 216px minmax(0, 1fr);
+}
 
 /* ---------- Sidebar ---------- */
+// จัดเมนูด้านข้างและเว้นระยะรอบรายการ
 .side {
-  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; overflow-y: auto;
-  padding: 22px 18px; border-right: 1px solid var(--line); background: linear-gradient(180deg, var(--side-top), var(--side-bottom));
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 22px 18px;
+  border-right: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--side-top), var(--side-bottom));
 }
-.brand { display: flex; justify-content: center; padding: 0 0 14px; border-radius: var(--radius-m); }
-.brand .guild-wordmark { width: 164px; height: 164px; }
-.nav-group { display: block; padding: 14px 14px 8px; font-size: 14px; letter-spacing: .1em; white-space: nowrap; color: var(--muted); }
+// จัดลิงก์โลโก้ให้อยู่กึ่งกลางเมนู
+.brand {
+  display: flex;
+  justify-content: center;
+  padding: 0 0 14px;
+  border-radius: var(--radius-m);
+}
+.brand .guild-wordmark {
+  width: 164px;
+  height: 164px;
+}
+.nav-group {
+  display: block;
+  padding: 14px 14px 8px;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  color: var(--muted);
+}
 .nav-link {
-  display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 14px; margin: 3px 0; border: 1px solid transparent;
-  border-radius: var(--radius-s); color: var(--muted); font-size: 14px; text-decoration: none;
-  transition: background-color var(--t-hover) var(--ease), color var(--t-hover) var(--ease);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  margin: 3px 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: none;
+  transition:
+    background-color var(--t-hover) var(--ease),
+    color var(--t-hover) var(--ease);
 }
-.nav-link svg { flex: none; color: var(--rose); }
-.nav-link:hover { background: rgba(var(--rgb-white), .03); color: var(--text); }
-.nav-link.active { background: linear-gradient(90deg, rgba(var(--rgb-purple), .23), rgba(var(--rgb-purple), .03)); border-color: rgba(var(--rgb-rose), .22); color: var(--text); }
-.nav-link.active svg { color: var(--gold); }
-.side-foot { margin-top: auto; padding: 28px 12px 0; color: var(--muted); font-size: 14px; }
-.side-foot .plant { font: 60px/1 var(--font-display); color: rgba(var(--rgb-rose), .38); margin: 0 0 10px; }
+.nav-link svg {
+  flex: none;
+  color: var(--rose);
+}
+.nav-link:hover {
+  background: rgba(var(--rgb-white), 0.03);
+  color: var(--text);
+}
+.nav-link.active {
+  background: linear-gradient(90deg, rgba(var(--rgb-purple), 0.23), rgba(var(--rgb-purple), 0.03));
+  border-color: rgba(var(--rgb-rose), 0.22);
+  color: var(--text);
+}
+.nav-link.active svg {
+  color: var(--gold);
+}
+.side-foot {
+  margin-top: auto;
+  padding: 28px 12px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.side-foot .plant {
+  font: 60px/1 var(--font-display);
+  color: rgba(var(--rgb-rose), 0.38);
+  margin: 0 0 10px;
+}
 
 /* ---------- Header ---------- */
-.workspace { min-width: 0; display: flex; flex-direction: column; }
+.workspace {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+// จัดตำแหน่งปุ่ม ชื่อหน้า และข้อมูลผู้ใช้บนแถบบน
 .topbar {
-  min-height: 80px; padding: 0 36px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14px;
+  min-height: 80px;
+  padding: 0 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
 }
-.crumb { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.crumb-page { color: var(--text); }
-.menu-button { display: none; min-width: var(--tap); padding: 0; border: 0; background: none; }
-.account { display: flex; gap: 12px; align-items: center; min-width: 0; margin-left: auto; }
-.role { padding: 3px 8px; border-radius: 6px; font-size: 14px; letter-spacing: .06em; background: rgba(var(--rgb-purple), .13); border: 1px solid rgba(var(--rgb-purple), .31); color: var(--ink-2); }
+.crumb {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crumb-page {
+  color: var(--text);
+}
+.menu-button {
+  display: none;
+  min-width: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.account {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  margin-left: auto;
+}
+.role {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  background: rgba(var(--rgb-purple), 0.13);
+  border: 1px solid rgba(var(--rgb-purple), 0.31);
+  color: var(--ink-2);
+}
 .avatar {
-  display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border: 1px solid rgba(var(--rgb-rose), .31); border-radius: 50%;
-  background: linear-gradient(135deg, rgba(var(--rgb-purple), .31), var(--raised)); font: 15px var(--font-display); color: var(--gold);
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid rgba(var(--rgb-rose), 0.31);
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(var(--rgb-purple), 0.31), var(--raised));
+  font: 15px var(--font-display);
+  color: var(--gold);
 }
-.user { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--text); }
-.account button { min-height: 40px; padding: 6px 14px; font-size: 14px; white-space: nowrap; }
-.shell-error { margin: 12px 36px 0; }
-.google-link { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.user {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--text);
+}
+.account button {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.shell-error {
+  margin: 12px 36px 0;
+}
+.google-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
 
-.content { padding: 32px 36px 50px; min-width: 0; width: 100%; max-width: 1180px; margin: 0 auto; flex: 1; outline: none; animation: rise var(--t-enter) var(--ease) backwards; }
-.connecting {
-  display: flex; align-items: center; gap: 12px; margin: 0 0 18px; padding: 14px 18px; border-radius: var(--radius-s);
-  background: rgba(var(--rgb-purple), .12); border: 1px solid rgba(var(--rgb-purple), .3); color: var(--muted); font-size: 14px;
+.content {
+  padding: 32px 36px 50px;
+  min-width: 0;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  flex: 1;
+  outline: none;
+  animation: rise var(--t-enter) var(--ease) backwards;
 }
-.mobile-nav, .menu-scrim { display: none; }
+.connecting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border-radius: var(--radius-s);
+  background: rgba(var(--rgb-purple), 0.12);
+  border: 1px solid rgba(var(--rgb-purple), 0.3);
+  color: var(--muted);
+  font-size: 14px;
+}
+.mobile-nav,
+.menu-scrim {
+  display: none;
+}
 
 /* Login and access-denied: no header or menu, the scene fills the viewport. */
 /* .app-shell.auth-mode outranks .has-nav, so the tablet rule below cannot bring back an empty menu column on these pages. */
-.app-shell.auth-mode .layout { display: grid; grid-template-columns: minmax(0, 1fr); }
-.auth-mode .side, .auth-mode .topbar, .auth-mode .connecting, .auth-mode .mobile-nav { display: none; }
-.auth-mode .content { padding: 0; max-width: none; animation: none; }
+.app-shell.auth-mode .layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.auth-mode .side,
+.auth-mode .topbar,
+.auth-mode .connecting,
+.auth-mode .mobile-nav {
+  display: none;
+}
+.auth-mode .content {
+  padding: 0;
+  max-width: none;
+  animation: none;
+}
 
 /* Tablet: the menu keeps its labels, in a narrower column. */
 @media (max-width: 1000px) {
-  .has-nav .layout { grid-template-columns: 186px minmax(0, 1fr); }
-  .side { padding: 22px 12px; }
-  .brand .guild-wordmark { width: 142px; height: 142px; }
-  .topbar { padding: 0 24px; }
-  .content { padding: 26px 24px 40px; }
-  .shell-error { margin: 12px 24px 0; }
+  .has-nav .layout {
+    grid-template-columns: 186px minmax(0, 1fr);
+  }
+  .side {
+    padding: 22px 12px;
+  }
+  .brand .guild-wordmark {
+    width: 142px;
+    height: 142px;
+  }
+  .topbar {
+    padding: 0 24px;
+  }
+  .content {
+    padding: 26px 24px 40px;
+  }
+  .shell-error {
+    margin: 12px 24px 0;
+  }
 }
 
 /* Narrow tablet: the sidebar is still shown, so the top bar drops the username and only the crumb may shrink.
    Without this the account group shrank below its content and pushed the logout button off screen. */
 @media (min-width: 601px) and (max-width: 860px) {
-  .topbar { gap: 12px; }
-  .crumb { flex: 1 1 auto; }
-  .account { flex-shrink: 0; gap: 8px; }
-  .account button { padding: 6px 10px; }
-  .user { display: none; }
+  .topbar {
+    gap: 12px;
+  }
+  .crumb {
+    flex: 1 1 auto;
+  }
+  .account {
+    flex-shrink: 0;
+    gap: 8px;
+  }
+  .account button {
+    padding: 6px 10px;
+  }
+  .user {
+    display: none;
+  }
 }
 
 /* Phone: the menu becomes a drawer, with the main pages repeated in a bottom bar. */
+// จอมือถือใช้เมนูแบบเลื่อนออกและแถบนำทางด้านล่าง
 @media (max-width: 600px) {
-  .has-nav .layout { display: block; }
-  .side {
-    position: fixed; z-index: 40; top: 0; bottom: 0; left: 0; width: 250px; height: 100vh; transform: translateX(-105%);
-    visibility: hidden; transition: transform var(--t-modal) var(--ease), visibility 0s linear var(--t-modal);
+  .has-nav .layout {
+    display: block;
   }
-  .menu-open .side { transform: none; visibility: visible; transition-delay: 0s; box-shadow: 80px 0 0 100vw rgba(var(--rgb-shadow), calc(.55 * var(--shadow-k))); }
-  .menu-scrim { display: block; position: fixed; inset: 0; z-index: 39; }
-  .topbar { min-height: 64px; padding: 0 14px; position: sticky; top: 0; z-index: 30; background: rgba(var(--rgb-bg), .94); backdrop-filter: blur(16px); }
-  .menu-button { display: inline-flex; }
-  .crumb, .user { display: none; }
-  .content { padding: 22px 16px 104px; }
-  .shell-error { margin: 12px 16px 0; }
+  .side {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 250px;
+    height: 100vh;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition:
+      transform var(--t-modal) var(--ease),
+      visibility 0s linear var(--t-modal);
+  }
+  .menu-open .side {
+    transform: none;
+    visibility: visible;
+    transition-delay: 0s;
+    box-shadow: 80px 0 0 100vw rgba(var(--rgb-shadow), calc(0.55 * var(--shadow-k)));
+  }
+  .menu-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 39;
+  }
+  .topbar {
+    min-height: 64px;
+    padding: 0 14px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(var(--rgb-bg), 0.94);
+    backdrop-filter: blur(16px);
+  }
+  .menu-button {
+    display: inline-flex;
+  }
+  .crumb,
+  .user {
+    display: none;
+  }
+  .content {
+    padding: 22px 16px 104px;
+  }
+  .shell-error {
+    margin: 12px 16px 0;
+  }
   .mobile-nav {
-    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; justify-content: space-around;
-    padding: 8px 6px max(8px, env(safe-area-inset-bottom)); background: rgba(var(--rgb-nav), .96);
-    border-top: 1px solid rgba(var(--rgb-rose), .2); backdrop-filter: blur(12px);
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 25;
+    justify-content: space-around;
+    padding: 8px 6px max(8px, env(safe-area-inset-bottom));
+    background: rgba(var(--rgb-nav), 0.96);
+    border-top: 1px solid rgba(var(--rgb-rose), 0.2);
+    backdrop-filter: blur(12px);
   }
   .mobile-nav a {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: 1; min-height: 48px;
-    font-size: 14px; color: var(--muted); text-decoration: none; border-radius: var(--radius-s);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    flex: 1;
+    min-height: 48px;
+    font-size: 14px;
+    color: var(--muted);
+    text-decoration: none;
+    border-radius: var(--radius-s);
   }
-  .mobile-nav a.active { color: var(--gold); }
+  .mobile-nav a.active {
+    color: var(--gold);
+  }
 }
 
 /* Phone top bar: 14px text needs tighter spacing so every control stays on one line. */
 @media (max-width: 600px) {
-  .account { gap: 8px; }
-  .account button { padding: 6px 10px; }
+  .account {
+    gap: 8px;
+  }
+  .account button {
+    padding: 6px 10px;
+  }
 }
 @media (max-width: 380px) {
-  .role { display: none; }
+  .role {
+    display: none;
+  }
 }

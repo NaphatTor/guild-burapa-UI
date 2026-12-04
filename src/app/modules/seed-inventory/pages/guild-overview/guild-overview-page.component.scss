@@ -1,46 +1,198 @@
-.loading-line { display: flex; align-items: center; gap: 10px; background: var(--surface); color: var(--muted); border-color: var(--line); }
-.spinner { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--accent); animation: spin .8s linear infinite; }
-.skeletons { display: grid; gap: 12px; margin: 14px 0; }
-.skeleton.short { width: 60%; }
-
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
-.stat { background: linear-gradient(135deg, rgba(var(--rgb-card), .93), rgba(var(--rgb-card), .4)); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 16px 18px; }
-.stat span { color: var(--muted); font-size: 14px; }
-.stat strong { display: block; font-size: 30px; line-height: 1.4; color: var(--text); margin-top: 4px; }
-
-.section-bar { margin-top: 22px; }
-.list { display: flex; flex-direction: column; gap: 8px; }
-.flower { border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; background: var(--surface); transition: border-color var(--t-hover) var(--ease), box-shadow var(--t-hover) var(--ease); }
-.flower.open { border-color: var(--accent); box-shadow: var(--shadow); }
-.flower-head {
-  width: 100%; min-height: var(--tap); border: 0; background: transparent; padding: 12px 14px; display: flex; align-items: center;
-  justify-content: space-between; gap: 12px; text-align: left; color: var(--text); transition: background-color var(--t-hover) var(--ease);
+// หน้าตาภาพรวมคลัง ตั้งแต่สถานะโหลดไปถึงรายชื่อผู้มีดอกไม้
+.loading-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  border-color: var(--line);
 }
-.flower-head:hover { background: var(--accent-soft); }
-.flower-main { flex: 1; min-width: 0; display: block; }
-.flower-main strong { font-weight: 600; }
-.flower-head small { display: block; color: var(--muted); margin-top: 2px; }
-.bar { display: block; height: 4px; margin-top: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
-.fill { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--t-enter) var(--ease); }
-.chev { flex: none; color: var(--muted); transition: transform var(--t-enter) var(--ease); }
-.open .chev { transform: rotate(180deg); }
+.spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+.skeletons {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+}
+.skeleton.short {
+  width: 60%;
+}
 
-.owners-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-enter) var(--ease); }
-.open .owners-wrap { grid-template-rows: 1fr; }
-.owners-clip { overflow: hidden; min-height: 0; min-width: 0; }
-.owners { border-top: 1px solid var(--line); background: var(--accent-soft); padding: 12px 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+// จัดตัวเลขสรุปภาพรวมเป็นคอลัมน์
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.stat {
+  background: linear-gradient(135deg, rgba(var(--rgb-card), 0.93), rgba(var(--rgb-card), 0.4));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  padding: 16px 18px;
+}
+.stat span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.stat strong {
+  display: block;
+  font-size: 30px;
+  line-height: 1.4;
+  color: var(--text);
+  margin-top: 4px;
+}
+
+.section-bar {
+  margin-top: 22px;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+// กรอบรายการดอกไม้และหัวแถวที่ใช้เปิดรายละเอียด
+.flower {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  background: var(--surface);
+  transition:
+    border-color var(--t-hover) var(--ease),
+    box-shadow var(--t-hover) var(--ease);
+}
+.flower.open {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.flower-head {
+  width: 100%;
+  min-height: var(--tap);
+  border: 0;
+  background: transparent;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  color: var(--text);
+  transition: background-color var(--t-hover) var(--ease);
+}
+.flower-head:hover {
+  background: var(--accent-soft);
+}
+.flower-main {
+  flex: 1;
+  min-width: 0;
+  display: block;
+}
+.flower-main strong {
+  font-weight: 600;
+}
+.flower-head small {
+  display: block;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.bar {
+  display: block;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width var(--t-enter) var(--ease);
+}
+.chev {
+  flex: none;
+  color: var(--muted);
+  transition: transform var(--t-enter) var(--ease);
+}
+.open .chev {
+  transform: rotate(180deg);
+}
+
+.owners-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--t-enter) var(--ease);
+}
+.open .owners-wrap {
+  grid-template-rows: 1fr;
+}
+.owners-clip {
+  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
+}
+.owners {
+  border-top: 1px solid var(--line);
+  background: var(--accent-soft);
+  padding: 12px 14px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 /* Long unbroken names wrap inside the chip instead of being clipped; the radius stays a pill for one line but suits several. */
-.owner { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 6px 12px; font-size: 14px; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
-.muted { color: var(--muted); font-size: 14px; }
+.owner {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 6px 12px;
+  font-size: 14px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
 
+// ลดจำนวนคอลัมน์ของสรุปบนจอแคบ
 @media (max-width: 680px) {
-  .stats { grid-template-columns: 1fr 1fr; }
-  .stats .stat:last-child { grid-column: 1 / -1; }
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .stats .stat:last-child {
+    grid-column: 1 / -1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .owners-wrap, .chev, .fill { transition: none; }
+  .owners-wrap,
+  .chev,
+  .fill {
+    transition: none;
+  }
 }
-.mini { flex: none; width: 56px; height: 48px; }
-.mini.has-art { width: 76px; height: 64px; }
-.flower-head { gap: 14px; }
-.more { display: flex; justify-content: center; margin-top: 12px; }
+.mini {
+  flex: none;
+  width: 56px;
+  height: 48px;
+}
+.mini.has-art {
+  width: 76px;
+  height: 64px;
+}
+.flower-head {
+  gap: 14px;
+}
+.more {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
