@@ -11,7 +11,7 @@
   --lg-ink: #fbeefa;
   --lg-muted: #e3cde6;
   --lg-quiet: #c7b0cc;
-  --lg-line: #8d6f9a;
+  --lg-line: #f6d2ec4d;
   --lg-accent: #f4c4e6;
   --lg-star: #fff3fb;
   --lg-glow: #f3a6dc;
@@ -19,14 +19,10 @@
   --lg-primary: linear-gradient(100deg, #f6d6ea, #e2c2ee 55%, #f3cfe8);
   --lg-primary-glow: #f0a8de66;
   --lg-glass-fallback: #2a1b3a;
-  --lg-glass: linear-gradient(180deg, #3d2853c4, #28193cd6);
-  --lg-glass-edge: #f6d2ec66;
-  --lg-rim-bright: #fff3fbd9;
-  --lg-rim-soft: #e7b1e040;
-  --lg-lip-top: #ffffff59;
-  --lg-lip-bottom: #f2a6dc33;
-  --lg-control: #1a1026d1;
-  --lg-card-shadow: 0 0 14px #f0a3d838, 0 20px 50px #0a05127a;
+  --lg-glass: linear-gradient(160deg, #43304fce, #302139cf 70%, #38243fd9);
+  --lg-frame-gold: #ecd2a6d9;
+  --lg-frame-quiet: #f3d6ee2e;
+  --lg-control: #ffffff12;
   --lg-art-filter: blur(2.5px) saturate(0.92);
   --lg-art-wash:
     radial-gradient(ellipse 55% 75% at 50% 50%, #1c102c80, transparent 75%), linear-gradient(#1a0f2a33, #1a0f2a33),
@@ -60,14 +56,10 @@
   --lg-primary: linear-gradient(100deg, #f0a9d0, #c9a3ec 55%, #eeaad3);
   --lg-primary-glow: #d77cbb55;
   --lg-glass-fallback: #f3d9ef;
-  --lg-glass: linear-gradient(180deg, #fae3f4db, #ead3f6d6);
-  --lg-glass-edge: #ffffff99;
-  --lg-rim-bright: #ffffff;
-  --lg-rim-soft: #d9a3d266;
-  --lg-lip-top: #ffffffd0;
-  --lg-lip-bottom: #c98bc040;
-  --lg-control: #fdf0faeb;
-  --lg-card-shadow: 0 0 14px #f2a7da50, 0 18px 44px #7a3f7238;
+  --lg-glass: linear-gradient(160deg, #fff1f6db, #efdeefd6 70%, #e3cfe5df);
+  --lg-frame-gold: #c99a5ccc;
+  --lg-frame-quiet: #ffffffa6;
+  --lg-control: #ffffff8c;
   --lg-art-filter: blur(2.5px) brightness(1.2) saturate(1) contrast(0.88);
   --lg-art-wash:
     linear-gradient(#f6cdea66, #dcbcf266), radial-gradient(ellipse 55% 75% at 50% 50%, #f6dcf080, transparent 75%);
@@ -119,55 +111,54 @@
   animation: lg-drop 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
 }
 
-/* ---------- Liquid-glass card: frosted body, thick soft rim that catches light ---------- */
+/* ---------- Frosted card with an rounded champagne frame ---------- */
 // ขนาดและหน้าตาของการ์ดที่ครอบฟอร์ม
 .login-card {
   position: relative;
   isolation: isolate;
   width: min(100%, 460px);
-  padding: 26px 38px 26px;
-  border: 1px solid var(--lg-glass-edge);
-  border-radius: 34px;
+  padding: 28px 38px 28px;
+  border: 0;
+  --frame-radius: 32px;
+  border-radius: var(--frame-radius);
   background: var(--lg-glass-fallback);
   box-shadow:
-    var(--lg-card-shadow),
-    inset 0 1.5px 0 var(--lg-lip-top),
-    /* bright lip along the top edge */ inset 0 -2px 6px var(--lg-lip-bottom),
-    /* coloured light pooling at the bottom */ inset 1px 0 0 #ffffff30,
-    /* thin light on the left edge */ inset -1px 0 0 #ffffff1a; /* ...and on the right */
+    0 30px 60px -24px #0a0512b3,
+    /* deep, soft drop below the card */ 0 0 40px -12px color-mix(in srgb, var(--lg-glow) 30%, transparent),
+    /* faint coloured bloom */ inset 0 1px 0 #ffffff26; /* a single light lip along the top */
   transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
   will-change: transform;
   animation: lg-card-in 1.1s cubic-bezier(0.16, 0.84, 0.24, 1) 0.2s both;
+}
+:host-context(html[data-theme='light']) .login-card {
+  box-shadow:
+    0 28px 56px -24px #7a3f7259,
+    0 0 40px -12px color-mix(in srgb, var(--lg-glow) 30%, transparent),
+    inset 0 1px 0 #ffffffb3;
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .login-card {
     background: var(--lg-glass);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
-    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    backdrop-filter: blur(16px) saturate(180%);
   }
 }
-/* Rim light that slowly travels around the glass edge (soft, wide). */
-@property --lg-rim {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 137deg;
-}
+/* Champagne outline around the glass. */
 .login-card::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.5px;
+  padding: 1px;
   pointer-events: none;
-  background: conic-gradient(
-    from var(--lg-rim, 137deg),
-    var(--lg-rim-bright),
-    transparent 14% 44%,
-    var(--lg-rim-soft) 56%,
-    transparent 72%,
-    var(--lg-rim-bright)
-  );
+  background:
+    linear-gradient(
+      135deg,
+      var(--lg-frame-gold) 0%,
+      var(--lg-frame-quiet) 28% 72%,
+      var(--lg-frame-gold) 100%
+    );
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
@@ -176,30 +167,6 @@
     linear-gradient(#fff 0 0) content-box,
     linear-gradient(#fff 0 0);
   mask-composite: exclude;
-  animation: lg-rim 12s linear infinite;
-}
-/* Inner bevel: a frosted band just inside the rim, like the thickness of the glass. */
-.login-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  border: 1px solid transparent;
-  inset: 5px;
-  border-radius: 29px;
-  background: linear-gradient(160deg, #ffffff70, #ffffff14 30%, #ffffff00 55%, #f6b5e240) border-box;
-  -webkit-mask:
-    linear-gradient(#fff 0 0) padding-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) padding-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-}
-:host-context(html[data-theme='light']) .login-card::after {
-  background: linear-gradient(160deg, #ffffff, #ffffff60 30%, #ffffff10 55%, #e9a2d466) border-box;
 }
 .spot {
   position: absolute;
@@ -209,44 +176,23 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.5s;
-  background: radial-gradient(
-    420px circle at var(--mx, 50%) var(--my, 0%),
-    color-mix(in srgb, var(--lg-glow) 22%, transparent),
-    transparent 60%
-  );
+  background: radial-gradient(circle 110px at var(--mx) var(--my),
+    color-mix(in srgb, var(--lg-star) 27%, transparent),
+    color-mix(in srgb, var(--lg-glow) 17%, transparent) 44%, transparent);
 }
-.login-card:hover .spot {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .login-card:hover .spot {
+    opacity: 1;
+  }
 }
-
-/* Four-point stars that twinkle on the card's crown and corners. */
-.card-stars {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  border-radius: inherit;
-}
-/* Halo around the card that breathes in and out. */
-.card-stars::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  opacity: 0.3;
-  box-shadow: 0 0 18px color-mix(in srgb, var(--lg-glow) 45%, transparent);
-  animation: lg-halo 4.5s ease-in-out 1.4s infinite alternate;
-}
-.card-stars i,
 .btn-sparkles i {
   position: absolute;
   width: 16px;
   height: 16px;
   translate: -50% -50%;
-  filter: drop-shadow(0 0 6px var(--lg-glow)) drop-shadow(0 0 2px var(--lg-star));
+  filter: drop-shadow(0 0 3px var(--lg-glow));
   animation: lg-twinkle 2.4s ease-in-out infinite;
 }
-.card-stars i::before,
 .btn-sparkles i::before {
   content: '';
   position: absolute;
@@ -254,40 +200,10 @@
   background: var(--lg-star);
   clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
 }
-.card-stars .s-top {
-  left: 50%;
-  top: 0;
-  width: 26px;
-  height: 26px;
-  animation-duration: 3s;
+.btn-sparkles i:nth-child(2),
+.btn-sparkles i:nth-child(3) {
+  display: none;
 }
-.card-stars .s-tl {
-  left: 22px;
-  top: 22px;
-  animation-delay: -0.6s;
-}
-.card-stars .s-tr {
-  left: calc(100% - 22px);
-  top: 22px;
-  width: 12px;
-  height: 12px;
-  animation-delay: -1.4s;
-}
-.card-stars .s-bl {
-  left: 20px;
-  top: calc(100% - 20px);
-  width: 12px;
-  height: 12px;
-  animation-delay: -2s;
-}
-.card-stars .s-br {
-  left: calc(100% - 18px);
-  top: calc(100% - 18px);
-  width: 20px;
-  height: 20px;
-  animation-delay: -0.9s;
-}
-
 /* Guild emblem above the title (the light emblem is swapped in by the global .guild-wordmark rule). */
 .login-logo {
   display: block;
@@ -697,16 +613,6 @@ form.shake {
     scale: 1;
   }
 }
-@keyframes lg-halo {
-  to {
-    opacity: 1;
-  }
-}
-@keyframes lg-rim {
-  to {
-    --lg-rim: 497deg;
-  }
-}
 @keyframes lg-title-shine {
   0%,
   55% {
@@ -791,7 +697,7 @@ form.shake {
     width: 100%;
     max-width: 430px;
     padding: 20px clamp(16px, 5vw, 24px) 22px;
-    border-radius: 28px;
+    --frame-radius: 26px;
   }
   .login-logo {
     width: 92px;
