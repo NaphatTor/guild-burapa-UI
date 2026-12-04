@@ -25,7 +25,7 @@
 </div>
 <!-- เครื่องมือจัดการจะแสดงเมื่อ authorized เป็นจริง เริ่มจากคำขอสมัคร -->
 <ng-container *ngIf="authorized">
-  <app-registrations></app-registrations>
+  <app-registration-approval></app-registration-approval>
   <div class="notice">{{ 'admin.accountsNotice' | translate }}</div>
   <output class="message loading-line" *ngIf="membersLoading"
     ><span class="spinner" aria-hidden="true"></span>{{ 'admin.loadingMembers' | translate }}</output

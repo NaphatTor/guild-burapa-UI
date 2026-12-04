@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClient } from './api-client.service';
-import { apiSegment } from './api-config';
+import { apiSegment } from './api-url-config';
 import type { Registration } from '../auth/auth.models';
 import type {
   AccountSummary,

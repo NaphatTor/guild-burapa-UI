@@ -7,7 +7,7 @@
   [class.menu-open]="menuOpen"
 >
   <!-- เอฟเฟกต์พื้นหลังของหน้า -->
-  <app-ambient></app-ambient>
+  <app-ambient-background></app-ambient-background>
   <!-- ลิงก์สำหรับคนใช้คีย์บอร์ด กดแล้วข้ามเมนูไปยังเนื้อหาหลัก -->
   <a class="skip-link" href="/" (click)="skipToMain($event, main)" [attr.inert]="menuOpen ? '' : null">{{
     'shell.skipToMain' | translate

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, defer } from 'rxjs';
-import { API_BASE_URL, apiBaseUrl } from './api-config';
+import { API_BASE_URL, apiBaseUrl } from './api-url-config';
 
 @Injectable({ providedIn: 'root' })
 export class ApiClient {

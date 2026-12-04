@@ -4,9 +4,9 @@ import { spawnSync } from 'node:child_process';
 
 await mkdir('.angular/performance-tests', { recursive: true });
 await build({
-  entryPoints: ['tests/performance.test.ts'],
-  outfile: '.angular/performance-tests/performance.test.mjs',
+  entryPoints: ['tests/guild-league-performance.test.ts'],
+  outfile: '.angular/performance-tests/guild-league-performance.test.mjs',
   bundle: true, platform: 'node', format: 'esm', packages: 'external'
 });
-const result = spawnSync(process.execPath, ['--test', '.angular/performance-tests/performance.test.mjs'], { stdio: 'inherit' });
+const result = spawnSync(process.execPath, ['--test', '.angular/performance-tests/guild-league-performance.test.mjs'], { stdio: 'inherit' });
 process.exitCode = result.status ?? 1;

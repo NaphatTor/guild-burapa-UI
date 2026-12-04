@@ -13,11 +13,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from './auth.service';
 import { AuthErrorComponent } from './auth-error.component';
-import { authErrorMessage, isCredentialError } from './auth.errors';
+import { authErrorMessage, isCredentialError } from './firebase-auth-error-messages';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.component';
 import { TranslatePipe } from '../i18n/translate.pipe';
 import { toApiError } from '../api/api-error';
-import { startLoginMotion } from './login-motion';
+import { startLoginMotion } from './login-garden-animation';
 
 const USERNAME_RULE = /^[A-Za-z0-9._-]{3,50}$/;
 const CREDENTIAL_MESSAGE = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';

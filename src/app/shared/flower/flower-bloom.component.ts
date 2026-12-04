@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, HostBinding, Input } from '@angular/core';
-import { FlowerArtVariant, findFlowerArt, flowerArtUrl } from './flower-art';
+import { FlowerArtVariant, findFlowerArt, flowerArtUrl } from './flower-image-catalog';
 
 /** Soft botanical colours from the design tokens. A flower always gets the same one, picked from its id. */
 const BLOOM_COLORS = [
@@ -16,7 +16,7 @@ const BLOOM_COLORS = [
 
 /**
  * Decorative flower art used on seed cards and in dialogs. Shows the real picture when the flower has one
- * (see flower-art.ts), otherwise the soft drawing. It carries no information, so it is hidden from assistive technology.
+ * (see flower-image-catalog.ts), otherwise the soft drawing. It carries no information, so it is hidden from assistive technology.
  */
 @Component({
   selector: 'app-flower-bloom',

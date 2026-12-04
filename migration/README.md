@@ -12,7 +12,7 @@ Confirmed-source recheck: 13 members, 65 flowers, 79 seed links; zero invalid re
 
 ## Sources and format
 
-The preserved service is `src/app/modules/seed-inventory/services/seed-inventory.service.ts`; starter members are in `src/app/modules/seed-inventory/data/member.ts`. The flower catalog is derived from the starter seeds. Check these paths against the repository if locating the retained service.
+The preserved service is `src/app/modules/flower-inventory/services/legacy-browser-flower-inventory.service.ts`; starter members are in `src/app/modules/flower-inventory/data/starter-guild-members.ts`. The flower catalog is derived from the starter seeds. Check these paths against the repository if locating the retained service.
 
 The old browser format uses two JSON-array values:
 

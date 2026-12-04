@@ -119,7 +119,7 @@ test.describe('roster filters, sort, badges', () => {
 
   test('E6: "แสดงทุกรอบ" adds the older round columns and "แสดง 6 รอบล่าสุด" goes back', async ({ page }) => {
     await openLeague(page);
-    const toggle = page.locator('app-guild-roster .meta button');
+    const toggle = page.locator('app-league-member-standings .meta button');
     await expect(toggle).toHaveText(/^\s*แสดงทุกรอบ \(\d+\)\s*$/);
     const total = Number(/\((\d+)\)/.exec((await toggle.innerText()))![1]);
     expect(total).toBeGreaterThan(6);
@@ -141,7 +141,7 @@ test.describe('roster filters, sort, badges', () => {
     });
     await openLeague(page);
     await expect(page.locator('th.round-col')).toHaveCount(3);
-    await expect(page.locator('app-guild-roster .meta button')).toHaveCount(0);
+    await expect(page.locator('app-league-member-standings .meta button')).toHaveCount(0);
   });
 });
 
@@ -250,7 +250,7 @@ test.describe('member detail', () => {
       await expect(panel.locator('.round-list li').filter({ hasText: `รอบ ${roundY}` })).toHaveClass(/\bpass\b/);
       await api('PUT', '/admin/performance/settings', token, { passThreshold: 400 });
       const reloaded = page.waitForResponse((r) => OVERVIEW_URL.test(r.url()) && r.request().method() === 'GET');
-      await page.locator('app-guild-roster .meta button').click();
+      await page.locator('app-league-member-standings .meta button').click();
       await reloaded;
       await expect(panel.locator('.detail-sub')).toHaveText(await failures(400));
       await expect(panel.locator('.round-list li').filter({ hasText: `รอบ ${roundY}` })).toHaveClass(/\bfail\b/);
@@ -293,7 +293,7 @@ test.describe('score sheet', () => {
     // The refresh button of the (hidden) overview tab is the same path "after a save" takes.
     const refresh = async () => {
       const reloaded = page.waitForResponse((r) => OVERVIEW_URL.test(r.url()) && r.request().method() === 'GET');
-      await page.locator('app-guild-roster .meta button').dispatchEvent('click');
+      await page.locator('app-league-member-standings .meta button').dispatchEvent('click');
       await reloaded;
       await page.waitForTimeout(300);
     };
@@ -319,7 +319,7 @@ test.describe('score sheet', () => {
     await page.route(SCORES_WRITE_URL, async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
     await saveScoresButton(page).click();
     const reloaded = page.waitForResponse((r) => OVERVIEW_URL.test(r.url()) && r.request().method() === 'GET');
-    await page.locator('app-guild-roster .meta button').dispatchEvent('click');
+    await page.locator('app-league-member-standings .meta button').dispatchEvent('click');
     await reloaded;
     await expect(successBox(page)).toHaveText(`บันทึกคะแนนรอบ ${roundY} แล้ว 1 คน`);
     const stored = (await getOverview(token)).members.find((x) => x.memberId === m[11].memberId)!.scores.find((s) => s.roundNo === roundY);

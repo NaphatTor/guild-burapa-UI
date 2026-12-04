@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { ApiClient } from './api-client.service';
-import { apiSegment } from './api-config';
+import { apiSegment } from './api-url-config';
 import type {
   CompetitionRound,
   DonationHistory,
@@ -8,7 +8,7 @@ import type {
   PerformanceOverview,
   RoundScore,
   RoundStandings,
-  RoundsInfo,
+  LeagueRoundsAndPassThreshold,
   ScoreHistoryEntry,
   ScoreWrite,
 } from './api.models';
@@ -24,7 +24,7 @@ export class PerformanceApiService {
   }
   /** ดึงรายการรอบแข่งและเกณฑ์ผ่านปัจจุบัน */
   rounds() {
-    return this.api.get<RoundsInfo>('/performance/rounds');
+    return this.api.get<LeagueRoundsAndPassThreshold>('/performance/rounds');
   }
   /** ตารางอันดับของรอบ (ไม่ส่ง roundNo = รอบล่าสุดที่มีผลบันทึก) ใช้กติกาเดียวกันทุกหน้าเพราะคำนวณที่ API */
   standings(roundNo?: number) {

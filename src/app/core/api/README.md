@@ -7,11 +7,11 @@ Java response records, `AdminRequests`, and the existing JSON error codes. No ba
 | --- | --- | --- |
 | `AuthApiService.me` | GET `/auth/me` | AuthProfile |
 | `MemberApiService.list` | GET `/members` | MemberSummary[] |
-| `MemberApiService.getSeeds` | GET `/members/{memberId}/seeds` | SeedInventory |
-| `MemberApiService.saveSeeds` | PUT `/members/{memberId}/seeds` | SeedInventory |
+| `MemberApiService.getSeeds` | GET `/members/{memberId}/seeds` | MemberFlowerInventory |
+| `MemberApiService.saveSeeds` | PUT `/members/{memberId}/seeds` | MemberFlowerInventory |
 | `FlowerApiService.list` | GET `/flowers` | FlowerSummary[] |
 | `FlowerApiService.create` | POST `/flowers` | FlowerSummary (201) |
-| `InventoryApiService.list` | GET `/inventory` | InventoryRow[] |
+| `InventoryApiService.list` | GET `/inventory` | GuildFlowerInventoryRow[] |
 | `AdminApiService.createAccount` | POST `/admin/accounts` | AccountSummary (201) |
 | `AdminApiService.patchAccount` | PATCH `/admin/accounts/{uid}` | AccountSummary |
 | `AdminApiService.resetPassword` | POST `/admin/accounts/{uid}/reset-password` | void (204, no body) |

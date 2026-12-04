@@ -4,7 +4,7 @@ import { Title } from '@angular/platform-browser';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../auth/auth.service';
-import { authErrorMessage } from '../../auth/auth.errors';
+import { authErrorMessage } from '../../auth/firebase-auth-error-messages';
 import { AuthProfile, AuthState } from '../../auth/auth.models';
 import { translate } from '../../i18n/translate';
 

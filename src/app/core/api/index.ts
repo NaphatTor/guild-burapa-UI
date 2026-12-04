@@ -1,6 +1,6 @@
 export * from './api.models';
 export * from './api-error';
-export * from './api-config';
+export * from './api-url-config';
 export * from './api-client.service';
 export * from './api-request-state';
 export * from './api-token.service';

@@ -22,8 +22,8 @@ import { environment } from '../../../environments/environment';
 import { FirebaseAuthClient } from './firebase-auth.client';
 import { AuthState, Registration, readAuthProfile } from './auth.models';
 import { ApiError } from '../api/api-error';
-import { apiBaseUrl } from '../api/api-config';
-import { ApiUnauthorizedEvents } from '../api/api-unauthorized-events';
+import { apiBaseUrl } from '../api/api-url-config';
+import { ApiAuthRejectionEvents } from '../api/api-auth-rejection-events';
 import { translate } from '../i18n/translate';
 
 const initialState: AuthState = { status: 'initializing', uid: null, profile: null, message: '' };
@@ -117,7 +117,7 @@ export class AuthService {
     // re-check the profile so the shell can route to login or access-denied.
     // Only from 'authenticated' (the /auth/me check itself runs while 'loadingProfile'), at most once per 30 s to avoid a loop.
     subscription.add(
-      inject(ApiUnauthorizedEvents)
+      inject(ApiAuthRejectionEvents)
         .unauthorized$.pipe(
           filter(() => this.stateSubject.value.status === 'authenticated'),
           throttleTime(30_000),

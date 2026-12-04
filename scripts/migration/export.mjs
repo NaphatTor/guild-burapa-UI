@@ -12,7 +12,7 @@ try {
     else throw new Error('Usage: npm run migration:export -- --output migration-private/export.json [--browser snapshot.json ...]');
   }
   if (!output || !resolve(output).split(sep).includes('migration-private')) throw new Error('Output must be in a migration-private directory');
-  const built = await build({ stdin: { contents: "export { MEMBERS } from './src/app/modules/seed-inventory/data/member'; export { STARTER_FLOWERS } from './src/app/modules/seed-inventory/data/starter-flowers';", resolveDir: process.cwd() },
+  const built = await build({ stdin: { contents: "export { MEMBERS } from './src/app/modules/flower-inventory/data/starter-guild-members'; export { STARTER_FLOWERS } from './src/app/modules/flower-inventory/data/starter-flower-names';", resolveDir: process.cwd() },
     bundle: true, write: false, platform: 'node', format: 'esm' });
   const starter = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
   const snapshots = [];

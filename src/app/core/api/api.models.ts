@@ -12,13 +12,13 @@ export interface MemberSummary {
   seedVersion: number;
 }
 
-export interface SeedInventory {
+export interface MemberFlowerInventory {
   memberId: string;
   seedVersion: number;
   flowerIds: string[];
 }
 
-export interface SaveSeedsRequest {
+export interface SaveMemberFlowerInventoryRequest {
   expectedVersion: number;
   flowerIds: string[];
 }
@@ -34,7 +34,7 @@ export interface CreateFlowerRequest {
   name: string;
 }
 
-export interface InventoryRow {
+export interface GuildFlowerInventoryRow {
   flowerId: string;
   name: string;
   owners: MemberSummary[];
@@ -109,7 +109,7 @@ export interface PerformanceOverview {
   scoreRounds: number[];
   members: MemberPerformance[];
 }
-export interface RoundsInfo {
+export interface LeagueRoundsAndPassThreshold {
   passThreshold: number;
   rounds: CompetitionRound[];
 }

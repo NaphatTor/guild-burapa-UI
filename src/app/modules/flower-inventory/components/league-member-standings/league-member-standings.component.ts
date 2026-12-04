@@ -1,0 +1,465 @@
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  Output,
+} from '@angular/core';
+import { Subscription, forkJoin } from 'rxjs';
+import { PerformanceApiService } from '../../../../core/api/performance-api.service';
+import { toApiError } from '../../../../core/api/api-error';
+import type {
+  CompetitionRound,
+  DonationHistory,
+  MemberPerformance,
+  PerformanceOverview,
+  RoundScore,
+  RoundStandings,
+  StandingEntry,
+} from '../../../../core/api/api.models';
+import { hasAnyResult, leagueSummaryText, noRankReason, rankLine } from '../../../../shared/performance/league-standings-and-history-formatters';
+import {
+  STATE_LABEL,
+  ScoreCell,
+  cellFor,
+  cellsFor,
+  formatNumber,
+  latestRecordedRound,
+  newestDonationsFirst,
+  thaiDate,
+} from '../../../../shared/performance/league-score-and-donation-display';
+
+export type RosterFilter = 'all' | 'fail' | 'noScore' | 'pending';
+export type RosterSort = 'latest' | 'name' | 'donation';
+
+export interface RosterRow {
+  member: MemberPerformance;
+  name: string;
+  cells: ScoreCell[];
+  latest: ScoreCell | null;
+}
+
+/** "ภาพรวมคะแนน" tab of the guild league page: active members only, newest six rounds by default. */
+@Component({
+  standalone: false,
+  selector: 'app-league-member-standings',
+  templateUrl: './league-member-standings.component.html',
+  styleUrls: ['./league-member-standings.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+})
+export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
+  overview: PerformanceOverview | null = null;
+  loading = false;
+  errorMessage = '';
+  query = '';
+  filter: RosterFilter = 'all';
+  sort: RosterSort = 'latest';
+  showAllRounds = false;
+
+  selectedId = '';
+  detailCells: ScoreCell[] = [];
+  /** Raw per-round scores of the open member. detailCells is derived from these plus the CURRENT overview, so a reload in any order stays consistent. */
+  private detailScores: RoundScore[] = [];
+  detailDonations: DonationHistory | null = null;
+  detailLoading = false;
+  detailError = '';
+
+  /** สรุปผลลีก: รอบที่เลือก (ค่าเริ่มต้น = รอบล่าสุดที่มีผล) และตารางอันดับของรอบนั้นจาก API (ไม่ขึ้นกับช่องค้นหา/ตัวกรอง) */
+  summaryRoundNo: number | null = null;
+  summary: RoundStandings | null = null;
+  summaryLoading = false;
+  summaryError = '';
+  copyStatus = '';
+  /** ตารางอันดับของรอบล่าสุดที่มีผล ใช้แสดงอันดับและการขยับในตาราง */
+  rankStandings: RoundStandings | null = null;
+  private summaryRequest = new Subscription();
+  private rankRequest = new Subscription();
+
+  readonly label = STATE_LABEL;
+  readonly rankLine = rankLine;
+  readonly noRankReason = noRankReason;
+  readonly hasAnyResult = hasAnyResult;
+  readonly thaiDate = thaiDate;
+  readonly formatNumber = formatNumber;
+  readonly filters: { key: RosterFilter; text: string }[] = [
+    { key: 'all', text: 'ทั้งหมด' },
+    { key: 'fail', text: 'ไม่ผ่านเกณฑ์' },
+    { key: 'noScore', text: 'ไม่มีคะแนน' },
+    { key: 'pending', text: 'รอบันทึก' },
+  ];
+  /** Matches the CSS breakpoint where the side panel turns into a bottom sheet (see the scss). */
+  private readonly narrowQuery =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 1100px)')
+      : null;
+  /** True when there is room for the side panel; false means the detail opens in the shared modal instead. */
+  wide = !(this.narrowQuery?.matches ?? false);
+  private readonly onNarrowChange = (event: MediaQueryListEvent): void => {
+    this.wide = !event.matches;
+    if (!this.selectedId) {
+      this.changeDetector.markForCheck();
+      return;
+    }
+    // The open detail moves between the side panel and the modal. Focus the opener first so the modal remembers it
+    // (it returns focus to whatever was focused when it opened), then put the keyboard on the new close button.
+    this.opener?.focus();
+    this.changeDetector.detectChanges();
+    document.querySelector<HTMLElement>(this.wide ? 'section.detail .close' : 'dialog[open] .close')?.focus();
+  };
+  private request = new Subscription();
+  private detailRequest = new Subscription();
+  /** The button that opened the detail panel, so focus can go back to it when the panel closes. */
+  private opener: HTMLElement | null = null;
+  /** Emits every complete overview so the score-recording tab always works from the same data. */
+  @Output() readonly overviewChange = new EventEmitter<PerformanceOverview>();
+
+  /** รับ API กับ ChangeDetectorRef สำหรับสั่งวาดหน้าใหม่หลังโหลดข้อมูลแบบ async */
+  constructor(
+    private readonly api: PerformanceApiService,
+    private readonly changeDetector: ChangeDetectorRef,
+  ) {}
+
+  /** โหลดภาพรวมคะแนนครั้งแรกเมื่อเปิดแท็บ */
+  ngOnInit(): void {
+    this.narrowQuery?.addEventListener('change', this.onNarrowChange);
+    this.load();
+  }
+
+  /** ยกเลิก request ที่ค้างอยู่ทั้งหมด กันผลตอบกลับมาเขียนทับหลังออกจากหน้า */
+  ngOnDestroy(): void {
+    this.request.unsubscribe();
+    this.detailRequest.unsubscribe();
+    this.summaryRequest.unsubscribe();
+    this.rankRequest.unsubscribe();
+    this.narrowQuery?.removeEventListener('change', this.onNarrowChange);
+  }
+
+  /** Rounds shown as columns, oldest first (sorted by roundNo: the API does not promise an order). */
+  get windowRounds(): CompetitionRound[] {
+    if (!this.overview) return [];
+    const wanted = new Set(this.overview.scoreRounds);
+    return this.overview.rounds.filter((round) => wanted.has(round.roundNo)).sort((a, b) => a.roundNo - b.roundNo);
+  }
+
+  /** Newest round with any recorded entry: what "latest score" means across the guild. */
+  get latestRound(): CompetitionRound | null {
+    return this.overview ? latestRecordedRound(this.overview.rounds, this.overview.members) : null;
+  }
+
+  /** Newest round that exists but has no entry for anyone yet (e.g. a round created ahead of the race). */
+  get pendingRound(): CompetitionRound | null {
+    if (!this.overview?.rounds.length) return null;
+    const newest = this.overview.rounds.reduce((max, round) => (round.roundNo > max.roundNo ? round : max));
+    const latest = this.latestRound;
+    return !latest || newest.roundNo > latest.roundNo ? newest : null;
+  }
+
+  /** แปลงสมาชิกทุกคนเป็นแถวตาราง (ชื่อ, คะแนนแต่ละรอบใน window, คะแนนรอบล่าสุด) ยังไม่กรองหรือเรียง */
+  get allRows(): RosterRow[] {
+    if (!this.overview) return [];
+    const { passThreshold: threshold } = this.overview;
+    const latestRound = this.latestRound;
+    const windowRounds = this.windowRounds;
+    return this.overview.members.map((member) => {
+      const name = member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName;
+      const scores = new Map(member.scores.map((score) => [score.roundNo, score]));
+      return {
+        member,
+        name,
+        cells: windowRounds.map((round) => cellFor(round, scores.get(round.roundNo), threshold)),
+        latest: latestRound ? cellFor(latestRound, scores.get(latestRound.roundNo), threshold) : null,
+      };
+    });
+  }
+
+  /** แถวที่แสดงจริง: กรองด้วยคำค้นกับสถานะรอบล่าสุด แล้วเรียงตามที่เลือก (คะแนนว่างอยู่ท้ายสุด) */
+  get rows(): RosterRow[] {
+    // Spaces are ignored on both sides: "เสี่ยว ฮวา" finds "เสี่ยวฮวา" (the same rule as the flower searches and the seeds page member box).
+    const term = this.normalize(this.query).replace(/\s/gu, '');
+    // Rounds exist but none has any entry yet: everyone is waiting to be recorded, so "รอบันทึก" matches every row.
+    const noneRecorded = this.noneRecorded;
+    const rows = this.allRows.filter((row) => {
+      if (term && !this.normalize(row.name).replace(/\s/gu, '').includes(term)) return false;
+      const state = row.latest?.state;
+      if (this.filter === 'fail') return state === 'fail';
+      if (this.filter === 'noScore') return state === 'noScore';
+      if (this.filter === 'pending') return state === 'pending' || (noneRecorded && !row.latest);
+      return true;
+    });
+    /** เทียบชื่อสองแถวตามลำดับตัวอักษรไทย ใช้เรียงและตัดสินเมื่อค่าที่เรียงเท่ากัน */
+    const byName = (a: RosterRow, b: RosterRow) => a.name.localeCompare(b.name, 'th');
+    if (this.sort === 'name') return rows.sort(byName);
+    if (this.sort === 'donation')
+      return rows.sort((a, b) => (b.member.donation?.total ?? -1) - (a.member.donation?.total ?? -1) || byName(a, b));
+    return rows.sort((a, b) => (b.latest?.score ?? -1) - (a.latest?.score ?? -1) || byName(a, b));
+  }
+
+  /** มีรอบแข่งแล้วแต่ยังไม่มีรายการบันทึกของใครเลย (คอลัมน์ล่าสุดแสดง 'ยังไม่มีคะแนน') */
+  get noneRecorded(): boolean {
+    return !!this.overview?.rounds.length && !this.latestRound;
+  }
+
+  /** นับจำนวนสมาชิกที่สถานะรอบล่าสุดตรงกับ state ที่ระบุ ใช้โชว์ตัวเลขสรุป */
+  count(state: 'fail' | 'noScore' | 'pending'): number {
+    return this.allRows.filter((row) => row.latest?.state === state).length;
+  }
+
+  /** แถวของสมาชิกที่เปิดรายละเอียดอยู่ หรือ null ถ้ายังไม่ได้เลือก */
+  get selected(): RosterRow | null {
+    return this.allRows.find((row) => row.member.memberId === this.selectedId) ?? null;
+  }
+
+  /** โหลด overview จาก API (ยกเลิกคำขอเก่าก่อน) ถ้าเปิดโหมดทุกรอบและมีรอบใหม่เพิ่มจะขอซ้ำอีกครั้งให้ครบ แล้วส่ง overviewChange ให้แท็บบันทึกคะแนน */
+  load(): void {
+    this.request.unsubscribe();
+    this.loading = true;
+    this.errorMessage = '';
+    const windowSize = this.showAllRounds ? Math.max(1, this.overview?.rounds.length ?? 6) : undefined;
+    this.request = this.api.overview(windowSize).subscribe({
+      next: (overview) => {
+        // A round added since the last load can widen "all rounds"; ask once more for the full set.
+        if (this.showAllRounds && (windowSize ?? 0) < overview.rounds.length) {
+          this.overview = overview;
+          this.load();
+          return;
+        }
+        this.overview = overview;
+        this.loading = false;
+        this.overviewChange.emit(overview);
+        // Keep the chosen summary round if it still exists, otherwise default to the latest recorded (or newest) round.
+        if (this.summaryRoundNo === null || !overview.rounds.some((round) => round.roundNo === this.summaryRoundNo))
+          this.summaryRoundNo = (this.latestRound ?? this.roundsNewestFirst[0])?.roundNo ?? null;
+        this.loadSummary();
+        this.loadRanks();
+        // Rounds or the pass threshold may have changed: re-derive the open member's rows from the new overview.
+        this.rebuildDetailCells();
+        if (this.selectedId && !overview.members.some((member) => member.memberId === this.selectedId))
+          this.closeDetail();
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        this.loading = false;
+        this.errorMessage = toApiError(error).message;
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  /** รอบทั้งหมดเรียงใหม่ไปเก่า สำหรับตัวเลือกรอบของสรุปผล */
+  get roundsNewestFirst(): CompetitionRound[] {
+    return [...(this.overview?.rounds ?? [])].sort((a, b) => b.roundNo - a.roundNo);
+  }
+
+  /** ข้อความสรุปของรอบที่เลือก หรือ '' ถ้ายังโหลดไม่เสร็จหรือรอบนั้นยังไม่มีผลเลย */
+  get summaryText(): string {
+    const summary = this.summary;
+    return summary && summary.roundNo === this.summaryRoundNo && hasAnyResult(summary)
+      ? leagueSummaryText(summary)
+      : '';
+  }
+
+  /** ปุ่มคัดลอกใช้ได้เมื่อโหลดสรุปของรอบที่เลือกแล้ว และรอบนั้นมีผลบันทึกอย่างน้อยหนึ่งคน */
+  get canCopy(): boolean {
+    return !this.summaryLoading && !!this.summaryText;
+  }
+
+  /** อันดับของสมาชิกในรอบล่าสุดที่มีผล (จาก API) หรือ null ถ้ายังไม่โหลด */
+  standingFor(memberId: string): StandingEntry | null {
+    return this.rankStandings?.entries.find((entry) => entry.memberId === memberId) ?? null;
+  }
+
+  /** เลือกรอบของสรุปผลแล้วโหลดตารางอันดับของรอบนั้น */
+  selectSummaryRound(roundNo: number | string): void {
+    this.summaryRoundNo = Number(roundNo);
+    this.copyStatus = '';
+    this.loadSummary();
+  }
+
+  /** โหลดตารางอันดับของรอบที่เลือกสำหรับสรุปผล (ยกเลิกคำขอเก่าก่อน) */
+  loadSummary(): void {
+    this.summaryRequest.unsubscribe();
+    this.summary = null;
+    this.summaryError = '';
+    const roundNo = this.summaryRoundNo;
+    if (roundNo === null) {
+      this.summaryLoading = false;
+      return;
+    }
+    this.summaryLoading = true;
+    this.summaryRequest = this.api.standings(roundNo).subscribe({
+      next: (standings) => {
+        if (roundNo !== this.summaryRoundNo) return;
+        this.summary = standings;
+        this.summaryLoading = false;
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        if (roundNo !== this.summaryRoundNo) return;
+        this.summaryLoading = false;
+        this.summaryError = toApiError(error).message;
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  /** โหลดอันดับของรอบล่าสุดที่มีผล ถ้าโหลดไม่ได้ ตารางยังใช้งานได้ เพียงไม่แสดงอันดับ */
+  private loadRanks(): void {
+    this.rankRequest.unsubscribe();
+    const latest = this.latestRound;
+    if (!latest) {
+      this.rankStandings = null;
+      return;
+    }
+    this.rankRequest = this.api.standings(latest.roundNo).subscribe({
+      next: (standings) => {
+        this.rankStandings = standings;
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.rankStandings = null;
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
+
+  /** คัดลอกข้อความสรุปไปคลิปบอร์ด ถ้าเบราว์เซอร์ไม่ยอม ให้ผู้ใช้เลือกข้อความในกล่องตัวอย่างเอง */
+  async copySummary(): Promise<void> {
+    const text = this.summaryText;
+    if (!text) return;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      copied = copyWithSelection(text);
+    }
+    this.copyStatus = copied ? 'คัดลอกแล้ว วางในแชตกิลด์ได้เลย' : 'คัดลอกอัตโนมัติไม่ได้ เลือกข้อความในกล่องด้านล่างแล้วคัดลอกเอง';
+    this.changeDetector.markForCheck();
+  }
+
+  /** สลับระหว่างแสดง 6 รอบล่าสุดกับทุกรอบ แล้วโหลดข้อมูลใหม่ให้ตรงกับช่วงรอบ */
+  toggleAllRounds(): void {
+    this.showAllRounds = !this.showAllRounds;
+    this.load();
+  }
+  /** เปลี่ยนตัวกรองสถานะรอบล่าสุด */
+  setFilter(filter: RosterFilter): void {
+    this.filter = filter;
+  }
+  /** ล้างคำค้นและตัวกรองกลับเป็นค่าเริ่มต้น */
+  resetFilters(): void {
+    this.query = '';
+    this.filter = 'all';
+    // The button sits in the empty state that is about to disappear; keep the keyboard on the search box.
+    document.getElementById('roster-search')?.focus();
+  }
+
+  /** เปิดรายละเอียดสมาชิก โหลดคะแนนทุกรอบกับประวัติบริจาคพร้อมกัน ทิ้งผลถ้าผู้ใช้เปลี่ยนไปเลือกคนอื่นก่อนโหลดเสร็จ */
+  open(row: RosterRow, moveFocus = true): void {
+    this.detailRequest.unsubscribe();
+    if (moveFocus && !this.selectedId && document.activeElement instanceof HTMLElement)
+      this.opener = document.activeElement;
+    this.selectedId = row.member.memberId;
+    this.detailCells = [];
+    this.detailDonations = null;
+    this.detailError = '';
+    this.detailLoading = true;
+    const memberId = row.member.memberId;
+    this.detailRequest = forkJoin({
+      scores: this.api.memberScores(memberId),
+      donations: this.api.donations(memberId),
+    }).subscribe({
+      next: ({ scores, donations }) => {
+        if (memberId !== this.selectedId || !this.overview) return;
+        this.detailScores = scores;
+        this.detailDonations = newestDonationsFirst(donations);
+        this.detailLoading = false;
+        this.rebuildDetailCells();
+        this.changeDetector.markForCheck();
+      },
+      error: (error: unknown) => {
+        if (memberId !== this.selectedId) return;
+        this.detailLoading = false;
+        this.detailError = toApiError(error).message;
+        this.changeDetector.markForCheck();
+      },
+    });
+    // Put the keyboard inside the panel or modal, on its close button (also after "ลองใหม่" re-renders the retry button away).
+    if (moveFocus) {
+      this.changeDetector.detectChanges();
+      document.querySelector<HTMLElement>(this.wide ? 'section.detail .close' : 'dialog[open] .close')?.focus();
+    }
+  }
+
+  /** กด Esc เพื่อปิดแผงข้าง (โหมดจอกว้าง) ส่วน modal จอแคบจัดการ Esc เองผ่าน event cancel ของ <dialog> */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.selectedId && this.wide) this.closeDetail();
+  }
+
+  /** ปิดรายละเอียดและล้างข้อมูลของสมาชิกที่เลือก พร้อมยกเลิกคำขอที่ค้าง */
+  closeDetail(): void {
+    this.detailRequest.unsubscribe();
+    this.selectedId = '';
+    this.detailCells = [];
+    this.detailScores = [];
+    this.detailDonations = null;
+    this.opener?.focus();
+    this.opener = null;
+  }
+
+  /** สร้างแถวคะแนนทุกรอบของสมาชิกที่เปิดอยู่จากคะแนนดิบ + overview ล่าสุด (ล่าสุดอยู่บน) ไม่ทำอะไรถ้ายังโหลดไม่เสร็จ */
+  private rebuildDetailCells(): void {
+    if (!this.overview || !this.selectedId || this.detailLoading || this.detailError) return;
+    this.detailCells = cellsFor(this.overview.rounds, this.detailScores, this.overview.passThreshold).reverse();
+  }
+
+  /** นับจำนวนรอบที่ไม่ผ่านเกณฑ์ (state = fail) ในรายการ cell */
+  failCount(cells: ScoreCell[]): number {
+    return cells.filter((cell) => cell.state === 'fail').length;
+  }
+  /** จำนวนรอบที่มีคะแนนตัวเลข (ผ่านหรือไม่ผ่าน) ใช้เป็นตัวหารของ 'ไม่ผ่านเกณฑ์ X จาก Y รอบ' ไม่นับรอบที่ไม่อยู่ในกิลด์ ไม่มีคะแนน หรือยังไม่บันทึก */
+  scoredCount(cells: ScoreCell[]): number {
+    return cells.filter((cell) => cell.state === 'pass' || cell.state === 'fail').length;
+  }
+  /** trackBy ของแถวสมาชิก ใช้ memberId เป็นตัวระบุ */
+  trackMember(_: number, row: RosterRow): string {
+    return row.member.memberId;
+  }
+  /** trackBy ของรอบ ใช้เลขรอบเป็นตัวระบุ */
+  trackRound(_: number, item: { roundNo: number }): number {
+    return item.roundNo;
+  }
+
+  /** เรียกหลังผู้ดูแลแก้คะแนนหรือยอดบริจาค: โหลดภาพรวมใหม่ และโหลดรายละเอียดของคนที่เปิดอยู่ซ้ำ */
+  onAdminChanged(): void {
+    this.load();
+    if (this.selected) this.open(this.selected, false);
+  }
+
+  /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก ใช้กับช่องค้นหา */
+  private normalize(value: string): string {
+    return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
+  }
+}
+
+/** วิธีสำรองเมื่อไม่มี Clipboard API (เช่นหน้าไม่ใช่ https): ใช้ textarea ชั่วคราวกับ execCommand('copy') */
+function copyWithSelection(text: string): boolean {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  try {
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    area.remove();
+  }
+}

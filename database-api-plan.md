@@ -475,7 +475,7 @@ SERVER_PORT=8082
 - `AuthService`
 - `AuthInterceptor` สำหรับ Bearer Firebase ID token
 - `AuthGuard`, `AdminGuard`
-- `SeedInventoryService`
+- `LegacyBrowserFlowerInventoryService`
 - `MemberAdminService`
 - `FlowerService`
 - global API/Firebase error mapper
@@ -522,8 +522,8 @@ Firestore ไม่รองรับ contains search แบบฐานข้�
 
 ### 11.1 Source
 
-- `member.ts`
-- `starter-flowers.ts`
+- `starter-guild-members.ts`
+- `starter-flower-names.ts`
 - localStorage export จากแต่ละ browser
 
 ### 11.2 Export
@@ -673,7 +673,7 @@ mvn clean verify
 ### Phase 3 — UI integration
 
 1. login/change-password ตาม Firebase Auth flow
-2. เปลี่ยน SeedInventoryService
+2. เปลี่ยน LegacyBrowserFlowerInventoryService
 3. ปรับ member seeds page
 4. ปรับ overview page
 5. ปรับเพิ่ม flower/error/conflict state

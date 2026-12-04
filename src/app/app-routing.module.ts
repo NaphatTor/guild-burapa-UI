@@ -16,7 +16,7 @@ export const APP_ROUTES: Routes = [
     path: 'inventory',
     canActivate: [memberGuard],
     canActivateChild: [memberGuard],
-    loadChildren: () => import('./modules/seed-inventory/seed-inventory.module').then((m) => m.SeedInventoryModule),
+    loadChildren: () => import('./modules/flower-inventory/flower-inventory.module').then((m) => m.FlowerInventoryModule),
   },
   {
     path: 'admin',

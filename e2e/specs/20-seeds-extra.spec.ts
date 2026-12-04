@@ -22,7 +22,7 @@ function answerNext(page: Page, accept: boolean, seen: string[] = []) {
 async function recheckProfile(page: Page) {
   await page.evaluate(() => {
     const ng = (window as any).ng;
-    ng.getComponent(document.querySelector('app-member-seeds-page')).auth.retryProfile();
+    ng.getComponent(document.querySelector('app-member-flower-inventory-page')).auth.retryProfile();
   });
 }
 

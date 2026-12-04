@@ -11,21 +11,21 @@ import { FlowerApiService } from '../../src/app/core/api/flower-api.service';
 import { InventoryApiService } from '../../src/app/core/api/inventory-api.service';
 import { AdminApiService } from '../../src/app/core/api/admin-api.service';
 import { PerformanceApiService } from '../../src/app/core/api/performance-api.service';
-import { LotusIconComponent } from '../../src/app/modules/seed-inventory/components/lotus-icon.component';
-import { SearchIconComponent, SaveIconComponent, CheckIconComponent } from '../../src/app/modules/seed-inventory/components/member-seeds-icons.component';
-import { MemberPerformanceStripComponent } from '../../src/app/modules/seed-inventory/components/member-performance-strip/member-performance-strip.component';
-import { GuildRosterComponent } from '../../src/app/modules/seed-inventory/components/guild-roster/guild-roster.component';
-import { PerformanceAdminComponent } from '../../src/app/modules/seed-inventory/components/performance-admin/performance-admin.component';
-import { ScoreHistoryComponent } from '../../src/app/modules/seed-inventory/components/score-history/score-history.component';
+import { LotusIconComponent } from '../../src/app/modules/flower-inventory/components/lotus-icon.component';
+import { SearchIconComponent, SaveIconComponent, CheckIconComponent } from '../../src/app/modules/flower-inventory/components/flower-inventory-icons.component';
+import { MemberScoreAndDonationSummaryComponent } from '../../src/app/modules/flower-inventory/components/member-score-and-donation-summary/member-score-and-donation-summary.component';
+import { LeagueMemberStandingsComponent } from '../../src/app/modules/flower-inventory/components/league-member-standings/league-member-standings.component';
+import { LeagueScoreManagementComponent } from '../../src/app/modules/flower-inventory/components/league-score-management/league-score-management.component';
+import { LeagueScoreEditHistoryComponent } from '../../src/app/modules/flower-inventory/components/league-score-edit-history/league-score-edit-history.component';
 import { ApiError } from '../../src/app/core/api/api-error';
 import { stripDigitGrouping } from '../../src/app/shared/validation/integer-range.directive';
-import { MemberSeedsPageComponent } from '../../src/app/modules/seed-inventory/pages/member-seeds/member-seeds-page.component';
-import { GuildLeaguePageComponent } from '../../src/app/modules/seed-inventory/pages/guild-league/guild-league-page.component';
-import { GuildOverviewPageComponent } from '../../src/app/modules/seed-inventory/pages/guild-overview/guild-overview-page.component';
+import { MemberFlowerInventoryPageComponent } from '../../src/app/modules/flower-inventory/pages/member-flower-inventory/member-flower-inventory-page.component';
+import { GuildLeagueScoresPageComponent } from '../../src/app/modules/flower-inventory/pages/guild-league-scores/guild-league-scores-page.component';
+import { GuildFlowerInventoryPageComponent } from '../../src/app/modules/flower-inventory/pages/guild-flower-inventory/guild-flower-inventory-page.component';
 import { AdminPageComponent } from '../../src/app/modules/admin/admin-page.component';
-import { RegistrationsComponent } from '../../src/app/modules/admin/registrations.component';
+import { RegistrationApprovalComponent } from '../../src/app/modules/admin/registration-approval.component';
 import { LoginPageComponent } from '../../src/app/core/auth/login-page.component';
-import { showBootstrapError } from '../../src/app/core/bootstrap-error';
+import { showBootstrapError } from '../../src/app/core/app-startup-error';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { adminGuard, memberGuard } from '../../src/app/core/auth/auth.guards';
@@ -34,7 +34,7 @@ import { AppShellComponent } from '../../src/app/core/components/app-shell/app-s
 import { ThemeToggleComponent } from '../../src/app/shared/theme-toggle/theme-toggle.component';
 import { THEME_STORAGE_KEY } from '../../src/app/core/theme/theme.service';
 import type { AuthState } from '../../src/app/core/auth/auth.models';
-import type { FlowerSummary, InventoryRow, MemberSummary, PerformanceOverview, ScoreWrite, SeedInventory } from '../../src/app/core/api/api.models';
+import type { FlowerSummary, GuildFlowerInventoryRow, MemberSummary, PerformanceOverview, ScoreWrite, MemberFlowerInventory } from '../../src/app/core/api/api.models';
 
 // Default performance API: no rounds and no results, so the existing seed tests see only an empty strip.
 const emptyPerformance = {
@@ -46,10 +46,10 @@ const emptyPerformance = {
   donations: () => of({ memberId: 'm1', latest: null, updates: [] })
 };
 @NgModule({
-  declarations: [MemberSeedsPageComponent, GuildOverviewPageComponent, GuildLeaguePageComponent, MemberPerformanceStripComponent,
-    GuildRosterComponent, PerformanceAdminComponent, ScoreHistoryComponent],
+  declarations: [MemberFlowerInventoryPageComponent, GuildFlowerInventoryPageComponent, GuildLeagueScoresPageComponent, MemberScoreAndDonationSummaryComponent,
+    LeagueMemberStandingsComponent, LeagueScoreManagementComponent, LeagueScoreEditHistoryComponent],
   imports: [SharedModule, LotusIconComponent, SearchIconComponent, SaveIconComponent, CheckIconComponent],
-  exports: [MemberSeedsPageComponent, GuildOverviewPageComponent],
+  exports: [MemberFlowerInventoryPageComponent, GuildFlowerInventoryPageComponent],
   providers: [{ provide: PerformanceApiService, useValue: emptyPerformance }]
 })
 class InventoryDomTestModule {}
@@ -61,7 +61,7 @@ const flowers: FlowerSummary[] = [
   { flowerId: 'red', name: 'กุหลาบแดง', normalizedName: 'กุหลาบแดง', active: true },
   { flowerId: 'lily', name: 'Lily', normalizedName: 'lily', active: true }
 ];
-const rows: InventoryRow[] = flowers.map((flower) => ({ flowerId: flower.flowerId, name: flower.name,
+const rows: GuildFlowerInventoryRow[] = flowers.map((flower) => ({ flowerId: flower.flowerId, name: flower.name,
   owners: flower.flowerId === 'red' ? [member] : [] }));
 const auth = () => ({ state$: new BehaviorSubject<AuthState>({ status: 'authenticated', uid: 'admin', message: '',
   profile: { uid: 'admin', username: 'admin', role: 'ADMIN', memberId: null, active: true } }), retryProfile() {} });
@@ -75,14 +75,14 @@ function input(root: HTMLElement, selector: string, value: string): void {
 }
 
 async function memberFixture() {
-  const seeds = new Subject<SeedInventory>(), save = new Subject<SeedInventory>();
+  const seeds = new Subject<MemberFlowerInventory>(), save = new Subject<MemberFlowerInventory>();
   const session = memberAuth();
   await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
     provideZonelessChangeDetection(), provideRouter([]), { provide: AuthService, useValue: session },
     { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => seeds, saveSeeds: () => save } },
     { provide: FlowerApiService, useValue: { list: () => of(flowers) } }
   ] }).compileComponents();
-  const fixture = TestBed.createComponent(MemberSeedsPageComponent);
+  const fixture = TestBed.createComponent(MemberFlowerInventoryPageComponent);
   fixture.autoDetectChanges(); await fixture.whenStable();
   return { fixture, root: fixture.nativeElement as HTMLElement, seeds, save, session };
 }
@@ -102,7 +102,7 @@ test('ADMIN opens the inventory page with no member chosen and no edit tools', a
     { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => { throw new Error('no inventory read before a member is chosen'); }, saveSeeds: () => new Subject() } },
     { provide: FlowerApiService, useValue: { list: () => of(flowers) } }
   ] }).compileComponents();
-  const fixture = TestBed.createComponent(MemberSeedsPageComponent);
+  const fixture = TestBed.createComponent(MemberFlowerInventoryPageComponent);
   fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
   const select = root.querySelector<HTMLSelectElement>('#member-select')!;
@@ -153,14 +153,14 @@ test('Member Seeds DOM offers a substring name but hides exact normalized duplic
 });
 
 async function overviewFixture() {
-  const response = new Subject<InventoryRow[]>();
+  const response = new Subject<GuildFlowerInventoryRow[]>();
   await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
     provideZonelessChangeDetection(), provideRouter([]), { provide: AuthService, useValue: auth() },
     { provide: InventoryApiService, useValue: { list: () => response } },
     { provide: MemberApiService, useValue: { list: () => of([member]) } },
     { provide: FlowerApiService, useValue: { list: () => of(flowers) } }
   ] }).compileComponents();
-  const fixture = TestBed.createComponent(GuildOverviewPageComponent);
+  const fixture = TestBed.createComponent(GuildFlowerInventoryPageComponent);
   fixture.autoDetectChanges(); await fixture.whenStable();
   return { fixture, root: fixture.nativeElement as HTMLElement, response };
 }
@@ -188,8 +188,8 @@ for (const role of ['MEMBER', 'ADMIN'] as const) {
   test(`${role} can carry an unmatched Thai flower name from the overview to the add form`, async () => {
     await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
       provideZonelessChangeDetection(), provideRouter([
-        { path: 'inventory/overview', component: GuildOverviewPageComponent },
-        { path: 'inventory/member', component: MemberSeedsPageComponent }
+        { path: 'inventory/overview', component: GuildFlowerInventoryPageComponent },
+        { path: 'inventory/member', component: MemberFlowerInventoryPageComponent }
       ]),
       { provide: AuthService, useValue: role === 'MEMBER' ? memberAuth() : auth() },
       { provide: InventoryApiService, useValue: { list: () => of(rows) } },
@@ -309,11 +309,11 @@ test('Google registration DOM validates credentials, submits chosen username and
 test('Registration admin DOM renders asynchronous requests, approves selected mapping and cancels on logout', async () => {
   const session = auth(); const list = new Subject<import('../../src/app/core/auth/auth.models').Registration[]>();
   const approved = new Subject<unknown>(); const writes: string[][] = [];
-  await TestBed.configureTestingModule({ imports: [RegistrationsComponent], providers: [provideZonelessChangeDetection(),
+  await TestBed.configureTestingModule({ imports: [RegistrationApprovalComponent], providers: [provideZonelessChangeDetection(),
     { provide: AuthService, useValue: session },
     { provide: AdminApiService, useValue: { registrations: () => list, approveRegistration: (...args: string[]) => { writes.push(args); return approved; } } }
   ] }).compileComponents();
-  const fixture = TestBed.createComponent(RegistrationsComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+  const fixture = TestBed.createComponent(RegistrationApprovalComponent); fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
   await later(() => { list.next([{ uid: 'new', username: 'newmember', gameName: 'New Player', email: 'new@example.test', status: 'PENDING' }]); list.complete(); });
   await fixture.whenStable(); assert.match(root.textContent!, /New Player/);
@@ -619,10 +619,10 @@ test('Member strip shows latest recorded round, pending round and cumulative don
       donations: () => of({ memberId: 'm1', latest: { total: 6980, recordedOn: '2026-10-25' },
         updates: [{ total: 6980, recordedOn: '2026-10-25' }, { total: 4710, recordedOn: '2026-10-11' }] }) } }
   ] }).compileComponents();
-  const fixture = TestBed.createComponent(MemberSeedsPageComponent);
+  const fixture = TestBed.createComponent(MemberFlowerInventoryPageComponent);
   fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
-  const strip = root.querySelector('app-member-performance-strip')!;
+  const strip = root.querySelector('app-member-score-and-donation-summary')!;
   assert.ok(strip, 'strip renders above the seed card');
   assert.match(strip.textContent!, /คะแนนล่าสุด · รอบ 6 \(25 ต\.ค\. 69\)/);
   assert.match(strip.textContent!, /1,021/); assert.match(strip.textContent!, /ผ่านเกณฑ์ 230/);
@@ -647,10 +647,10 @@ test('Member strip failure stays inside the strip and never blocks seeds', async
     { provide: FlowerApiService, useValue: { list: () => of(flowers) } },
     { provide: PerformanceApiService, useValue: { ...emptyPerformance, rounds: () => throwError(() => new ApiError('DATA_UNAVAILABLE', 503)) } }
   ] }).compileComponents();
-  const fixture = TestBed.createComponent(MemberSeedsPageComponent);
+  const fixture = TestBed.createComponent(MemberFlowerInventoryPageComponent);
   fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
-  assert.match(root.querySelector('app-member-performance-strip [role="alert"]')!.textContent!, /ข้อมูลเมล็ดพันธุ์ยังใช้งานได้ตามปกติ/);
+  assert.match(root.querySelector('app-member-score-and-donation-summary [role="alert"]')!.textContent!, /ข้อมูลเมล็ดพันธุ์ยังใช้งานได้ตามปกติ/);
   assert.match(root.querySelector('.chips')!.textContent!, /กุหลาบแดง/);
   assert.equal(root.querySelector<HTMLInputElement>('#seed-search')!.disabled, false);
 });
@@ -666,7 +666,7 @@ async function rosterFixture(role: 'ADMIN' | 'MEMBER', saves: { round: number; e
     { provide: PerformanceApiService, useValue: { ...emptyPerformance, overview: () => of(perfOverview()),
       saveScores: (round: number, entries: ScoreWrite[]) => { saves.push({ round, entries }); return of(undefined); } } }
   ] }).compileComponents();
-  const fixture = TestBed.createComponent(GuildLeaguePageComponent);
+  const fixture = TestBed.createComponent(GuildLeagueScoresPageComponent);
   fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
   return { fixture, root };
@@ -698,7 +698,7 @@ test('League name searches ignore spaces, and a grouped round number is read lik
   input(root, '#roster-search', 'DOM  Pla yer'); await fixture.whenStable();
   assert.equal(root.querySelectorAll('tbody tr').length, 1);
   root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
-  const admin = root.querySelector('app-performance-admin') as HTMLElement;
+  const admin = root.querySelector('app-league-score-management') as HTMLElement;
   input(admin, '#score-member-filter', 'lowplayer'); await fixture.whenStable();
   assert.equal(admin.querySelectorAll('.score-rows li').length, 1); assert.match(admin.querySelector('.score-rows li')!.textContent!, /Low Player/);
   assert.doesNotMatch(admin.querySelector('.row-filter')!.textContent!, /แถวที่ซ่อนอยู่/, 'no "hidden edits" note while nothing is edited');
@@ -711,7 +711,7 @@ test('ADMIN saves only changed score entries and clears back to not recorded', a
   const saves: { round: number; entries: ScoreWrite[] }[] = [];
   const { fixture, root } = await rosterFixture('ADMIN', saves);
   root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
-  const admin = root.querySelector('app-performance-admin')!;
+  const admin = root.querySelector('app-league-score-management')!;
   assert.match(admin.querySelector('#admin-round')!.textContent!, /รอบ 7/);
   // Round 7 has nothing stored. Enter 0 for DOM Player and mark Board Missing as absent.
   input(admin as HTMLElement, '#score-m1', '0'); await fixture.whenStable();
@@ -727,7 +727,7 @@ test('ADMIN saves only changed score entries and clears back to not recorded', a
 
 async function openPaste(fixture: { whenStable(): Promise<unknown> }, root: HTMLElement) {
   root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
-  const admin = root.querySelector('app-performance-admin') as HTMLElement;
+  const admin = root.querySelector('app-league-score-management') as HTMLElement;
   admin.querySelector<HTMLButtonElement>('#paste-open')!.click(); await fixture.whenStable();
   return admin;
 }
@@ -741,7 +741,7 @@ test('ADMIN pastes names and scores: preview shows old/new and problems, saves o
   const saves: { round: number; entries: ScoreWrite[] }[] = [];
   const { fixture, root } = await rosterFixture('ADMIN', saves);
   root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
-  const admin = root.querySelector('app-performance-admin') as HTMLElement;
+  const admin = root.querySelector('app-league-score-management') as HTMLElement;
   admin.querySelector<HTMLSelectElement>('#admin-round')!.value = admin.querySelector<HTMLSelectElement>('#admin-round')!.options[1].value;
   admin.querySelector<HTMLSelectElement>('#admin-round')!.dispatchEvent(new Event('change')); await fixture.whenStable();
   assert.match(admin.querySelector<HTMLSelectElement>('#admin-round')!.selectedOptions[0].textContent!, /รอบ 6/);
@@ -787,7 +787,7 @@ test('ADMIN picks the right member for duplicate in-game names and skips a row',
     { provide: PerformanceApiService, useValue: { ...emptyPerformance, overview: () => of(overview),
       saveScores: (round: number, entries: ScoreWrite[]) => { saves.push({ round, entries }); return of(undefined); } } }
   ] }).compileComponents();
-  const fixture = TestBed.createComponent(GuildLeaguePageComponent);
+  const fixture = TestBed.createComponent(GuildLeagueScoresPageComponent);
   fixture.autoDetectChanges(); await fixture.whenStable();
   const admin = await openPaste(fixture, fixture.nativeElement as HTMLElement);
   textarea(admin, 'Twin,400\nDOM Player,700\nDOM Player,710'); await fixture.whenStable();
@@ -816,7 +816,7 @@ test('A failed paste save keeps the text and preview for another try', async () 
     { provide: PerformanceApiService, useValue: { ...emptyPerformance, overview: () => of(perfOverview()),
       saveScores: (_: number, entries: ScoreWrite[]) => { saves.push(entries); return fail ? throwError(() => new ApiError('DATA_UNAVAILABLE', 503)) : of(undefined); } } }
   ] }).compileComponents();
-  const fixture = TestBed.createComponent(GuildLeaguePageComponent);
+  const fixture = TestBed.createComponent(GuildLeagueScoresPageComponent);
   fixture.autoDetectChanges(); await fixture.whenStable();
   const admin = await openPaste(fixture, fixture.nativeElement as HTMLElement);
   textarea(admin, 'Low Player\t0'); await fixture.whenStable();
@@ -834,7 +834,7 @@ test('A failed paste save keeps the text and preview for another try', async () 
 test('Paste is blocked while one-by-one edits are unsaved', async () => {
   const { fixture, root } = await rosterFixture('ADMIN');
   root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
-  const admin = root.querySelector('app-performance-admin') as HTMLElement;
+  const admin = root.querySelector('app-league-score-management') as HTMLElement;
   input(admin, '#score-m1', '5'); await fixture.whenStable();
   assert.equal(admin.querySelector<HTMLButtonElement>('#paste-open')!.disabled, true);
   assert.match(admin.textContent!, /บันทึกหรือยกเลิกคะแนนที่กรอกทีละคนก่อน/);
@@ -886,7 +886,7 @@ test('Member Seeds finder tells partial matches, no match and exact match apart,
   assert.doesNotMatch(root.querySelector('.finder')!.textContent!, /ไม่พบ/);
   input(root, '#seed-search', 'lily'); await fixture.whenStable();
   assert.match(root.querySelector('.finder')!.textContent!, /มี “lily” ในรายการแล้ว/);
-  const page = fixture.componentInstance as MemberSeedsPageComponent;
+  const page = fixture.componentInstance as MemberFlowerInventoryPageComponent;
   assert.equal(page.confirmLeave(), true, 'nothing to lose, leave without asking');
   input(root, '#seed-search', ''); await fixture.whenStable();
   root.querySelector<HTMLButtonElement>('.flower-card')!.click(); await fixture.whenStable();

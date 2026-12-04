@@ -1,4 +1,4 @@
-import { TH } from './th';
+import { TH } from './thai-messages';
 
 /** รวม key แบบ 'หมวด.ชื่อ' จากโครงของ bundle เพื่อให้ template ตรวจ key ที่สะกดผิดได้ตอน build */
 type KeyPaths<T, Prefix extends string = ''> = {
