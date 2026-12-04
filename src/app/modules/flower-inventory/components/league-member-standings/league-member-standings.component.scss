@@ -64,6 +64,12 @@
 .summary-head button {
   flex: none;
 }
+/* Phone: the round picker gets its own full row; sharing it with the title cut "รอบ 11 · 29 พ.ย. 69" short. */
+@media (max-width: 600px) {
+  .summary-head select {
+    flex-basis: 100%;
+  }
+}
 .provisional {
   margin: 0;
   color: var(--warn);
@@ -114,6 +120,9 @@
 .roster {
   flex: 999 1 560px;
   min-width: 0;
+  /* The table switches to cards by the roster's own width (see @container below), not the screen's:
+     the sidebar and the detail panel take room too, and between 761 and ~1500 px the table no longer fit. */
+  container: roster / inline-size;
   display: grid;
   gap: 12px;
 }
@@ -472,6 +481,11 @@ td.latest-col.fail small {
   .stat strong {
     font-size: 22px;
   }
+}
+
+/* Roster narrower than the full table (name + 6 rounds + latest + donation ≈ 800 px): show one card per member instead of
+   a table that scrolls sideways with the latest score and donation off screen and rows three lines tall. */
+@container roster (max-width: 840px) {
   .round-col {
     display: none;
   }

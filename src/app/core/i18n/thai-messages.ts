@@ -229,6 +229,8 @@ export const TH = {
     exactNotSelected: 'มีชื่อที่ตรงกับ “{query}” ในรายการ แต่ยังไม่ได้เลือก กดปุ่ม',
     all: 'ทั้งหมด',
     exactNotSelectedAfter: 'เพื่อดูการ์ดแล้วเลือก',
+    hiddenUnselected: 'มีอีก {count} ชื่อที่ตรงกันแต่ยังไม่ได้เลือก จึงไม่แสดงในตัวกรองนี้ กดปุ่ม',
+    hiddenUnselectedAfter: 'เพื่อดูก่อนเพิ่มชื่อใหม่',
     refreshingFlowers: 'กำลังปรับปรุงรายชื่อดอกไม้…',
     reloadFlowers: 'โหลดรายชื่อดอกไม้ล่าสุด',
     filterList: 'กรองรายการ',

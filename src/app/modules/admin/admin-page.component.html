@@ -12,13 +12,7 @@
 </section>
 <!-- ข้อความเมื่อเข้าไม่ได้ พร้อมปุ่มให้ลองตรวจสิทธิ์อีกครั้ง -->
 <div class="error" role="alert" *ngIf="denied || !authorized">
-  @if (selfLockUid) {
-    {{ 'admin.selfLocked' | translate }}
-  } @else if (authorized && denied) {
-    {{ 'admin.accessRejected' | translate }}
-  } @else {
-    {{ 'admin.accessDenied' | translate }}
-  }
+  {{ lockMessageKey() | translate }}
   <button class="outline" type="button" *ngIf="canRecheck" (click)="retryAuthorization()">
     {{ 'admin.recheck' | translate }}
   </button>

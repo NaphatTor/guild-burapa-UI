@@ -152,7 +152,7 @@
                     <ng-container *ngIf="row.matchCount === 1"
                       ><span>{{ pasteMemberName(row) }}</span></ng-container
                     >
-                    <ng-container *ngIf="row.matchCount !== 1 && row.name">
+                    <ng-container *ngIf="row.matchCount !== 1 && row.name && row.parseIssue !== 'format'">
                       <label class="sr-only" [for]="'paste-member-' + row.lineNo">{{
                         'perfAdmin.chooseMemberForLine' | translate: { line: row.lineNo }
                       }}</label>
@@ -169,7 +169,7 @@
                         <option *ngFor="let choice of row.choices" [value]="choice.memberId">{{ choice.name }}</option>
                       </select>
                     </ng-container>
-                    <span *ngIf="!row.name">—</span>
+                    <span *ngIf="!row.name || row.parseIssue === 'format'">—</span>
                   </td>
                   <td class="num">{{ pasteOld(row) }}</td>
                   <td class="num">{{ row.score === null ? row.scoreText || '—' : formatNumber(row.score) }}</td>
@@ -354,7 +354,7 @@
           (ngModelChange)="confirmLowerTotal = false"
           [disabled]="busy"
         >
-          <option *ngFor="let member of members" [ngValue]="member.memberId">{{ memberName(member) }}</option>
+          <option *ngFor="let member of membersByName" [ngValue]="member.memberId">{{ memberName(member) }}</option>
         </select>
         <p class="hint" *ngIf="currentDonation !== null">
           {{ 'perfAdmin.currentDonation' | translate: { total: formatNumber(currentDonation) } }}

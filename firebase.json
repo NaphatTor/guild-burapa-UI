@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "wangburapa",
     "public": "dist/guild-seed-finder/browser",
     "ignore": [
       "firebase.json",

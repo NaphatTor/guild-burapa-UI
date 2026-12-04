@@ -147,9 +147,10 @@ test.describe('login error variants (K44) with mocked Firebase answers', () => {
 });
 
 test.describe('return URL handling (I3)', () => {
-  test('opening /admin signed out goes to login with returnUrl and returns to /admin after an admin signs in', async ({ page }) => {
+  test('opening /admin signed out shows a clean login URL and returns to /admin after refresh and sign-in', async ({ page }) => {
     await page.goto('/admin');
-    await expect(page).toHaveURL(/\/auth\/login\?returnUrl=%2Fadmin$/);
+    await expect(page).toHaveURL(/\/auth\/login$/);
+    await page.reload();
     await page.locator('#username').fill(ADMIN.user);
     await page.locator('#password').fill(ADMIN.pass);
     await page.getByRole('button', { name: SUBMIT }).click();

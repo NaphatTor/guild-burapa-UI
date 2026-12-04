@@ -160,8 +160,9 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
       this.seededThreshold = overview.passThreshold;
       this.threshold = String(overview.passThreshold);
     }
+    // Default to the first name in the (Thai-sorted) picker, not whichever member the API happened to list first.
     if (!overview.members.some((member) => member.memberId === this.donationMemberId))
-      this.donationMemberId = overview.members[0]?.memberId ?? '';
+      this.donationMemberId = this.membersByName[0]?.memberId ?? '';
     if (!rounds.some((round) => round.roundNo === this.roundNo)) this.roundNo = newest?.roundNo ?? 0;
     const editing = rounds.find((round) => round.roundNo === this.editRoundNo);
     if (!editing) this.seedEditRound(newest);
@@ -178,6 +179,10 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   /** รายชื่อสมาชิกจาก overview (ว่างถ้ายังไม่โหลด) */
   get members(): MemberPerformance[] {
     return this.overview?.members ?? [];
+  }
+  /** สมาชิกเรียงตามชื่อแบบพจนานุกรมไทย (เหมือนรายการกรอกคะแนนและหน้าคลังดอกไม้) ใช้ในตัวเลือกสมาชิกของยอดบริจาค */
+  get membersByName(): MemberPerformance[] {
+    return [...this.members].sort((a, b) => this.memberName(a).localeCompare(this.memberName(b), 'th'));
   }
   /** รอบทั้งหมดเรียงจากเลขรอบมากไปน้อย (ไม่พึ่งลำดับที่ API ส่งมา) ใช้ในตัวเลือกรอบ */
   get roundsNewestFirst(): CompetitionRound[] {
@@ -546,7 +551,8 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     this.pasteCheckedText = this.pasteText;
     const everyone = this.rows.map((row) => ({ memberId: row.memberId, name: row.name }));
     this.pasteRows = parsed.map((line) => {
-      const matches = line.name ? matchByGameName(line.name, this.rows) : [];
+      // An unreadable line has the whole text as its "name": do not try to match it to a member.
+      const matches = line.name && line.issue !== 'format' ? matchByGameName(line.name, this.rows) : [];
       return {
         lineNo: line.lineNo,
         text: line.text,
@@ -627,7 +633,8 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     if (row.parseIssue === 'missingScore') problems.push('ไม่มีข้อมูลคะแนน');
     if (row.parseIssue === 'badScore')
       problems.push(`คะแนนไม่ถูกต้อง “${row.scoreText}” ต้องเป็นจำนวนเต็ม 0 ถึง ${formatNumber(MAX_SCORE)}`);
-    if (row.name && !row.memberId) {
+    // A line that could not be read gets only the format message: "name not found" would point at the wrong fix.
+    if (row.name && !row.memberId && row.parseIssue !== 'format') {
       problems.push(
         row.matchCount > 1
           ? `ชื่อนี้ตรงกับสมาชิก ${row.matchCount} คน เลือกให้ถูกคน`

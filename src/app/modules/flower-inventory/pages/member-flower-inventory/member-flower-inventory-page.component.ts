@@ -296,6 +296,12 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
     return this.filter === 'selected' && this.nameMatchCount > 0 && !this.filteredFlowers.length;
   }
 
+  /** ชื่อที่ตรงคำค้นแต่ถูกตัวกรอง 'เลือกแล้ว' ซ่อนไว้ (ยังไม่ได้เลือก) ใช้เตือนก่อนเพิ่มชื่อซ้ำ ไม่นับกรณีซ่อนหมด (hiddenByFilter บอกแล้ว) */
+  get hiddenMatchCount(): number {
+    if (this.filter !== 'selected' || !this.filteredFlowers.length) return 0;
+    return Math.max(0, this.nameMatchCount - this.filteredFlowers.length);
+  }
+
   get nameMatchCount(): number {
     const q = this.matchKey(this.searchTerm);
     return q ? this.flowers.filter((flower) => this.matchKey(flower.name).includes(q)).length : 0;

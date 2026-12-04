@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef, HostListener, inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
+import { Location } from '@angular/common';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../auth/auth.service';
@@ -22,6 +23,7 @@ export class AppShellComponent {
   readonly auth = inject(AuthService);
   readonly router = inject(Router);
   private readonly title = inject(Title);
+  private readonly location = inject(Location);
   private readonly cdr = inject(ChangeDetectorRef);
   private navigations = 0;
   logoutError = '';
@@ -83,10 +85,12 @@ export class AppShellComponent {
           (state.status === 'signedOut' || state.status === 'accessDenied' || state.status === 'error')) ||
         (adminPage && state.status === 'authenticated' && (!state.profile?.active || state.profile.role !== 'ADMIN'))
       ) {
-        // Keep the page as returnUrl (e.g. signed out in another tab) so signing in again returns to it.
-        void this.router.navigate([state.status === 'signedOut' ? '/auth/login' : '/auth/access-denied'], {
-          queryParams: { returnUrl: this.router.url },
-        });
+        const returnUrl = this.router.url;
+        if (state.status === 'signedOut') {
+          void this.router.navigate(['/auth/login'], { state: { returnUrl } });
+        } else {
+          void this.router.navigate(['/auth/access-denied'], { queryParams: { returnUrl } });
+        }
       }
     });
     // Widening past the drawer breakpoint turns the drawer back into the sidebar, so close it there.
@@ -121,9 +125,18 @@ export class AppShellComponent {
     return null;
   }
 
+  /**
+   * Path of the page being shown. Until the first navigation finishes (the guard waits for the profile) router.url is still "/",
+   * so the address bar is used instead; otherwise the trail said "คลังดอกไม้" while another page was loading.
+   */
+  private get currentPath(): string {
+    const url = this.router.navigated ? this.router.url : this.location.path();
+    return url.split(/[?#]/u)[0] || '/';
+  }
+
   /** Name of the current page for the header trail. */
   get pageTitle(): string {
-    const path = this.router.url.split(/[?#]/u)[0];
+    const path = this.currentPath;
     if (path === '/inventory/overview') return 'ดอกไม้ในกิลด์';
     if (path === '/inventory/league') return 'คะแนนลีกกิลด์';
     if (path === '/admin') return 'จัดการบัญชีและสมาชิก';
@@ -140,7 +153,7 @@ export class AppShellComponent {
    * /auth/access-denied also serves signed-out users (login form) and backend outages, so the name follows the auth state.
    */
   private get documentPageName(): string {
-    const path = this.router.url.split(/[?#]/u)[0];
+    const path = this.currentPath;
     if (!path.startsWith('/auth/')) return this.pageTitle;
     const state = this.authState;
     if (!state?.uid) return 'เข้าสู่ระบบ';
@@ -165,7 +178,7 @@ export class AppShellComponent {
 
   /** ตรวจว่าใช่หรือไม่ส่วนที่เกี่ยวกับ Sidebar Page */
   isSidebarPage(path: string): boolean {
-    return this.router.url.split(/[?#]/u)[0] === path;
+    return this.currentPath === path;
   }
 
   /** These sidebar links load a document. Keep drafts when the user clicks the current page. */

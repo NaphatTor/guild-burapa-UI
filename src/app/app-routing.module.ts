@@ -1,11 +1,12 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import { adminGuard, memberGuard } from './core/auth/auth.guards';
+import { adminGuard, cleanLoginUrl, memberGuard } from './core/auth/auth.guards';
 
 export const APP_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'inventory/member' },
   {
     path: 'auth/login',
+    canActivate: [cleanLoginUrl],
     loadComponent: () => import('./core/auth/login-page.component').then((m) => m.LoginPageComponent),
   },
   {

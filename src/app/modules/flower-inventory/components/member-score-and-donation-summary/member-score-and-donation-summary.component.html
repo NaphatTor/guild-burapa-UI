@@ -30,10 +30,9 @@
         <small *ngIf="!latest">{{ 'perfStrip.noScoreYet' | translate }}</small>
         <span class="perf-line">
           <strong *ngIf="latest">{{ latest.score !== null ? formatNumber(latest.score) : label[latest.state] }}</strong>
-          <span class="tag" *ngIf="latest" [ngClass]="latest.state">{{
-            latest.state === 'pass' || latest.state === 'fail'
-              ? label[latest.state] + ('perfStrip.thresholdSuffix' | translate: { value: formatNumber(threshold) })
-              : label[latest.state]
+          <!-- ไม่มีคะแนนตัวเลข: ตัวหนาแสดงสถานะไปแล้ว ไม่ต้องซ้ำในป้าย ("ไม่อยู่ในกิลด์ ไม่อยู่ในกิลด์") -->
+          <span class="tag" *ngIf="latest && latest.score !== null" [ngClass]="latest.state">{{
+            label[latest.state] + ('perfStrip.thresholdSuffix' | translate: { value: formatNumber(threshold) })
           }}</span>
         </span>
         <small class="rank" *ngIf="standings && rankText">{{
@@ -70,7 +69,8 @@
               | translate: { round: standings.roundNo, provisional: standings.complete ? '' : ('common.provisionalSuffix' | translate) }
           }}</small>
           <strong>{{ standing?.rank ?? '-' }}</strong>
-          <span class="delta" *ngIf="rankText">{{ rankText }}</span>
+          <!-- ตัวเลขอันดับอยู่ใน <strong> แล้ว ตรงนี้แสดงเฉพาะการขยับ ("↑ 3 · +120 คะแนน") -->
+          <span class="delta" *ngIf="rankMoveText">{{ rankMoveText }}</span>
           <span class="delta" *ngIf="noRankText">{{ 'perfStrip.noRank' | translate: { text: noRankText } }}</span>
         </div>
         <div class="stat-box">

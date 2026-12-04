@@ -402,7 +402,7 @@ test('Shell DOM still leaves protected pages for real denial, non-dependency err
     [{ status: 'accessDenied', uid: 'fixture', profile: null, message: '' }, '/auth/access-denied?returnUrl=%2Finventory%2Fmember'],
     [{ status: 'error', uid: 'fixture', profile: null, message: 'invalid profile' }, '/auth/access-denied?returnUrl=%2Finventory%2Fmember'],
     [shellOutage('someone-else'), '/auth/access-denied?returnUrl=%2Finventory%2Fmember'],
-    [{ status: 'signedOut', uid: null, profile: null, message: '' }, '/auth/login?returnUrl=%2Finventory%2Fmember']
+    [{ status: 'signedOut', uid: null, profile: null, message: '' }, '/auth/login']
   ];
   for (const [next, destination] of cases) {
     const t = await shellRouteFixture('/inventory/member', shellMember);
@@ -485,7 +485,7 @@ test('the 401 page clears the rejected session and returns to guarded home after
   errorPage.querySelector('button')!.click();
   await harness.fixture.whenStable();
   assert.equal(signOuts, 1);
-  assert.equal(router.url, '/auth/login?returnUrl=%2Finventory%2Fmember');
+  assert.equal(router.url, '/auth/login');
   await later(() => state.next(retryAuthorizedState));
   await harness.fixture.whenStable();
   assert.equal(router.url, '/inventory/member');
@@ -948,4 +948,105 @@ test('digit grouping: only well-formed thousands groups are stripped, a typo lik
   assert.equal(stripDigitGrouping('300'), '300');
   assert.equal(stripDigitGrouping(''), '');
   for (const typo of ['1,2,3', '1,20', '12,34', '1,,000', ',100', '1000,']) assert.doesNotMatch(stripDigitGrouping(typo), /^\d+$/u, typo);
+});
+
+// ---------- Bug hunt 2026-12-04 ----------
+
+test('Member Seeds finder counts only the cards shown under "เลือกแล้ว" and points at the hidden unselected names', async () => {
+  const withPink: FlowerSummary[] = [...flowers, { flowerId: 'pink', name: 'กุหลาบชมพู', normalizedName: 'กุหลาบชมพู', active: true }];
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), provideRouter([]), { provide: AuthService, useValue: memberAuth() },
+    { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => of({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }), saveSeeds: () => new Subject() } },
+    { provide: FlowerApiService, useValue: { list: () => of(withPink) } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(MemberFlowerInventoryPageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  input(root, '#seed-search', 'กุหลาบ'); await fixture.whenStable();
+  assert.match(root.querySelector('.finder')!.textContent!, /พบ 2 ชื่อที่มีคำว่า “กุหลาบ”/);
+  [...root.querySelectorAll<HTMLButtonElement>('.filters button')].find((b) => b.textContent!.includes('เลือกแล้ว'))!.click();
+  await fixture.whenStable();
+  assert.equal(root.querySelectorAll('.flower-card').length, 1);
+  const finder = root.querySelector('.finder')!.textContent!;
+  assert.match(finder, /พบ 1 ชื่อที่มีคำว่า “กุหลาบ”/, 'the count matches the one card shown');
+  assert.match(finder, /มีอีก 1 ชื่อที่ตรงกันแต่ยังไม่ได้เลือก/, 'the hidden unselected name is mentioned before adding a new one');
+  input(root, '#seed-search', 'ก'.repeat(101)); await fixture.whenStable();
+  const tooLong = root.querySelector('.finder')!.textContent!;
+  assert.match(tooLong, /ชื่อยาว 101 ตัวอักษร/);
+  assert.doesNotMatch(tooLong, /เพื่อเพิ่มชื่อใหม่ แล้วระบบจะเลือกให้สวนนี้ทันที/, 'no "press add" instruction for a name that cannot be added');
+});
+
+test('Member strip names a no-score state once and shows only the rank movement under the rank number', async () => {
+  const standings = { roundNo: 6, date: '2026-10-25', previousRoundNo: 5, previousDate: '2026-10-18', complete: false, previousComplete: true,
+    passThreshold: 230, activeMembers: 3, recorded: 2, notRecorded: 1, passed: 1, noScore: 0, absent: 1,
+    entries: [{ memberId: 'm1', gameName: 'DOM Player', nickname: null, kind: 'SCORE' as const, score: 900, rank: 8,
+      previousKind: null, previousScore: null, previousRank: null, rankChange: null, scoreChange: null }] };
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), provideRouter([]), { provide: AuthService, useValue: memberAuth() },
+    { provide: MemberApiService, useValue: { list: () => of([member]), getSeeds: () => of({ memberId: 'm1', seedVersion: 1, flowerIds: [] }), saveSeeds: () => new Subject() } },
+    { provide: FlowerApiService, useValue: { list: () => of(flowers) } },
+    { provide: PerformanceApiService, useValue: { ...emptyPerformance, standings: () => of(standings),
+      rounds: () => of({ passThreshold: 230, rounds: perfRounds }),
+      memberScores: () => of([{ roundNo: 5, kind: 'SCORE', score: 571 }, { roundNo: 6, kind: 'ABSENT', score: null }]) } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(MemberFlowerInventoryPageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  const strip = (fixture.nativeElement as HTMLElement).querySelector('app-member-score-and-donation-summary')!;
+  const line = strip.querySelector('.perf-line')!.textContent!;
+  assert.equal(line.match(/ไม่อยู่ในกิลด์/gu)?.length, 1, 'the label is not repeated in a tag');
+  const rankBox = [...strip.querySelectorAll('.stat-box')].find((box) => /อันดับในกิลด์/u.test(box.textContent!))!;
+  assert.match(rankBox.querySelector('strong')!.textContent!, /8/);
+  assert.equal(rankBox.querySelector('.delta'), null, 'no "อันดับ 8" repeated under the number when there is no movement');
+});
+
+test('Donation picker lists members in Thai name order and defaults to the first of them', async () => {
+  const { fixture, root } = await rosterFixture('ADMIN');
+  root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
+  const admin = root.querySelector('app-league-score-management') as HTMLElement;
+  admin.querySelector<HTMLButtonElement>('#admin-tab-donation')!.click(); await fixture.whenStable();
+  const select = admin.querySelector<HTMLSelectElement>('#don-member')!;
+  assert.deepEqual([...select.options].map((option) => option.textContent!.trim()), ['Board Missing', 'DOM Player', 'Low Player']);
+  assert.equal(select.selectedOptions[0].textContent!.trim(), 'Board Missing');
+});
+
+test('Paste preview reports an unreadable line once, without a misleading "name not found" or member picker', async () => {
+  const { fixture, root } = await rosterFixture('ADMIN');
+  const admin = await openPaste(fixture, root);
+  textarea(admin, 'Low Player 300'); await fixture.whenStable();
+  button(admin, 'ตรวจรายการ').click(); await fixture.whenStable();
+  const row = admin.querySelector('.paste-table tbody tr')!;
+  assert.match(row.textContent!, /อ่านบรรทัดนี้ไม่ได้/);
+  assert.doesNotMatch(row.textContent!, /ไม่พบชื่อนี้/);
+  assert.equal(row.querySelector('select'), null);
+});
+
+test('League page asks for the latest round standings once when the summary shows that round', async () => {
+  const calls: (number | undefined)[] = [];
+  const standings = (roundNo?: number) => { calls.push(roundNo); return of({ roundNo: roundNo ?? 6, date: '2026-10-25', previousRoundNo: 5,
+    previousDate: '2026-10-18', complete: true, previousComplete: true, passThreshold: 230, activeMembers: 3, recorded: 3, notRecorded: 0,
+    passed: 1, noScore: 1, absent: 0, entries: [{ memberId: 'm1', gameName: 'DOM Player', nickname: null, kind: 'SCORE' as const, score: 1021,
+      rank: 1, previousKind: 'SCORE' as const, previousScore: 571, previousRank: 1, rankChange: 0, scoreChange: 450 }] }); };
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    { provide: PerformanceApiService, useValue: { ...emptyPerformance, overview: () => of(perfOverview()), standings } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(GuildLeagueScoresPageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  assert.deepEqual(calls, [6], 'summary and rank column share one request');
+  assert.match(root.querySelector('tbody tr .rank-line')!.textContent!, /อันดับ 1/, 'the rank column still fills from that answer');
+});
+
+test('Shell crumb names the requested page while the first guarded navigation is still waiting', async () => {
+  const { provideLocationMocks } = await import('@angular/common/testing');
+  const { Location } = await import('@angular/common');
+  const state = new BehaviorSubject<AuthState>({ status: 'loadingProfile', uid: 'fixture', profile: null, message: '',
+    lastVerifiedProfile: { uid: 'fixture', username: 'fixture', role: 'ADMIN', memberId: null, active: true } } as AuthState);
+  await TestBed.configureTestingModule({ imports: [CoreModule], providers: [provideZonelessChangeDetection(), provideRouter([]),
+    provideLocationMocks(), { provide: AuthService, useValue: { state$: state } }
+  ] }).compileComponents();
+  TestBed.inject(Location).go('/inventory/overview');
+  const fixture = TestBed.createComponent(AppShellComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+  assert.equal(TestBed.inject(Router).navigated, false, 'the router has not finished a navigation yet');
+  assert.equal((fixture.nativeElement as HTMLElement).querySelector('.crumb-page')!.textContent!.trim(), 'ดอกไม้ในกิลด์');
 });

@@ -273,9 +273,12 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
 
   /** เลือกรอบของสรุปผลแล้วโหลดตารางอันดับของรอบนั้น */
   selectSummaryRound(roundNo: number | string): void {
+    // The rank column was waiting for the summary of the latest round; switching rounds cancels that, so ask for the ranks on their own.
+    const ranksWaiting = this.summaryLoading && this.summaryRoundNo === this.latestRound?.roundNo;
     this.summaryRoundNo = Number(roundNo);
     this.copyStatus = '';
     this.loadSummary();
+    if (ranksWaiting) this.loadRanks();
   }
 
   /** โหลดตารางอันดับของรอบที่เลือกสำหรับสรุปผล (ยกเลิกคำขอเก่าก่อน) */
@@ -294,12 +297,16 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
         if (roundNo !== this.summaryRoundNo) return;
         this.summary = standings;
         this.summaryLoading = false;
+        // Same round as the rank column: reuse this answer instead of asking the API twice (see loadRanks).
+        if (standings.roundNo === this.latestRound?.roundNo) this.rankStandings = standings;
         this.changeDetector.markForCheck();
       },
       error: (error: unknown) => {
         if (roundNo !== this.summaryRoundNo) return;
         this.summaryLoading = false;
         this.summaryError = toApiError(error).message;
+        // loadRanks skipped its own request for this round, so the rank column is cleared the same way it was on its own failure.
+        if (roundNo === this.latestRound?.roundNo) this.rankStandings = null;
         this.changeDetector.markForCheck();
       },
     });
@@ -311,6 +318,11 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
     const latest = this.latestRound;
     if (!latest) {
       this.rankStandings = null;
+      return;
+    }
+    // The summary is loading (or has just loaded) this very round, the default: its answer fills rankStandings, so no second request.
+    if (this.summaryRoundNo === latest.roundNo && (this.summaryLoading || this.summary?.roundNo === latest.roundNo)) {
+      if (this.summary?.roundNo === latest.roundNo) this.rankStandings = this.summary;
       return;
     }
     this.rankRequest = this.api.standings(latest.roundNo).subscribe({

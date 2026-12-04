@@ -44,7 +44,7 @@ test.describe('profile check failures (K40, K43)', () => {
 });
 
 test.describe('two tabs and role changes (K42, K45)', () => {
-  test('K42 signing out in one tab sends the other tab to login with its page as returnUrl', async ({ context }) => {
+  test('K42 signing out in one tab sends the other tab to a clean login URL and keeps its destination', async ({ context }) => {
     const a = await context.newPage();
     await login(a, MEMBER.user, MEMBER.pass);
     const b = await context.newPage();
@@ -52,7 +52,7 @@ test.describe('two tabs and role changes (K42, K45)', () => {
     await expect(b.locator('header .user')).toHaveText(MEMBER.user);
     await a.getByRole('button', { name: 'ออกจากระบบ' }).click();
     await expect(a).toHaveURL(/\/auth\/login/);
-    await expect(b).toHaveURL(/\/auth\/login\?returnUrl=%2Finventory%2Foverview$/);
+    await expect(b).toHaveURL(/\/auth\/login$/);
     // Signing in again from the second tab returns to the page it was on.
     await b.locator('#username').fill(MEMBER.user);
     await b.locator('#password').fill(MEMBER.pass);

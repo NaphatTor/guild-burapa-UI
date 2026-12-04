@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EnvironmentInjector, Injector, NgZone, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { RedirectCommand, Router } from '@angular/router';
 import { BehaviorSubject, Observable, Subject, firstValueFrom } from 'rxjs';
 import { User } from 'firebase/auth';
 import { AuthService } from '../src/app/core/auth/auth.service';
@@ -165,7 +165,9 @@ test('guards wait for the server profile; active MEMBER cannot enter an ADMIN ro
 test('ADMIN can enter both role guards and signed-out users are sent to login', async () => {
   const t = setup();
   try {
-    assert.deepEqual((await t.guard() as { commands: string[] }).commands, ['/auth/login']);
+    const redirect = await t.guard();
+    assert.ok(redirect instanceof RedirectCommand);
+    assert.deepEqual((redirect.redirectTo as unknown as { commands: string[] }).commands, ['/auth/login']);
     t.users.next(user('admin'));
     await tick();
     t.respond(profile('admin', 'ADMIN'));

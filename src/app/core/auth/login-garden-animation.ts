@@ -1,6 +1,7 @@
 /**
  * Motion ของหน้าเข้าสู่ระบบ (ตกแต่งอย่างเดียว ไม่แตะข้อมูลหรือฟอร์ม):
- * กลีบดอกไม้ร่วง, ดาวสี่แฉกกะพริบ, หิ่งห้อยเรืองแสง, ประกายตามเคอร์เซอร์ และประกายแตกออกเมื่อกดปุ่ม
+ * กลีบดอกไม้ร่วง หิ่งห้อยแสงอ่อน และดาวสี่แฉกบนพื้นหลังที่มีจังหวะของตัวเอง:
+ * ผุดขึ้น (ขยายจากจุด หมุนรับแสง) → อยู่สั้น ๆ ที่ความชัด 60–90% → หดหายจนหมด → ว่างไปพักหนึ่ง → ไปเกิดที่ตำแหน่งสุ่มใหม่
  * รวมถึงพื้นหลังขยับตามเมาส์ (parallax), การ์ดกระจกเอียงเล็กน้อย และแสงส่องตามเคอร์เซอร์
  * ปิดทั้งหมดเมื่อผู้ใช้ขอลดการเคลื่อนไหว ไม่มี canvas ในเบราว์เซอร์ (เช่น jsdom ของ test) หรือแท็บถูกซ่อน
  * คืนฟังก์ชันสำหรับหยุดและเก็บกวาด listener ทั้งหมด
@@ -10,7 +11,7 @@ export function startLoginMotion(scene: HTMLElement): () => void {
   const canvas = scene.querySelector<HTMLCanvasElement>('canvas.fireflies');
   if (!win || !canvas || typeof win.requestAnimationFrame !== 'function' || /jsdom/i.test(win.navigator.userAgent))
     return () => {};
-  // Reduced motion (Windows "Show animations" off) keeps a gentle twinkle: no petals, drift or pointer effects.
+  // Reduced motion (Windows "Show animations" off) keeps a faint background glow: no petals, drift or pointer effects.
   const gentle = !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let ctx: CanvasRenderingContext2D | null = null;
   try {
@@ -37,7 +38,7 @@ export function startLoginMotion(scene: HTMLElement): () => void {
   };
 
   /* ---------- particles ---------- */
-  type Kind = 'mote' | 'petal' | 'star' | 'spark';
+  type Kind = 'mote' | 'petal' | 'star';
   interface P {
     kind: Kind;
     x: number;
@@ -50,15 +51,15 @@ export function startLoginMotion(scene: HTMLElement): () => void {
     c: string;
     rot: number;
     vr: number;
-    life: number;
-    decay: number;
+    /** star only: seconds into its life (negative = waiting to appear), and how long it rests between appear/fade */
+    age?: number;
+    hold?: number;
   }
   const dpr = Math.min(win.devicePixelRatio || 1, 2);
   const glowSprites = new Map<string, HTMLCanvasElement>();
   let width = 0,
     height = 0,
     ambient: P[] = [],
-    sparks: P[] = [],
     frame = 0,
     last = 0,
     running = true;
@@ -66,7 +67,7 @@ export function startLoginMotion(scene: HTMLElement): () => void {
   const isLight = () => root.dataset['theme'] === 'light';
   const glowColors = () => (isLight() ? ['#ee8fc8', '#c48ee6', '#f3b07e'] : ['#ffd8a0', '#f7b5e0', '#dcc4ff']);
   const petalColors = () => (isLight() ? ['#f19ccb', '#e48cc4', '#f7b8d9'] : ['#f6b7dc', '#f2a2d2', '#fbcde6']);
-  const starColor = () => (isLight() ? '#ffffff' : '#fff4fb');
+  const starColors = () => (isLight() ? ['#ffffff', '#fff4e2', '#fde8f6'] : ['#fff6e8', '#ffeefa', '#f1e6ff']);
   const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 
   /** ดวงไฟเรืองแสงหนึ่งสี วาดครั้งเดียวแล้วใช้ซ้ำ (ถูกกว่าการวาด gradient ทุกเฟรม) */
@@ -86,23 +87,6 @@ export function startLoginMotion(scene: HTMLElement): () => void {
     glowSprites.set(color, s);
     return s;
   };
-  /** ดาวสี่แฉกมีรัศมีเรืองรอบ ๆ */
-  const drawStar = (c: CanvasRenderingContext2D, x: number, y: number, r: number, rot: number, color: string) => {
-    c.save();
-    c.translate(x, y);
-    c.rotate(rot);
-    c.drawImage(glow(isLight() ? '#ef9ad0' : '#f7c3ea'), -r * 1.6, -r * 1.6, r * 3.2, r * 3.2);
-    c.fillStyle = color;
-    c.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4,
-        d = i % 2 === 0 ? r : r * 0.22;
-      c.lineTo(Math.cos(a) * d, Math.sin(a) * d);
-    }
-    c.closePath();
-    c.fill();
-    c.restore();
-  };
   /** กลีบดอกไม้ที่พลิกไปมาขณะร่วง */
   const drawPetal = (c: CanvasRenderingContext2D, p: P) => {
     c.save();
@@ -121,8 +105,89 @@ export function startLoginMotion(scene: HTMLElement): () => void {
     c.restore();
   };
 
+  /* ---------- background stars: a small choreographed life per star ---------- */
+  const STAR_IN = 0.7, // seconds to bloom in
+    STAR_OUT = 0.8, // seconds to fade out completely
+    GLINT = 1; // seconds of the cross-flare
+  const easeOutBack = (k: number) => 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
+  const easeInOut = (k: number) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+  const starPath = (c: CanvasRenderingContext2D, r: number) => {
+    c.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 - Math.PI / 2,
+        d = i % 2 === 0 ? r : r * 0.2;
+      c.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+    }
+    c.closePath();
+  };
+  /** Thin horizontal + vertical light lines through the star, brightest at the centre. */
+  const flare = (c: CanvasRenderingContext2D, len: number, color: string) => {
+    for (const vertical of [false, true]) {
+      const g = vertical ? c.createLinearGradient(0, -len, 0, len) : c.createLinearGradient(-len, 0, len, 0);
+      g.addColorStop(0, color + '00');
+      g.addColorStop(0.5, color);
+      g.addColorStop(1, color + '00');
+      c.fillStyle = g;
+      if (vertical) c.fillRect(-0.6, -len, 1.2, len * 2);
+      else c.fillRect(-len, -0.6, len * 2, 1.2);
+    }
+  };
+  /** Draws one star at its point in life; returns false when the life is over (the caller re-spawns it). */
+  const drawStar = (c: CanvasRenderingContext2D, p: P): boolean => {
+    const age = p.age ?? 0,
+      hold = p.hold ?? 4;
+    if (age < 0) return true;
+    const end = STAR_IN + hold + STAR_OUT;
+    if (age > end) return false;
+    let scale = 1,
+      alpha: number,
+      turn = 0,
+      flareK = 0;
+    const breathe = 0.6 + 0.3 * (0.5 + 0.5 * Math.sin(p.ph)); // 60%..90%
+    if (age < STAR_IN) {
+      const k = age / STAR_IN;
+      scale = Math.max(0, easeOutBack(k));
+      alpha = breathe * Math.min(1, k * 1.6);
+      turn = (1 - k) * (Math.PI / 4); // turns a quarter into place as it opens
+    } else if (age < STAR_IN + hold) {
+      alpha = breathe;
+      const glintAt = STAR_IN + (hold - GLINT) * 0.5;
+      if (p.vr > 0 && hold > GLINT + 0.4 && age > glintAt && age < glintAt + GLINT) {
+        flareK = Math.sin((Math.PI * (age - glintAt)) / GLINT); // 0 → 1 → 0
+        alpha = breathe + (0.9 - breathe) * flareK; // lifts to 90% at the peak, never above
+        scale = 1 + 0.12 * flareK;
+      }
+    } else {
+      const k = easeInOut((age - STAR_IN - hold) / STAR_OUT);
+      scale = 1 - k;
+      alpha = breathe * (1 - k);
+      turn = -k * (Math.PI / 4);
+    }
+    if (alpha <= 0.005 || scale <= 0.01) return true;
+    const r = p.r * scale;
+    c.save();
+    c.translate(p.x, p.y);
+    c.rotate(p.rot + turn);
+    c.globalCompositeOperation = isLight() ? 'source-over' : 'lighter';
+    c.globalAlpha = alpha * (0.24 + 0.16 * flareK);
+    c.drawImage(glow(p.c), -r * 2.4, -r * 2.4, r * 4.8, r * 4.8);
+    if (flareK > 0.01) {
+      c.globalAlpha = 0.55 * flareK;
+      c.rotate(-(p.rot + turn)); // flare stays upright like a lens glint
+      flare(c, p.r * (3 + 3 * flareK), p.c);
+      c.rotate(p.rot + turn);
+    }
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = alpha;
+    c.fillStyle = p.c;
+    starPath(c, r);
+    c.fill();
+    c.restore();
+    return true;
+  };
+
   const spawn = (kind: Kind, anywhere: boolean): P => {
-    const base = { ph: Math.random() * 6.28, rot: Math.random() * 6.28, life: 1, decay: 0 };
+    const base = { ph: Math.random() * 6.28, rot: Math.random() * 6.28 };
     if (kind === 'petal')
       return {
         ...base,
@@ -136,19 +201,41 @@ export function startLoginMotion(scene: HTMLElement): () => void {
         c: pick(petalColors()),
         vr: (Math.random() - 0.5) * 0.04,
       };
-    if (kind === 'star')
+    if (kind === 'star') {
+      // Scatter over the wallpaper but keep clear of the card, so the form stays clean.
+      let x = 0,
+        y = 0;
+      const box = card?.getBoundingClientRect(),
+        o = scene.getBoundingClientRect();
+      for (let tries = 0; tries < 12; tries++) {
+        x = Math.random() * width;
+        y = Math.random() * height;
+        if (
+          !box ||
+          x < box.left - o.left - 24 ||
+          x > box.right - o.left + 24 ||
+          y < box.top - o.top - 24 ||
+          y > box.bottom - o.top + 24
+        )
+          break;
+      }
       return {
         ...base,
         kind,
-        x: Math.random() * width,
-        y: Math.random() * height * 0.85,
+        x,
+        y,
         vx: 0,
         vy: 0,
-        r: 2.5 + Math.random() * 4.5,
-        sp: 0.03 + Math.random() * 0.05,
-        c: starColor(),
-        vr: 0.004,
+        r: 2.8 + Math.random() * 3.4,
+        sp: (gentle ? 0.5 : 1) * (0.012 + Math.random() * 0.02),
+        c: pick(starColors()),
+        vr: (Math.random() - 0.5) * 0.002,
+        // First stars appear one after another over ~5s; after vanishing, each stays gone 1.5–5s
+        // and comes back somewhere new.
+        age: anywhere ? -Math.random() * 5 : -(1.5 + Math.random() * 3.5),
+        hold: 1.2 + Math.random() * 2.3,
       };
+    }
     return {
       ...base,
       kind: 'mote',
@@ -156,8 +243,8 @@ export function startLoginMotion(scene: HTMLElement): () => void {
       y: anywhere ? Math.random() * height : height + 20,
       vx: (Math.random() - 0.5) * 0.25,
       vy: -(0.12 + Math.random() * 0.35),
-      r: 3 + Math.random() * 6,
-      sp: 0.01 + Math.random() * 0.025,
+      r: 4 + Math.random() * 6,
+      sp: 0.008 + Math.random() * 0.012,
       c: pick(glowColors()),
       vr: 0,
     };
@@ -171,35 +258,11 @@ export function startLoginMotion(scene: HTMLElement): () => void {
     ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
     const area = width * height;
     ambient = [
-      ...Array.from({ length: Math.round(Math.min(gentle ? 24 : 64, area / 18000)) }, () => spawn('mote', true)),
+      ...Array.from({ length: Math.round(Math.min(gentle ? 14 : 38, area / 34000)) }, () => spawn('mote', true)),
       ...Array.from({ length: Math.round(gentle ? 0 : Math.min(24, area / 50000)) }, () => spawn('petal', true)),
-      ...Array.from({ length: Math.round(Math.min(70, area / 16000)) }, () => spawn('star', true)),
+      ...Array.from({ length: Math.round(Math.min(40, area / 30000)) }, () => spawn('star', true)),
     ];
   };
-  /** ประกายเล็ก ๆ ที่จุดหนึ่ง ใช้ทั้งกับเส้นทางเคอร์เซอร์และตอนกดปุ่ม */
-  const sparkle = (x: number, y: number, count: number, force: number) => {
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * 6.28,
-        v = force * (0.3 + Math.random());
-      sparks.push({
-        kind: 'spark',
-        x,
-        y,
-        vx: Math.cos(a) * v,
-        vy: Math.sin(a) * v - force * 0.4,
-        r: 2 + Math.random() * 4,
-        ph: 0,
-        sp: 0,
-        c: Math.random() < 0.5 ? starColor() : pick(glowColors()),
-        rot: Math.random() * 6.28,
-        vr: (Math.random() - 0.5) * 0.2,
-        life: 1,
-        decay: 0.012 + Math.random() * 0.02,
-      });
-    }
-    if (sparks.length > 360) sparks.splice(0, sparks.length - 260);
-  };
-
   const tick = (t: number) => {
     if (!running) return;
     const dt = Math.min(3, (t - last) / 16.7 || 1);
@@ -215,10 +278,15 @@ export function startLoginMotion(scene: HTMLElement): () => void {
         p.y += p.vy * md;
         if (p.y < -20 || p.x < -20 || p.x > width + 20) Object.assign(p, spawn('mote', false));
         c.globalCompositeOperation = blend;
-        c.globalAlpha = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(p.ph * 2));
+        // Slow breathing, never a flash: 0.10–0.28.
+        c.globalAlpha = 0.1 + 0.18 * (0.5 + 0.5 * Math.sin(p.ph));
         const d = p.r * 2;
         c.drawImage(glow(p.c), p.x - d, p.y - d, d * 2, d * 2);
-      } else if (p.kind === 'petal') {
+      } else if (p.kind === 'star') {
+        p.rot += p.vr * dt;
+        p.age = (p.age ?? 0) + (dt / 60) * (gentle ? 0.7 : 1);
+        if (!drawStar(c, p)) Object.assign(p, spawn('star', false));
+      } else {
         p.x += (p.vx + Math.sin(p.ph) * 0.6) * dt;
         p.y += p.vy * dt;
         p.rot += p.vr * dt;
@@ -227,61 +295,7 @@ export function startLoginMotion(scene: HTMLElement): () => void {
         c.globalCompositeOperation = 'source-over';
         c.globalAlpha = 0.78;
         drawPetal(c, p);
-      } else {
-        // Stars hold still and twinkle; now and then one reappears somewhere else.
-        const tw = Math.max(0, Math.sin(p.ph * 2));
-        if (tw < 0.01 && Math.random() < 0.02) Object.assign(p, spawn('star', true));
-        c.globalCompositeOperation = blend;
-        c.globalAlpha = tw;
-        p.rot += p.vr * dt;
-        drawStar(c, p.x, p.y, p.r * (0.6 + 0.6 * tw), p.rot, p.c);
-        if (tw > 0.5) {
-          c.globalAlpha = (tw - 0.5) * 0.9;
-          const h = p.r * 4;
-          c.drawImage(glow(pick(glowColors())), p.x - h, p.y - h, h * 2, h * 2);
-        }
       }
-    }
-    // ประกายผุดเองรอบ ๆ การ์ด และดาวตกเป็นพัก ๆ
-    if (card && Math.random() < (gentle ? 0.04 : 0.12) * dt) {
-      const b = card.getBoundingClientRect(),
-        o = scene.getBoundingClientRect();
-      const edge = Math.random();
-      const x = b.left - o.left + (edge < 0.5 ? Math.random() * b.width : edge < 0.75 ? 0 : b.width);
-      const y = b.top - o.top + (edge < 0.5 ? (Math.random() < 0.5 ? 0 : b.height) : Math.random() * b.height);
-      sparkle(x, y, 1 + Math.floor(Math.random() * 3), 0.5);
-    }
-    if (!gentle && Math.random() < 0.004 * dt) {
-      const sx = Math.random() * width * 0.8,
-        sy = Math.random() * height * 0.35;
-      for (let i = 0; i < 14; i++)
-        sparks.push({
-          kind: 'spark',
-          x: sx + i * 9,
-          y: sy + i * 5,
-          vx: 4.5,
-          vy: 2.4,
-          r: 3.2 - i * 0.15,
-          ph: 0,
-          sp: 0,
-          c: starColor(),
-          rot: Math.random() * 6.28,
-          vr: 0.1,
-          life: 1 - i * 0.02,
-          decay: 0.03,
-        });
-    }
-    c.globalCompositeOperation = blend;
-    sparks = sparks.filter((s) => (s.life -= s.decay * dt) > 0);
-    for (const s of sparks) {
-      s.vy += 0.045 * dt;
-      s.vx *= 0.97;
-      s.vy *= 0.985;
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      s.rot += s.vr * dt;
-      c.globalAlpha = Math.min(1, s.life * 1.4);
-      drawStar(c, s.x, s.y, s.r * (0.4 + 0.6 * s.life), s.rot, s.c);
     }
     c.globalAlpha = 1;
     frame = win.requestAnimationFrame(tick);
@@ -307,62 +321,65 @@ export function startLoginMotion(scene: HTMLElement): () => void {
   // Recolour everything when the theme flips.
   const themeWatch = new MutationObserver(() =>
     ambient.forEach((p) => {
-      p.c = p.kind === 'petal' ? pick(petalColors()) : p.kind === 'star' ? starColor() : pick(glowColors());
+      p.c = p.kind === 'petal' ? pick(petalColors()) : p.kind === 'star' ? pick(starColors()) : pick(glowColors());
     }),
   );
   themeWatch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   cleanups.push(() => themeWatch.disconnect());
 
-  // A burst of sparkles from any wide button that is pressed (sign in, Google, register).
-  listen(scene, 'pointerdown', (e: PointerEvent) => {
-    const button = (e.target as Element | null)?.closest?.('button.wide') as HTMLButtonElement | null;
-    if (!button || button.disabled) return;
-    const box = scene.getBoundingClientRect();
-    sparkle(e.clientX - box.left, e.clientY - box.top, 26, 3.2);
-  });
-
-  /* ---------- pointer: glitter trail, parallax, card tilt, spotlight (mouse / trackpad only) ---------- */
+  /* ---------- pointer: layered parallax, card tilt, glass reflection, frame glint (mouse / trackpad only) ----------
+     The pointer only sets targets; a separate frame loop eases every value toward them, so the motion glides
+     instead of snapping, and settles back to rest when the pointer leaves. */
   if (finePointer && art && card && !gentle) {
-    let pending = 0,
-      mx = 0,
-      my = 0,
-      lastTrail = 0;
+    const target = { nx: 0, ny: 0, cx: 0.5, cy: 0.5, near: 0 };
+    const now = { ...target };
+    let easeFrame = 0;
     listen(
       win,
       'pointermove',
       (e: PointerEvent) => {
-        mx = e.clientX;
-        my = e.clientY;
-        const now = performance.now();
-        if (now - lastTrail > 40) {
-          lastTrail = now;
-          const box = scene.getBoundingClientRect();
-          sparkle(mx - box.left, my - box.top, 1, 0.7);
-        }
-        if (pending) return;
-        pending = win.requestAnimationFrame(() => {
-          pending = 0;
-          const nx = mx / win.innerWidth - 0.5,
-            ny = my / win.innerHeight - 0.5;
-          art.style.setProperty('--px', `${(-nx * 18).toFixed(1)}px`);
-          art.style.setProperty('--py', `${(-ny * 12).toFixed(1)}px`);
-          const box = card.getBoundingClientRect();
-          const cx = (mx - box.left) / box.width,
-            cy = (my - box.top) / box.height;
-          const near = cx > -0.15 && cx < 1.15 && cy > -0.15 && cy < 1.15;
-          card.style.setProperty('--mx', `${(cx * 100).toFixed(1)}%`);
-          card.style.setProperty('--my', `${(cy * 100).toFixed(1)}%`);
-          card.style.setProperty('--ry', near ? `${((cx - 0.5) * 4).toFixed(2)}deg` : '0deg');
-          card.style.setProperty('--rx', near ? `${((0.5 - cy) * 4).toFixed(2)}deg` : '0deg');
-        });
+        const box = card.getBoundingClientRect();
+        target.nx = e.clientX / win.innerWidth - 0.5;
+        target.ny = e.clientY / win.innerHeight - 0.5;
+        target.cx = (e.clientX - box.left) / box.width;
+        target.cy = (e.clientY - box.top) / box.height;
+        target.near = target.cx > -0.4 && target.cx < 1.4 && target.cy > -0.3 && target.cy < 1.3 ? 1 : 0;
       },
       { passive: true },
     );
     listen(doc, 'pointerleave', () => {
-      card.style.setProperty('--rx', '0deg');
-      card.style.setProperty('--ry', '0deg');
+      Object.assign(target, { nx: 0, ny: 0, cx: 0.5, cy: 0.5, near: 0 });
     });
-    cleanups.push(() => win.cancelAnimationFrame(pending));
+    const ease = () => {
+      easeFrame = win.requestAnimationFrame(ease);
+      if (!running) return;
+      let moving = false;
+      for (const key of Object.keys(target) as Array<keyof typeof target>) {
+        const gap = target[key] - now[key];
+        if (Math.abs(gap) > 0.0005) {
+          now[key] += gap * (key === 'near' ? 0.06 : 0.09);
+          moving = true;
+        }
+      }
+      if (!moving) return;
+      // Depth: the garden drifts most, the petals and fireflies a little less, the card tilts toward the pointer.
+      art.style.setProperty('--px', `${(-now.nx * 40).toFixed(2)}px`);
+      art.style.setProperty('--py', `${(-now.ny * 26).toFixed(2)}px`);
+      canvas.style.setProperty('--fx', `${(-now.nx * 18).toFixed(2)}px`);
+      canvas.style.setProperty('--fy', `${(-now.ny * 12).toFixed(2)}px`);
+      const tx = Math.max(-0.5, Math.min(0.5, now.cx - 0.5)),
+        ty = Math.max(-0.5, Math.min(0.5, now.cy - 0.5));
+      card.style.setProperty('--ry', `${(tx * 14 * now.near).toFixed(2)}deg`);
+      card.style.setProperty('--rx', `${(-ty * 14 * now.near).toFixed(2)}deg`);
+      card.style.setProperty('--mx', `${(now.cx * 100).toFixed(1)}%`);
+      card.style.setProperty('--my', `${(now.cy * 100).toFixed(1)}%`);
+      card.style.setProperty('--near', now.near.toFixed(3));
+      // The frame's glint sits on the edge closest to the pointer.
+      const angle = (Math.atan2(now.cx - 0.5, -(now.cy - 0.5) * (card.offsetHeight / card.offsetWidth)) * 180) / Math.PI;
+      card.style.setProperty('--glint', `${angle.toFixed(1)}deg`);
+    };
+    easeFrame = win.requestAnimationFrame(ease);
+    cleanups.push(() => win.cancelAnimationFrame(easeFrame));
   }
 
   return () => {

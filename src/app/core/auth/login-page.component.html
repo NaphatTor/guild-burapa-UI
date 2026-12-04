@@ -1,6 +1,6 @@
 <!-- อ่านสถานะบัญชีเพื่อเลือกว่าจะแสดงหน้าล็อกอิน แบบฟอร์มสมัคร หรือข้อความแจ้งสถานะ -->
 <div class="login-scene" *ngIf="auth.state$ | async as state" #scene>
-  <!-- Background: the enchanted garden at night (brightened to pink-lilac in light mode); petals, sparkles and fireflies drift on the canvas above it. -->
+  <!-- Background: the enchanted garden at night (brightened to pink-lilac in light mode); petals and faint fireflies drift on the canvas above it. -->
   <!-- ภาพพื้นหลังและปุ่มเปลี่ยนธีมของหน้าเข้าสู่ระบบ -->
   <div class="login-art" aria-hidden="true"></div>
   <canvas class="petals fireflies" aria-hidden="true"></canvas>
@@ -103,7 +103,6 @@
       </div>
 
       <button type="submit" class="primary wide rise" style="--i: 5" [disabled]="submitting">
-        <span class="btn-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span class="spinner" *ngIf="submitting" aria-hidden="true"></span>
         {{ submitting ? ('login.submitting' | translate) : ('login.submit' | translate) }}
       </button>

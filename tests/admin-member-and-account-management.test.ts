@@ -2,7 +2,7 @@ import '@angular/compiler';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ChangeDetectorRef, EnvironmentInjector, Injector, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
-import { Router } from '@angular/router';
+import { RedirectCommand, Router } from '@angular/router';
 import { BehaviorSubject, Observable, Subject, firstValueFrom, of, throwError } from 'rxjs';
 import { APP_ROUTES } from '../src/app/app-routing.module';
 import { adminGuard } from '../src/app/core/auth/auth.guards';
@@ -60,7 +60,10 @@ test('real /admin route uses adminGuard and waits for profile; denies MEMBER/ina
       assert.deepEqual((await guard() as { commands: string[] }).commands, ['/auth/access-denied']);
     }
     states.next({ status: 'signedOut', uid: null, profile: null, message: '' });
-    assert.deepEqual(await guard(), { commands: ['/auth/login'], options: { queryParams: { returnUrl: '/admin' } } });
+    const redirect = await guard();
+    assert.ok(redirect instanceof RedirectCommand);
+    assert.deepEqual(redirect.redirectTo, { commands: ['/auth/login'], options: undefined });
+    assert.deepEqual(redirect.navigationBehaviorOptions?.state, { returnUrl: '/admin' });
   } finally { di.destroy(); }
 });
 

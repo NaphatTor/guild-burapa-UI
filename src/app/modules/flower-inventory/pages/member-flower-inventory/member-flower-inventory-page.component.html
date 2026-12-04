@@ -198,12 +198,13 @@
       </div>
       <!-- ผลตอบกลับสำหรับคำค้นที่พิมพ์ไว้ -->
       <ng-container *ngIf="searchTerm.trim()">
-        <output class="finder-status ready" *ngIf="canCreateFlower && !nameMatchCount"
+        <output class="finder-status ready" *ngIf="canCreateFlower && !nameMatchCount && newNameLength <= 100"
           >{{ 'memberSeeds.notFoundPress' | translate: { query: searchTerm.trim() } }}
           <strong>{{ 'memberSeeds.addFlower' | translate }}</strong> {{ 'memberSeeds.notFoundPressAfter' | translate }}</output
         >
-        <output class="finder-status" *ngIf="canCreateFlower && nameMatchCount && !hiddenByFilter"
-          >{{ 'memberSeeds.partialMatchPress' | translate: { count: nameMatchCount, query: searchTerm.trim() } }}
+        <!-- นับเฉพาะการ์ดที่แสดงจริง: ตัวกรอง 'เลือกแล้ว' อาจซ่อนบางชื่อ (บอกแยกในบรรทัด hiddenMatchCount) -->
+        <output class="finder-status" *ngIf="canCreateFlower && nameMatchCount && !hiddenByFilter && newNameLength <= 100"
+          >{{ 'memberSeeds.partialMatchPress' | translate: { count: filteredFlowers.length, query: searchTerm.trim() } }}
           <strong>{{ 'memberSeeds.addFlower' | translate }}</strong> {{ 'memberSeeds.partialMatchPressAfter' | translate }}</output
         >
         <output class="finder-status" *ngIf="!canCreateFlower && !hiddenByFilter">{{
@@ -212,6 +213,10 @@
         <output class="finder-status" *ngIf="canCreateFlower && newNameLength > 100">{{
           'memberSeeds.nameTooLong' | translate: { length: newNameLength }
         }}</output>
+        <output class="finder-status" *ngIf="hiddenMatchCount"
+          >{{ 'memberSeeds.hiddenUnselected' | translate: { count: hiddenMatchCount } }}
+          <strong>{{ 'memberSeeds.all' | translate }}</strong> {{ 'memberSeeds.hiddenUnselectedAfter' | translate }}</output
+        >
         <output class="finder-status" *ngIf="hiddenByFilter"
           >{{ 'memberSeeds.exactNotSelected' | translate: { query: searchTerm.trim() } }}
           <strong>{{ 'memberSeeds.all' | translate }}</strong> {{ 'memberSeeds.exactNotSelectedAfter' | translate }}</output

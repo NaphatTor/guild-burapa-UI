@@ -13,6 +13,7 @@ import type {
   PatchAccountRequest,
 } from '../../core/api/api.models';
 import { AuthService } from '../../core/auth/auth.service';
+import type { I18nKey } from '../../core/i18n';
 import { environment } from '../../../environments/environment';
 import {
   ActiveChoice,
@@ -106,7 +107,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   /** username ล่าสุดที่สร้างแล้วไม่ได้รับผลตอบกลับ ใช้แยก 409 ที่น่าจะมาจากครั้งก่อน */
   private uncertainUsername: string | null = null;
   /** UID ที่แก้บัญชีตัวเองจนเสียสิทธิ์ ADMIN แสดงข้อความเฉพาะจนกว่าบัญชีที่เข้าสู่ระบบจะเปลี่ยน */
-  protected selfLockUid: string | null = null;
+  private selfLockUid: string | null = null;
   /** true เมื่อเริ่มตรวจสิทธิ์ใหม่หลังถูกปฏิเสธ ผลตรวจที่ยังเป็น ADMIN active จึงปลดล็อกได้ */
   private recheckAfterDeny = false;
 
@@ -196,6 +197,14 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   get canRecheck(): boolean {
     return this.authorized && this.denied && !this.authorizationPending && !this.selfLockUid;
   }
+
+  /** เลือกคีย์ข้อความตามสาเหตุที่หน้าจัดการถูกล็อก */
+  protected lockMessageKey(): I18nKey {
+    if (this.selfLockUid) return 'admin.selfLocked';
+    if (this.authorized && this.denied) return 'admin.accessRejected';
+    return 'admin.accessDenied';
+  }
+
   /** memberId ทั้งหมดที่อยู่ในรายการ ใช้ยอมรับ memberId ที่ API คืนมาแม้รูปแบบต่างจากที่ฟอร์มกำหนด */
   private get memberIds(): string[] {
     return this.members.map((item) => item.memberId);

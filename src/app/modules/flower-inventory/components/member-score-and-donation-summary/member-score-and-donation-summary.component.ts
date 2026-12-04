@@ -3,7 +3,12 @@ import { Subscription, forkJoin } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
 import type { DonationHistory, RoundStandings, StandingEntry } from '../../../../core/api/api.models';
-import { noRankReason, rankLine } from '../../../../shared/performance/league-standings-and-history-formatters';
+import {
+  noRankReason,
+  rankChangeText,
+  rankLine,
+  scoreChangeText,
+} from '../../../../shared/performance/league-standings-and-history-formatters';
 import {
   STATE_LABEL,
   ScoreCell,
@@ -77,6 +82,12 @@ export class MemberScoreAndDonationSummaryComponent implements OnChanges, OnDest
   /** "อันดับ 4 · ↑ 3 · +120 คะแนน" หรือ '' ถ้าไม่มีอันดับ */
   get rankText(): string {
     return rankLine(this.standing);
+  }
+  /** การขยับอันดับและคะแนนเทียบรอบก่อน ("↑ 3 · +120 คะแนน") ไม่รวมเลขอันดับที่แสดงอยู่แล้ว หรือ '' ถ้าเทียบไม่ได้ */
+  get rankMoveText(): string {
+    const entry = this.standing;
+    if (!entry || entry.rank === null) return '';
+    return [rankChangeText(entry.rankChange), scoreChangeText(entry.scoreChange)].filter(Boolean).join(' · ');
   }
   /** เหตุที่ไม่มีอันดับในรอบนั้น (ยังไม่ได้บันทึก / ไม่มีคะแนน / ไม่อยู่ในกิลด์) */
   get noRankText(): string {

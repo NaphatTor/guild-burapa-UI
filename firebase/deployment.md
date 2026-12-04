@@ -152,3 +152,10 @@ Hosting-only deploy of source commit `d737f3a` (branch `feat/night-garden-ui`, n
 - Published at 21:55:27 (+07): Hosting release `1794754527192000`, version `de5665ccccb8b32c`. Main changed from `main-RSLLIEOG.js` to `main-LUGAMUVS.js`. All eight live JavaScript files matched local SHA-256; `/inventory/member`, `/inventory/overview` and `/admin` returned 200 with the new app shell.
 - Rollback target: previous Hosting release `1794746745547000`, version `33c886768fe98dbd`, serving `main-RSLLIEOG.js`.
 - API readiness was 200 before publication. No API source changes or Render deployment occurred; the documented deploy.env is still absent. No application-data, Auth, Firestore-rule or billing change. Signed-in browser acceptance remains unverified.
+
+## SVG assets release (2026-12-03)
+
+- Published UI commit `586b414b2673fd61ac2afa6d866f7d2ed9278006` from `main` to Firebase Hosting project `burapa-ed6dd`. All UI test suites and the production build passed with Node 24.22.1.
+- The main bundle changed from `main-ORGRFUTD.js` to `main-PIBTF4Q6.js`. SHA-256 matched the local build for the live main bundle, `assets/icons/moon.svg` and `assets/flowers/flower-bloom.svg`. Signed-out Chrome showed the login form after visiting `/admin`.
+- The configured Hostless API returned 200 for health and readiness, and 401 for the unauthenticated profile with the Hosting origin allowed. This was a Hosting-only release. The API revision was not established by those probes.
+- Rollback target: the previous live Hosting release shown at 2026-11-29 21:41:22 (+07), serving `main-ORGRFUTD.js`. Select that release in Firebase Console Hosting history if rollback is needed.

@@ -7,7 +7,7 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -34,6 +34,7 @@ export class LoginPageComponent {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
   private readonly cdr = inject(ChangeDetectorRef);
   // Set by an explicit action on this page (retry or sign-in); access-denied then continues to returnUrl.
   private returnAfterRetry = false;
@@ -106,11 +107,13 @@ export class LoginPageComponent {
         (path === 'auth/login' || (path === 'auth/access-denied' && this.returnAfterRetry))
       ) {
         this.returnAfterRetry = false;
-        const requested = this.route.snapshot.queryParamMap.get('returnUrl') ?? '';
+        const historyState = this.location.getState() as { returnUrl?: unknown } | null;
+        const requested = this.route.snapshot.queryParamMap.get('returnUrl') ??
+          (path === 'auth/login' ? historyState?.returnUrl : undefined);
         // Only internal routes of this app are allowed as a post-login destination (never an external URL).
         // /admin is included so an ADMIN sent to sign in by the admin guard returns there; its guard still decides access.
         const returnUrl =
-          /^\/(?:inventory|admin)(?:\/|$)/.test(requested) && !requested.includes('\\')
+          typeof requested === 'string' && /^\/(?:inventory|admin)(?:\/|$)/.test(requested) && !requested.includes('\\')
             ? requested
             : '/inventory/member';
         void this.router.navigateByUrl(returnUrl);
@@ -298,7 +301,7 @@ export class LoginPageComponent {
     try {
       await this.auth.logout();
       if (returnHome) {
-        await this.router.navigate(['/auth/login'], { queryParams: { returnUrl: '/inventory/member' } });
+        await this.router.navigate(['/auth/login'], { state: { returnUrl: '/inventory/member' } });
       } else {
         await this.router.navigateByUrl('/auth/login');
       }
