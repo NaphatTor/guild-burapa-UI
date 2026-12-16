@@ -1,6 +1,6 @@
 # Legacy data migration and recovery
 
-The authoritative plan is [section 11 of the main plan](../database-api-plan.md). Export preparation lives in this UI repository; validation/import lives in the [API repository](https://github.com/NaphatTor/guild-burapa-API). The original importer remains Emulator-only. A separate explicit production starter CLI was subsequently reviewed and used; see the current deployment and recovery evidence below. No browser localStorage export has been provided or read during implementation.
+Export preparation lives in this UI repository; validation/import lives in the [API repository](https://github.com/NaphatTor/guild-burapa-API). The original importer remains Emulator-only. A separate explicit production starter CLI was subsequently reviewed and used; see the current deployment and recovery evidence below. No browser localStorage export has been provided or read during implementation.
 
 ## Confirmed source for the current migration
 
