@@ -9,7 +9,6 @@ Authorized by the owner on 2026-10-28: Firebase Hosting **Spark only** and Sprin
 - Backend: https://guild-burapa-api.onrender.com, API prefix `/api/v1`.
 - Production environment disables Auth Emulator and uses only the HTTPS Backend URL. Local configuration/ports remain unchanged.
 - Backend CORS permits exactly those two Hosting origins. Do not add `*` or send Firebase tokens to unrelated origins.
-- API deployment/import evidence: [API deployment guide](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/deployment.md).
 
 ## Build and publish
 
@@ -79,7 +78,7 @@ Natural idle-wake evidence: 978 seconds without operator Backend requests, Rende
 
 After final logout, exact-ID cleanup verified and removed only the new Auth user, user profile, username reservation and synthetic member; its seed subcollection was verified empty. The original Auth UID set was restored and all 160 pre-existing Firestore documents retained identical fields and update times. The current baseline was 13 members / 65 flowers / 80 seed links, which differs from the historical starter import's 79; no current data was reset to starter values. The local temporary password file was removed. Private audit/backup files remain outside Git.
 
-Firebase Console still showed Spark and Render showed Free ($0 / 0.1 CPU / 512 MB). No runtime bug/code change or additional deploy was required. Broader sustained RAM/load, two-device conflict, post-redeploy persistence, full-production restore and actual release rollback remain pending. Synthetic Emulator snapshot restoration was tested separately in the API repo; scoped cleanup here is not a production disaster-recovery rehearsal. Earlier pending MEMBER/access-denied observations in this document are historical and are superseded by this section. See the [API recovery guide](https://github.com/NaphatTor/guild-burapa-API/blob/main/docs/backup-restore-rollback.md).
+Firebase Console still showed Spark and Render showed Free ($0 / 0.1 CPU / 512 MB). No runtime bug/code change or additional deploy was required. Broader sustained RAM/load, two-device conflict, post-redeploy persistence, full-production restore and actual release rollback remain pending. Synthetic Emulator snapshot restoration was tested separately in the API repo; scoped cleanup here is not a production disaster-recovery rehearsal. Earlier pending MEMBER/access-denied observations in this document are historical and are superseded by this section.
 
 Post-acceptance checks reran successfully: Angular 71/71 and production build; API Java 25.0.5 clean verify with Emulator import/restore opt-ins, 69 passed / one live credential smoke skipped. No new runtime deployment was needed because only evidence/docs changed.
 
