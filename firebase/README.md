@@ -1,6 +1,6 @@
 # Local development, Firebase authentication and Angular UI
 
-The root `database-api-plan.md` is the implementation plan. This is the UI repository; [API setup](https://github.com/NaphatTor/guild-burapa-API/blob/main/README.md) owns Firestore rules/indexes and the only Auth/Firestore Emulator Suite configuration.
+[API setup](https://github.com/NaphatTor/guild-burapa-API/blob/main/README.md) owns Firestore rules/indexes and the only Auth/Firestore Emulator Suite configuration.
 
 ## Projects and environments
 
