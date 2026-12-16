@@ -44,7 +44,7 @@ Use Node.js 24.22.1 (see [`.nvmrc`](.nvmrc)) and npm.
    node e2e/fixtures/seed.mjs
    ```
 
-Run `npm test` for the UI test suites or `npm run build` for the production build. The [Playwright guide](e2e/README.md) covers browser tests, and the [Firebase guide](firebase/README.md) covers local configuration.
+Run `npm test` for the UI test suites or `npm run build` for the production build. The [Playwright guide](e2e/README.md) covers browser tests. See the [development environment](src/environments/environment.ts) for the local API and Firebase Auth Emulator settings.
 
 ## 📁 Project Structure
 
