@@ -120,4 +120,4 @@ if (-not $SkipUi) {
   Write-Output "live bundle matches local build; /admin returns $adminCode (the SPA fallback; the sign-in redirect happens in the browser)."
 }
 
-Write-Output 'DEPLOY DONE. Record it in firebase/deployment.md (date, commits, bundle names, rollback release).'
+Write-Output 'DEPLOY DONE. Record the date, commits, bundle names, and rollback release in the local deployment log.'

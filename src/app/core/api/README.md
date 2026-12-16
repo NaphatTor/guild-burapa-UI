@@ -41,7 +41,7 @@ the legacy localStorage inventory service remains untouched and unused by those 
 
 ## Verification and remaining acceptance
 
-The latest local release-preparation checkpoint is [save-recovery.md](../../../../firebase/save-recovery.md). Angular tests cover actual HttpClient/interceptor behavior and AOT/TestBed DOM rendering; the API repository owns the repeatable [real DAO/SDK Emulator suite](https://github.com/NaphatTor/guild-burapa-API/blob/main/scripts/emulator-transactions.md). These are separate layers, not a claim of a real-browser lost-response end-to-end test.
+Angular tests cover actual HttpClient/interceptor behavior and AOT/TestBed DOM rendering; the API repository owns the repeatable [real DAO/SDK Emulator suite](https://github.com/NaphatTor/guild-burapa-API/blob/main/scripts/emulator-transactions.md). These are separate layers, not a claim of a real-browser lost-response end-to-end test.
 
 Production apiBaseUrl is https://guild-burapa-api.onrender.com/api/v1 with Emulator disabled. No production requests or deployment are part of this release preparation. DTO declarations remain compile-time types. Two-device/post-redeploy persistence, production restore, actual release rollback and RAM/load acceptance remain pending; see the deployment guides for historical evidence separately.
 
