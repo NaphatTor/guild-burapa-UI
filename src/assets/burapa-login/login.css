@@ -1,0 +1,189 @@
+/* Load after the app styles. All rules stay inside the login route. */
+html body app-login-page .login-scene:has(.login-card .google-signin) {
+  --scene:url("garden.webp");
+  --base:#0d1234;
+  --panel:linear-gradient(145deg,rgba(39,36,79,.93),rgba(17,19,51,.95) 54%,rgba(30,23,61,.95));
+  --edge:#ddbc8e99;
+  --ink:#fffaf3;
+  --muted:#c7c5e4;
+  --soft:#abaacb;
+  --subtle:#c2b8e74f;
+  --fill:#090d2c7a;
+  --alt:#c4bbff0d;
+  --focus:#d3b4ff;
+  --accent:#ffe0ad;
+  --cta:linear-gradient(105deg,#e8c6ff,#c4b4ff);
+  --cta-ink:#271c49;
+  --body-font:Mali,"IBM Plex Sans Thai",Sarabun,"Noto Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --title-font:var(--body-font);
+  display:flex; flex-direction:row; align-items:center; justify-content:flex-end;
+  box-sizing:border-box; position:relative; isolation:isolate; overflow:hidden;
+  width:100%; max-width:none; height:auto; min-height:100vh; min-height:100svh;
+  padding:36px clamp(62px,8vw,12vw) 36px 0; margin:0;
+  color:var(--ink); background:var(--base);
+  font:400 16px/1.5 var(--body-font); color-scheme:dark;
+}
+html[data-theme=light] body app-login-page .login-scene:has(.login-card .google-signin) {
+  --scene:url("day.webp"); --base:#e2e2f6;
+  --panel:linear-gradient(145deg,#fffdf9f7,#f5effff5);
+  --edge:#fff8dd; --ink:#2f2149; --muted:#564a70; --soft:#716686;
+  --subtle:#54407d47; --fill:#ffffffbd; --alt:#ffffff90;
+  --focus:#7553a2; --accent:#87541a; --cta:linear-gradient(105deg,#8154c4,#6153b9); --cta-ink:white;
+  color-scheme:light;
+}
+html body app-login-page .login-scene:has(.login-card .google-signin) {
+  & *, & *::before, & *::after {box-sizing:border-box}
+  &::before, &::after, & .spot, & .intro span,
+  & .login-card h1::before, & .login-card h1::after {display:none}
+  & .login-art {
+    position:absolute; inset:0; z-index:0; width:100%; height:100%; pointer-events:none;
+    background:var(--scene) 30% 50% / cover no-repeat;
+    opacity:1; transform:none; animation:none; filter:none;
+  }
+  & .login-art::before, & .login-art::after {display:none}
+  & .petals {position:absolute; inset:0; z-index:1; opacity:.52; pointer-events:none}
+  & .login-theme {position:absolute; inset:28px 32px auto auto; z-index:4; margin:0; padding:0; background:none; box-shadow:none; animation:none}
+  & .login-theme .theme-toggle {
+    background:#121532b8; color:#ffe2b3; width:46px; height:46px; padding:0;
+    display:grid; place-items:center; border:1px solid #ffe2b377; border-radius:50%;
+    box-shadow:0 3px 14px #09072725; cursor:pointer; transition:background .2s;
+  }
+  & .login-theme .theme-toggle .track {display:block; position:relative; width:18px; height:18px}
+  & .login-theme .theme-toggle:not(.is-light) .sun, & .login-theme .theme-toggle.is-light .moon {opacity:1; transform:none}
+  & .login-theme .theme-toggle:not(.is-light) .moon, & .login-theme .theme-toggle.is-light .sun {opacity:0; transform:scale(.4)}
+  & .login-theme .theme-toggle:hover {background:#302554}
+  & button:focus-visible {outline:3px solid var(--focus); outline-offset:4px}
+  & .login-card {
+    position:relative; inset:auto; z-index:2; display:block; text-align:center;
+    width:clamp(430px,33vw,482px); min-width:0; max-width:100%; height:auto; max-height:none;
+    padding:24px clamp(35px,3.2vw,48px) 32px; margin:0; border-radius:26px;
+    background:var(--panel); border:1px solid var(--edge);
+    box-shadow:0 20px 75px #07042466, inset 0 0 38px #9787ff0a;
+    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    color:var(--ink); overflow:visible; transform:none; opacity:1; animation:none;
+    font:400 16px/1.5 var(--body-font);
+  }
+  & .login-card::before, & .login-card::after {
+    display:block; content:""; position:absolute; inset:2px 2px auto;
+    background:url("corner.svg") left top / 68px no-repeat;
+    height:68px; pointer-events:none; opacity:.9; border:0; box-shadow:none;
+    mask:none; border-radius:0; transform:none;
+  }
+  & .login-card::after {inset:auto 2px 2px; transform:rotate(180deg)}
+  & .rise {opacity:1; animation:none; transform:none}
+  & .login-card img.guild-wordmark.login-logo.rise {
+    content:url("../brand/guild-emblem.webp");
+    display:block; width:102px; height:auto; aspect-ratio:1; max-width:85%; margin:0 auto 8px;
+    object-fit:contain; border-radius:0; background:none; animation:none;
+    mask:none; mix-blend-mode:normal; filter:drop-shadow(0 3px 12px #efa4d64d);
+  }
+  & .login-card #auth-title {
+    display:block; margin:0; padding:0; background:none; color:var(--ink);
+    font:700 32px/1.44 var(--title-font); letter-spacing:0; text-shadow:none;
+  }
+  & #auth-title span {color:inherit; -webkit-text-fill-color:currentColor; background:none}
+  & .login-card .intro {margin:4px 0 26px; display:block; color:var(--muted); font:400 15px/1.5 var(--body-font)}
+  & .login-card form, & .login-card .google-signin {display:block; padding:0; margin:0; background:none; border:0}
+  & .login-card .field {display:block; text-align:left; margin:0 0 17px}
+  & .login-card label {display:block; color:var(--ink); font:600 14px/1.5 var(--title-font); margin:0 0 7px}
+  & .login-card .input-wrap {
+    position:relative; display:flex; align-items:center; height:50px; border-radius:12px;
+    border:1px solid var(--subtle); background:var(--fill); box-shadow:none; transition:.18s;
+  }
+  & .login-card .input-wrap:focus-within {border-color:var(--focus); box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 15%,transparent)}
+  & .login-card .input-wrap:has([aria-invalid=true]) {border-color:var(--error, #da728c)}
+  & .input-wrap .field-icon {position:absolute; left:16px; top:50%; translate:0 -50%; color:var(--muted); pointer-events:none}
+  & .login-card .input-wrap input {
+    width:100%; height:100%; min-height:0; margin:0; padding:0 14px 0 46px; border:0; background:transparent;
+    border-radius:inherit; box-shadow:none; outline:none; font:400 14px/1.5 var(--body-font); color:var(--ink);
+  }
+  & .login-card .password-wrap input {padding-right:49px}
+  & .login-card .input-wrap input::placeholder {color:var(--soft); opacity:1; font-size:14px}
+  & .login-card .input-wrap .reveal {
+    position:absolute; inset:0 0 0 auto; transform:none; display:grid; place-items:center;
+    width:48px; height:100%; padding:0; border:0; border-radius:11px;
+    background:transparent; color:var(--muted); cursor:pointer;
+  }
+  & .login-card .input-wrap .reveal:hover {color:var(--ink); background:var(--alt)}
+  & .login-card button.wide {
+    width:100%; display:flex; align-items:center; justify-content:center; gap:11px;
+    position:relative; padding:0 12px; margin:0; height:52px; min-height:0; border-radius:12px;
+    font:700 17px/1.45 var(--title-font); letter-spacing:0; cursor:pointer;
+    transition:filter .2s, transform .2s, background-color .2s;
+  }
+  & .login-card button.primary {
+    margin-top:24px; background:var(--cta); color:var(--cta-ink);
+    box-shadow:inset 0 1px 0 #ffffff66,0 4px 22px #ac89ff30; border:1px solid #fff6;
+  }
+  & .login-card button.primary::before, & .login-card button.primary::after {
+    content:"✦" / ""; position:static; font:400 15px/1 var(--body-font); background:none;
+    color:inherit; opacity:.72; width:auto; height:auto; transform:none;
+  }
+  & .login-card button.primary:not(:disabled):hover {filter:brightness(1.08); transform:translateY(-1px)}
+  & .login-card button.wide:active {transform:translateY(1px)}
+  & .login-card button:disabled {opacity:.6; cursor:wait}
+  & .login-card .divider {display:flex; align-items:center; gap:16px; margin:16px 0; font:400 14px/1.5 var(--body-font); color:var(--muted)}
+  & .login-card .divider::before, & .login-card .divider::after {content:""; height:1px; flex:1; background:var(--subtle)}
+  & .login-card button.google {
+    background:var(--alt); border:1px solid var(--subtle); box-shadow:none;
+    color:var(--ink); height:50px; font:700 14px/1.4 var(--title-font);
+  }
+  & .login-card button.google:hover {border-color:var(--focus); background-color:color-mix(in srgb,var(--focus) 13%,transparent)}
+  & .login-card .google-mark {width:21px; height:21px; font-size:0; color:transparent; background:url("google.svg") center / contain no-repeat}
+  & .login-card .hint {display:block; font:400 14px/1.55 var(--body-font); color:var(--muted); margin:19px auto 0; text-align:center; text-wrap:balance}
+}
+@media(min-width:901px) and (max-aspect-ratio: 7/5) {
+  html body app-login-page .login-scene:has(.login-card .google-signin) {padding-right:5vw}
+  html body app-login-page .login-scene:has(.login-card .google-signin) .login-art {background-position:43% 50%}
+}
+@media(min-width:901px) and (min-aspect-ratio:2/1) {
+  html body app-login-page .login-scene:has(.login-card .google-signin) .login-art {
+    background-size:auto 100%; background-position:left center;
+    mask-image:linear-gradient(to right,black 0 140svh,transparent 177svh);
+  }
+}
+@media(max-height:790px) and (min-width:901px) {
+  html body app-login-page .login-scene:has(.login-card .google-signin) {
+    padding-block:24px;
+    & .login-card {padding-block:18px 25px}
+    & .login-card img.guild-wordmark.login-logo.rise {width:88px}
+    & .login-card .intro {margin:2px 0 18px}
+    & .login-card .field {margin-bottom:13px}
+    & .login-card button.primary {margin-top:19px}
+    & .login-card .divider {margin:12px 0}
+    & .login-card .hint {margin-top:15px}
+    & .login-theme {inset:17px 17px auto auto}
+  }
+}
+@media(max-width:900px), (max-aspect-ratio:1/1) {
+  html body app-login-page .login-scene:has(.login-card .google-signin) {
+    --banner:clamp(270px,75vw,max(490px,57vw));
+    flex-direction:column; align-items:center; justify-content:flex-start;
+    padding:calc(var(--banner) * .88) 15px max(20px,env(safe-area-inset-bottom));
+    background:linear-gradient(150deg,var(--base),color-mix(in srgb,var(--base),#7057c7 24%));
+    & .login-art {
+      height:var(--banner); background-position:0 0,8% 50%;
+      background-size:auto,cover;
+      background-image:linear-gradient(#0c0d32a1,transparent 21%,transparent 82%,var(--base)),var(--scene);
+    }
+    & .login-theme {inset:12px 15px auto auto}
+    & .login-theme .theme-toggle {width:40px; height:40px}
+    & .login-card {width:min(100%,450px); padding:14px clamp(20px,6vw,34px) 20px; border-radius:22px}
+    & .login-card img.guild-wordmark.login-logo.rise {width:76px; margin-bottom:4px}
+    & .login-card .input-wrap input {font-size:16px}
+    & .login-card .intro {margin:1px 0 16px; font-size:15px}
+    & .login-card .field {margin-bottom:12px}
+    & .login-card label {margin-bottom:5px; font-size:14px}
+    & .login-card button.primary {margin-top:17px; height:48px}
+    & .login-card .input-wrap, & .login-card button.google {height:46px}
+    & .login-card .divider {margin:10px 0}
+    & .login-card .hint {margin-top:12px}
+  }
+}
+@media(max-width:370px) {
+  html body app-login-page .login-scene:has(.login-card .google-signin) .login-card button.google {font-size:13px; gap:7px; padding-inline:6px}
+}
+@media(prefers-reduced-motion:reduce) {
+  html body app-login-page .login-scene:has(.login-card .google-signin) .petals {display:none}
+  html body app-login-page .login-scene:has(.login-card .google-signin) * {transition:none!important; animation:none!important}
+}
