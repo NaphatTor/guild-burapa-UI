@@ -2,6 +2,7 @@ import '@angular/compiler';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ChangeDetectorRef, EnvironmentInjector, Injector, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
+import { FormBuilder } from '@angular/forms';
 import { RedirectCommand, Router } from '@angular/router';
 import { BehaviorSubject, Observable, Subject, firstValueFrom, of, throwError } from 'rxjs';
 import { APP_ROUTES } from '../src/app/app-routing.module';
@@ -36,7 +37,7 @@ function setup(initial = adminState()) {
   const page = new AdminPageComponent(api as unknown as AdminApiService,
     { list: () => memberResponse } as MemberApiService,
     { state$: states.asObservable(), retryProfile: () => { retried++; } } as unknown as AuthService,
-    { markForCheck: () => { renderRequests++; } } as ChangeDetectorRef);
+    { markForCheck: () => { renderRequests++; } } as ChangeDetectorRef, new FormBuilder());
   return { page, states, calls, setResponse: (value: Observable<unknown>) => { response = value; },
     setMembers: (value: typeof memberResponse) => { memberResponse = value; }, get retried() { return retried; },
     get renderRequests() { return renderRequests; } };
@@ -113,15 +114,19 @@ test('all five form actions use existing API services, show success, and retain 
   const f = setup();
   try {
     f.page.ngOnInit();
-    f.page.createAccountForm = { username: 'TESTUSER', password: 'valid123', role: 'MEMBER', memberId: 'm1' };
-    f.page.createAccount(); assert.ok(f.page.states.createAccount.success); assert.equal(f.page.createAccountForm.password, '');
-    f.page.useAccount(account); assert.equal(f.page.patchAccountForm.uid, account.uid);
-    f.page.patchAccountForm.active = 'false'; f.page.patchAccount(); assert.ok(f.page.states.patchAccount.success);
-    f.page.resetPasswordForm = { uid: account.uid, password: 'valid123', confirmation: 'valid123' };
-    f.page.resetPassword(); assert.ok(f.page.states.resetPassword.success); assert.equal(f.page.resetPasswordForm.password, '');
-    f.page.createMemberForm = { gameName: 'Player', nickname: '', active: true }; f.page.createMember();
+    f.page.createAccountForm.setValue({ username: 'TESTUSER', password: 'valid123', role: 'MEMBER', memberId: 'm1' });
+    f.page.createAccount(); assert.ok(f.page.states.createAccount.success); assert.equal(f.page.createAccountForm.controls.password.value, '');
+    f.page.useAccount(account); assert.equal(f.page.patchAccountForm.controls.uid.value, account.uid);
+    f.page.patchAccountForm.controls.active.setValue('false'); f.page.patchAccount(); assert.ok(f.page.states.patchAccount.success);
+    f.page.resetPasswordForm.setValue({ uid: account.uid, password: 'valid123', confirmation: 'valid123' });
+    f.page.resetPassword(); assert.ok(f.page.states.resetPassword.success); assert.equal(f.page.resetPasswordForm.controls.password.value, '');
+    f.page.createMemberForm.setValue({ gameName: 'Player', nickname: '', active: true }); f.page.createMember();
     assert.ok(f.page.states.createMember.success);
-    f.page.useMember('m1'); f.page.patchMemberForm.active = 'false'; f.page.patchMember(); assert.ok(f.page.states.patchMember.success);
+    f.page.useMember('m1');
+    f.page.patchMemberForm.controls.active.setValue('false');
+    f.page.patchMember(); assert.ok(f.page.states.patchMember.success);
+    assert.equal(f.page.patchMemberForm.controls.memberId.value, 'm1');
+    assert.equal(f.page.patchMemberForm.controls.active.value, '');
     assert.deepEqual(f.calls.map((item) => item.action), ['createAccount', 'patchAccount', 'resetPassword', 'createMember', 'patchMember']);
     assert.deepEqual(f.calls[1].args, [account.uid, { active: false }]);
     assert.deepEqual(f.calls[4].args, ['m1', { active: false }]);
@@ -132,7 +137,7 @@ test('all five form actions use existing API services, show success, and retain 
 test('loading prevents duplicate submits and success appears only after server response', () => {
   const f = setup(); const pending = new Subject<unknown>(); f.setResponse(pending);
   try {
-    f.page.ngOnInit(); f.page.createMemberForm.gameName = 'Player'; f.page.createMember(); f.page.createMember();
+    f.page.ngOnInit(); f.page.createMemberForm.controls.gameName.setValue('Player'); f.page.createMember(); f.page.createMember();
     assert.equal(f.page.busy, true); assert.equal(f.calls.length, 1); assert.equal(f.page.states.createMember.success, '');
     const rendersBeforeResponse = f.renderRequests;
     pending.next(member); pending.complete(); assert.equal(f.page.busy, false); assert.ok(f.page.states.createMember.success);
@@ -144,13 +149,13 @@ test('409/400/503 errors are safe, preserve non-secret form values, and never re
   for (const error of [new ApiError('CONFLICT', 409), new ApiError('INVALID_REQUEST', 400), new ApiError('DATA_UNAVAILABLE', 503)]) {
     const f = setup(); f.setResponse(throwError(() => error));
     try {
-      f.page.ngOnInit(); f.page.createAccountForm = { username: 'testuser', password: 'valid123', role: 'MEMBER', memberId: 'm1' };
+      f.page.ngOnInit(); f.page.createAccountForm.setValue({ username: 'testuser', password: 'valid123', role: 'MEMBER', memberId: 'm1' });
       f.page.createAccount();
       // 409 on create-account names the duplicate username; every create-account error asks for the cleared password again.
       const expected = (error.status === 409 ? 'ชื่อผู้ใช้นี้ถูกใช้แล้ว เลือกชื่ออื่น' : error.message) + ' กรุณากรอกรหัสผ่านอีกครั้ง';
       assert.equal(f.calls.length, 1); assert.equal(f.page.states.createAccount.error, expected);
-      assert.equal(f.page.states.createAccount.success, ''); assert.equal(f.page.createAccountForm.username, 'testuser');
-      assert.equal(f.page.createAccountForm.password, ''); assert.equal(f.page.busy, false);
+      assert.equal(f.page.states.createAccount.success, ''); assert.equal(f.page.createAccountForm.controls.username.value, 'testuser');
+      assert.equal(f.page.createAccountForm.controls.password.value, ''); assert.equal(f.page.busy, false);
     } finally { f.page.ngOnDestroy(); }
   }
 });
@@ -158,14 +163,14 @@ test('409/400/503 errors are safe, preserve non-secret form values, and never re
 test('403 locks writes and clears passwords; MEMBER never loads or submits admin data', () => {
   const f = setup(); f.setResponse(throwError(() => new ApiError('ACCESS_DENIED', 403)));
   try {
-    f.page.ngOnInit(); f.page.createMemberForm.gameName = 'Player'; f.page.createMember();
+    f.page.ngOnInit(); f.page.createMemberForm.controls.gameName.setValue('Player'); f.page.createMember();
     assert.equal(f.page.denied, true); assert.equal(f.page.canManage, false); assert.ok(f.page.states.createMember.error);
     f.page.createMember(); assert.equal(f.calls.length, 1);
   } finally { f.page.ngOnDestroy(); }
   const memberOnly = setup({ ...adminState(), profile: { ...adminState().profile!, role: 'MEMBER', memberId: 'm1' } });
   try {
     memberOnly.page.ngOnInit(); assert.equal(memberOnly.page.canManage, false); assert.deepEqual(memberOnly.page.members, []);
-    memberOnly.page.createMemberForm.gameName = 'Player'; memberOnly.page.createMember(); assert.equal(memberOnly.calls.length, 0);
+    memberOnly.page.createMemberForm.controls.gameName.setValue('Player'); memberOnly.page.createMember(); assert.equal(memberOnly.calls.length, 0);
   } finally { memberOnly.page.ngOnDestroy(); }
 });
 
@@ -181,7 +186,7 @@ test('a member list read started before creation cannot erase the successful new
   const f = setup(); const pending = new Subject<typeof member[]>(); f.setMembers(pending);
   try {
     f.page.ngOnInit(); assert.equal(f.page.membersLoading, true);
-    f.page.createMemberForm.gameName = 'Player'; f.page.createMember();
+    f.page.createMemberForm.controls.gameName.setValue('Player'); f.page.createMember();
     pending.next([]); pending.complete();
     assert.deepEqual(f.page.members, [member]); assert.equal(f.page.membersLoading, false);
   } finally { f.page.ngOnDestroy(); }
@@ -190,11 +195,11 @@ test('a member list read started before creation cannot erase the successful new
 test('logout cancels pending responses and clears forms/passwords/session summaries', () => {
   const f = setup(); const pending = new Subject<unknown>();
   try {
-    f.page.ngOnInit(); f.setResponse(pending); f.page.createMemberForm.gameName = 'Player'; f.page.createMember();
-    f.page.createAccountForm.password = 'valid123';
+    f.page.ngOnInit(); f.setResponse(pending); f.page.createMemberForm.controls.gameName.setValue('Player'); f.page.createMember();
+    f.page.createAccountForm.controls.password.setValue('valid123');
     f.states.next({ status: 'signedOut', uid: null, profile: null, message: '' });
     pending.next(member); pending.complete();
-    assert.equal(f.page.canManage, false); assert.equal(f.page.busy, false); assert.equal(f.page.createAccountForm.password, '');
+    assert.equal(f.page.canManage, false); assert.equal(f.page.busy, false); assert.equal(f.page.createAccountForm.controls.password.value, '');
     assert.equal(f.page.states.createMember.success, ''); assert.deepEqual(f.page.members, []);
   } finally { f.page.ngOnDestroy(); }
 });
@@ -202,7 +207,7 @@ test('logout cancels pending responses and clears forms/passwords/session summar
 test('self-demotion immediately locks the page and refreshes authoritative auth profile', () => {
   const f = setup(); f.setResponse(of({ ...account, uid: 'admin1', role: 'MEMBER' }));
   try {
-    f.page.ngOnInit(); f.page.patchAccountForm = { uid: 'admin1', role: 'MEMBER', mapping: 'set', memberId: 'm1', active: '' };
+    f.page.ngOnInit(); f.page.patchAccountForm.setValue({ uid: 'admin1', role: 'MEMBER', mapping: 'set', memberId: 'm1', active: '' });
     f.page.patchAccount(); assert.equal(f.page.canManage, false); assert.equal(f.retried, 1);
   } finally { f.page.ngOnDestroy(); }
 });
@@ -211,20 +216,20 @@ test('self-demotion immediately locks the page and refreshes authoritative auth 
 test('ADMIN draft survives same UID dependency failure while actions stay locked', () => {
   const f = setup();
   try {
-    f.page.ngOnInit(); f.page.createMemberForm.gameName = 'Draft';
-    f.page.createAccountForm.password = 'temporary-fixture';
+    f.page.ngOnInit(); f.page.createMemberForm.controls.gameName.setValue('Draft');
+    f.page.createAccountForm.controls.password.setValue('temporary-fixture');
     for (const state of [
       { status: 'loadingProfile', uid: 'admin1', profile: null, message: '' },
       { status: 'error', uid: 'admin1', profile: null, message: '', profileUnavailable: true }
     ] as AuthState[]) {
       f.states.next(state); f.page.createMember();
       assert.equal(f.page.canManage, false); assert.equal(f.calls.length, 0);
-      assert.equal(f.page.createMemberForm.gameName, 'Draft');
-      assert.equal(f.page.createAccountForm.password, '');
+      assert.equal(f.page.createMemberForm.controls.gameName.value, 'Draft');
+      assert.equal(f.page.createAccountForm.controls.password.value, '');
     }
     f.states.next(adminState()); assert.equal(f.page.canManage, true);
     f.page.createMember(); assert.equal(f.calls.length, 1);
     f.states.next({ status: 'accessDenied', uid: 'admin1', profile: null, message: '' });
-    assert.equal(f.page.canManage, false); assert.equal(f.page.createMemberForm.gameName, '');
+    assert.equal(f.page.canManage, false); assert.equal(f.page.createMemberForm.controls.gameName.value, '');
   } finally { f.page.ngOnDestroy(); }
 });

@@ -68,24 +68,21 @@
   <div class="grid">
     <section class="card">
       <h2>{{ 'admin.createMember' | translate }}</h2>
-      <!-- ฟอร์มเพิ่มสมาชิกใหม่ ส่งข้อมูลด้วย createMember() -->
-      <form (ngSubmit)="createMember()" novalidate>
+      <form [formGroup]="createMemberForm" (ngSubmit)="createMember()">
         <fieldset [disabled]="!canManage || busy || memberCheckPending">
           <label for="create-game">{{ 'common.gameName' | translate }}</label><input
             id="create-game"
-            name="gameName"
-            [(ngModel)]="createMemberForm.gameName"
+            formControlName="gameName"
             required
             maxlength="100"
           />
           <label for="create-nick">{{ 'admin.nicknameOptional' | translate }}</label><input
             id="create-nick"
-            name="nickname"
-            [(ngModel)]="createMemberForm.nickname"
+            formControlName="nickname"
             maxlength="100"
           />
           <label class="check"
-            ><input type="checkbox" name="active" [(ngModel)]="createMemberForm.active" />
+            ><input type="checkbox" formControlName="active" />
             {{ 'admin.activateMember' | translate }}</label
           >
           <button class="primary" type="submit">
@@ -97,36 +94,29 @@
     </section>
     <section class="card">
       <h2>{{ 'admin.editMember' | translate }}</h2>
-      <!-- ฟอร์มแก้ข้อมูลสมาชิกที่เลือก ส่งข้อมูลด้วย patchMember() -->
-      <form (ngSubmit)="patchMember()" novalidate>
+      <form [formGroup]="patchMemberForm" (ngSubmit)="patchMember()">
         <fieldset [disabled]="!canManage || busy">
           <label for="edit-member-id">{{ 'admin.memberId' | translate }}</label><input
             id="edit-member-id"
-            name="memberId"
-            [(ngModel)]="patchMemberForm.memberId"
+            formControlName="memberId"
             required
           />
           <label for="edit-game">{{ 'admin.newGameName' | translate }}</label><input
             id="edit-game"
-            name="gameName"
-            [(ngModel)]="patchMemberForm.gameName"
+            formControlName="gameName"
             maxlength="100"
           />
           <label class="check"
-            ><input type="checkbox" name="changeNickname" [(ngModel)]="patchMemberForm.changeNickname" />
+            ><input #changeNickname type="checkbox" formControlName="changeNickname" />
             {{ 'admin.changeNickname' | translate }}</label
           >
-          <label for="edit-nick">{{ 'admin.newNickname' | translate }}</label><input
-            id="edit-nick"
-            name="nickname"
-            [(ngModel)]="patchMemberForm.nickname"
-            [disabled]="!patchMemberForm.changeNickname"
-            maxlength="100"
-          />
+          <label for="edit-nick">{{ 'admin.newNickname' | translate }}</label>
+          <fieldset [disabled]="!changeNickname.checked">
+            <input id="edit-nick" formControlName="nickname" maxlength="100" />
+          </fieldset>
           <label for="edit-member-active">{{ 'common.status' | translate }}</label><select
             id="edit-member-active"
-            name="active"
-            [(ngModel)]="patchMemberForm.active"
+            formControlName="active"
           >
             <option value="">{{ 'common.keep' | translate }}</option>
             <option value="true">{{ 'common.active' | translate }}</option>
@@ -141,13 +131,12 @@
     </section>
     <section class="card">
       <h2>{{ 'admin.createAccount' | translate }}</h2>
-      <!-- ฟอร์มสร้างบัญชีล็อกอิน ส่งข้อมูลด้วย createAccount() -->
-      <form (ngSubmit)="createAccount()" novalidate autocomplete="off">
+      <form [formGroup]="createAccountForm" (ngSubmit)="createAccount()" autocomplete="off">
         <fieldset [disabled]="!canManage || busy">
           <label for="create-username">{{ 'common.username' | translate }}</label><input
             id="create-username"
             name="username"
-            [(ngModel)]="createAccountForm.username"
+            formControlName="username"
             required
             maxlength="50"
             autocomplete="off"
@@ -157,7 +146,7 @@
             id="create-password"
             name="password"
             type="password"
-            [(ngModel)]="createAccountForm.password"
+            formControlName="password"
             required
             minlength="6"
             maxlength="20"
@@ -166,7 +155,7 @@
           <label for="create-role">{{ 'admin.role' | translate }}</label><select
             id="create-role"
             name="role"
-            [(ngModel)]="createAccountForm.role"
+            formControlName="role"
           >
             <option value="MEMBER">{{ 'admin.roleMember' | translate }}</option>
             <option value="ADMIN">{{ 'admin.eyebrow' | translate }}</option>
@@ -174,7 +163,7 @@
           <label for="create-mapping">{{ 'admin.memberIdRequired' | translate }}</label><input
             id="create-mapping"
             name="memberId"
-            [(ngModel)]="createAccountForm.memberId"
+            formControlName="memberId"
             list="admin-member-ids"
           />
           <button class="primary" type="submit">
@@ -187,20 +176,19 @@
     </section>
     <section class="card">
       <h2>{{ 'admin.editAccount' | translate }}</h2>
-      <!-- ฟอร์มแก้บัญชีล็อกอินที่เลือก ส่งข้อมูลด้วย patchAccount() -->
-      <form (ngSubmit)="patchAccount()" novalidate>
+      <form [formGroup]="patchAccountForm" (ngSubmit)="patchAccount()">
         <fieldset [disabled]="!canManage || busy">
           <label for="edit-uid">{{ 'admin.accountUid' | translate }}</label><input
             id="edit-uid"
             name="uid"
-            [(ngModel)]="patchAccountForm.uid"
+            formControlName="uid"
             required
             maxlength="128"
           />
           <label for="edit-role">{{ 'admin.role' | translate }}</label><select
             id="edit-role"
             name="role"
-            [(ngModel)]="patchAccountForm.role"
+            formControlName="role"
           >
             <option value="">{{ 'common.keep' | translate }}</option>
             <option value="MEMBER">{{ 'admin.roleMember' | translate }}</option>
@@ -209,25 +197,20 @@
           <label for="edit-mapping-mode">{{ 'admin.memberMapping' | translate }}</label><select
             id="edit-mapping-mode"
             name="mapping"
-            [(ngModel)]="patchAccountForm.mapping"
+            formControlName="mapping"
           >
             <option value="keep">{{ 'common.keep' | translate }}</option>
             <option value="set">{{ 'admin.mappingSet' | translate }}</option>
             <option value="clear">{{ 'admin.mappingClear' | translate }}</option>
           </select>
-          <label for="edit-mapping" *ngIf="patchAccountForm.mapping === 'set'">{{
-            'admin.newMemberId' | translate
-          }}</label><input
-            *ngIf="patchAccountForm.mapping === 'set'"
-            id="edit-mapping"
-            name="memberId"
-            [(ngModel)]="patchAccountForm.memberId"
-            list="admin-member-ids"
-          />
+          <div [hidden]="patchAccountForm.controls.mapping.value !== 'set'">
+            <label for="edit-mapping">{{ 'admin.newMemberId' | translate }}</label>
+            <input id="edit-mapping" name="memberId" formControlName="memberId" list="admin-member-ids" />
+          </div>
           <label for="edit-account-active">{{ 'common.status' | translate }}</label><select
             id="edit-account-active"
             name="active"
-            [(ngModel)]="patchAccountForm.active"
+            formControlName="active"
           >
             <option value="">{{ 'common.keep' | translate }}</option>
             <option value="true">{{ 'common.active' | translate }}</option>
@@ -243,13 +226,12 @@
     </section>
     <section class="card">
       <h2>{{ 'admin.resetPasswordTitle' | translate }}</h2>
-      <!-- ฟอร์มตั้งรหัสผ่านใหม่ให้บัญชีที่เลือก -->
-      <form (ngSubmit)="resetPassword()" novalidate autocomplete="off">
+      <form [formGroup]="resetPasswordForm" (ngSubmit)="resetPassword()" autocomplete="off">
         <fieldset [disabled]="!canManage || busy">
           <label for="reset-uid">{{ 'admin.accountUid' | translate }}</label><input
             id="reset-uid"
             name="uid"
-            [(ngModel)]="resetPasswordForm.uid"
+            formControlName="uid"
             required
             maxlength="128"
           />
@@ -257,7 +239,7 @@
             id="reset-password"
             name="password"
             type="password"
-            [(ngModel)]="resetPasswordForm.password"
+            formControlName="password"
             required
             minlength="6"
             maxlength="20"
@@ -267,7 +249,7 @@
             id="reset-confirmation"
             name="confirmation"
             type="password"
-            [(ngModel)]="resetPasswordForm.confirmation"
+            formControlName="confirmation"
             required
             maxlength="20"
             autocomplete="new-password"

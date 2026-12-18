@@ -42,8 +42,7 @@
     id="overview-search"
     type="search"
     autocomplete="off"
-    [ngModel]="query"
-    (ngModelChange)="onQueryChange($event)"
+    [formControl]="queryControl"
     [placeholder]="'overview.searchPlaceholder' | translate"
   />
   <div class="section-bar">

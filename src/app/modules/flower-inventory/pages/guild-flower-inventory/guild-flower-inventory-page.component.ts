@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { Subject, Subscription, debounceTime, distinctUntilChanged, forkJoin } from 'rxjs';
+import { FormControl } from '@angular/forms';
+import { Subscription, debounceTime, distinctUntilChanged, forkJoin } from 'rxjs';
 import { InventoryApiService } from '../../../../core/api/inventory-api.service';
 import { MemberApiService } from '../../../../core/api/member-api.service';
 import { FlowerApiService } from '../../../../core/api/flower-api.service';
@@ -18,7 +19,7 @@ const PAGE_SIZE = 50;
   styleUrls: ['./guild-flower-inventory-page.component.scss'],
 })
 export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
-  query = '';
+  readonly queryControl = new FormControl('', { nonNullable: true });
   inventory: GuildFlowerInventoryRow[] = [];
   expandedFlower = '';
   /** How many of the matching flowers are rendered; "แสดงเพิ่ม" raises it by PAGE_SIZE. */
@@ -31,7 +32,6 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
   private uid: string | null = null;
   /** คำค้นที่ผ่าน debounce แล้ว (normalize แล้ว) หัวข้อ จำนวน และข้อความว่างใช้ค่านี้ ให้ตรงกับรายการที่แสดงอยู่เสมอ */
   appliedQuery = '';
-  private readonly queryChanges = new Subject<string>();
   private readonly subscriptions = new Subscription();
   private request = new Subscription();
 
@@ -47,7 +47,7 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
   /** ผูก stream ค้นหา (debounce 250ms) และติดตามสถานะล็อกอิน: เปลี่ยนบัญชีจริงเท่านั้นจึงล้างข้อมูลและโหลดใหม่ การ refresh token ของบัญชีเดิมไม่ทำให้หน้ากระพริบ */
   ngOnInit(): void {
     this.subscriptions.add(
-      this.queryChanges.pipe(debounceTime(250), distinctUntilChanged()).subscribe((query) => {
+      this.queryControl.valueChanges.pipe(debounceTime(250), distinctUntilChanged()).subscribe((query) => {
         this.appliedQuery = this.normalize(query);
         this.visibleLimit = PAGE_SIZE;
         this.changeDetector.markForCheck();
@@ -62,9 +62,8 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
         this.request.unsubscribe();
         this.uid = uid;
         this.resetData();
-        this.query = '';
         this.appliedQuery = '';
-        this.queryChanges.next('');
+        this.queryControl.reset();
         if (uid) this.refresh();
         this.changeDetector.markForCheck();
       }),
@@ -75,7 +74,6 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.request.unsubscribe();
     this.subscriptions.unsubscribe();
-    this.queryChanges.complete();
   }
 
   /** จำนวนดอกไม้ (ที่เปิดใช้งาน) ที่มีสมาชิก Active ถืออย่างน้อยหนึ่งคน */
@@ -98,7 +96,7 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
 
   /** Offer the handoff only after the results reflect the current search. */
   get settledQuery(): string {
-    return this.appliedQuery && this.appliedQuery === this.normalize(this.query) ? this.query.trim() : '';
+    return this.appliedQuery && this.appliedQuery === this.normalize(this.queryControl.value) ? this.queryControl.value.trim() : '';
   }
 
   /** ข้อความสรุปผลค้นหาสำหรับ screen reader (role=status) อัปเดตตามคำค้นที่ผ่าน debounce แล้วเท่านั้น ใส่คำค้นไว้ด้วยเพื่อให้ประกาศซ้ำเมื่อคำค้นเปลี่ยน */
@@ -135,12 +133,6 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
   toggle(flowerId: string): void {
     this.expandedFlower = this.expandedFlower === flowerId ? '' : flowerId;
   }
-  /** รับคำค้นจากช่องค้นหา แล้วส่งเข้า stream เพื่อ debounce */
-  onQueryChange(query: string): void {
-    this.query = query;
-    this.queryChanges.next(query);
-  }
-
   /** โหลด inventory สมาชิก และดอกไม้พร้อมกัน บันทึกผลเมื่อได้ครบทุกอย่างเท่านั้น เพื่อไม่ให้การอ่านที่พลาดดูเหมือน 'ไม่มีเจ้าของ' restoreFocus = กดจากปุ่ม จึงคืน focus หลังโหลดเสร็จ (การ์ดถูกซ่อนระหว่างโหลด) */
   refresh(restoreFocus = false): void {
     if (!this.uid) return;
@@ -167,7 +159,7 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
           .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'th'));
         this.activeCount = members.filter((member) => member.active).length;
         this.masterCount = new Set(flowers.filter((flower) => flower.active).map((flower) => flower.flowerId)).size;
-        this.appliedQuery = this.normalize(this.query);
+        this.appliedQuery = this.normalize(this.queryControl.value);
         this.loading = false;
         this.loaded = true;
         this.changeDetector.markForCheck();

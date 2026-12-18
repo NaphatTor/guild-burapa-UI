@@ -32,9 +32,8 @@
     <!-- แบบฟอร์มเข้าสู่ระบบด้วยบัญชี เมื่อส่งฟอร์มจะเรียก login() -->
     <form
       *ngIf="!state.uid && state.status !== 'initializing'"
-      #loginForm="ngForm"
+      [formGroup]="loginForm"
       (ngSubmit)="login()"
-      novalidate
       [class.shake]="shaking"
     >
       <div class="field">
@@ -46,14 +45,12 @@
           <input
             id="username"
             name="username"
-            [(ngModel)]="username"
-            (ngModelChange)="onFieldInput('username')"
+            formControlName="username"
             maxlength="50"
             autocomplete="username"
             autocapitalize="none"
             spellcheck="false"
             [placeholder]="'login.usernamePlaceholder' | translate"
-            [disabled]="submitting"
             [class.is-invalid]="!!usernameError || credentialsRejected"
             [attr.aria-invalid]="usernameError || credentialsRejected ? 'true' : null"
             [attr.aria-describedby]="usernameError ? 'username-error' : null"
@@ -72,11 +69,9 @@
             id="password"
             name="password"
             [type]="showPassword ? 'text' : 'password'"
-            [(ngModel)]="password"
-            (ngModelChange)="onFieldInput('password')"
+            formControlName="password"
             autocomplete="current-password"
             [placeholder]="'login.passwordPlaceholder' | translate"
-            [disabled]="submitting"
             [class.is-invalid]="!!passwordError || credentialsRejected"
             [attr.aria-invalid]="passwordError || credentialsRejected ? 'true' : null"
             [attr.aria-describedby]="passwordError ? 'password-error' : null"
@@ -121,18 +116,17 @@
     <form
       *ngIf="state.registration?.status === 'NEW' || state.registration?.status === 'SETUP'"
       class="register"
+      [formGroup]="registrationForm"
       (ngSubmit)="register()"
-      novalidate
     >
       <p class="hint">{{ 'login.existingMemberHint' | translate }}</p>
       <label for="register-game">{{ 'common.gameName' | translate }}</label>
       <input
         id="register-game"
         name="gameName"
-        [(ngModel)]="gameName"
+        formControlName="gameName"
         maxlength="100"
         required
-        [disabled]="registrationBusy"
         [readOnly]="state.registration?.status === 'SETUP'"
         aria-describedby="register-game-hint"
       />
@@ -141,13 +135,12 @@
       <input
         id="register-username"
         name="registrationUsername"
-        [(ngModel)]="registrationUsername"
+        formControlName="username"
         maxlength="50"
         autocomplete="username"
         autocapitalize="none"
         spellcheck="false"
         required
-        [disabled]="registrationBusy"
         [readOnly]="state.registration?.status === 'SETUP'"
       />
       <p class="hint">{{ 'login.usernameRule' | translate }}</p>
@@ -156,11 +149,10 @@
         id="register-password"
         name="registrationPassword"
         type="password"
-        [(ngModel)]="registrationPassword"
+        formControlName="password"
         autocomplete="new-password"
         maxlength="20"
         required
-        [disabled]="registrationBusy"
       />
       <p class="hint">{{ 'login.passwordRule' | translate }}</p>
       <label for="register-password-confirm">{{ 'login.confirmPassword' | translate }}</label>
@@ -168,11 +160,10 @@
         id="register-password-confirm"
         name="registrationPasswordConfirm"
         type="password"
-        [(ngModel)]="registrationPasswordConfirm"
+        formControlName="confirmation"
         autocomplete="new-password"
         maxlength="20"
         required
-        [disabled]="registrationBusy"
       />
       <p *ngIf="registrationError" class="error register-error" role="alert">{{ registrationError }}</p>
       <button type="submit" class="primary wide" [disabled]="registrationBusy">

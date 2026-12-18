@@ -12,10 +12,10 @@ export function stripDigitGrouping(value: string): string {
 }
 
 /**
- * Validates a text input as a whole number within [min, max] (ngModel stays a string, matching the API limits).
+ * Validates a text input as a whole number within [min, max] (the control value stays a string, matching the API limits).
  * An empty value is valid on purpose: "required" is a separate concern (a blank score row means "not recorded").
  *
- *   <input inputmode="numeric" appIntegerRange [min]="0" [max]="10000000" [(ngModel)]="score">
+ *   <input inputmode="numeric" appIntegerRange [min]="0" [max]="10000000" [formControl]="score">
  *
  * Errors: { integerRange: { reason: 'format' | 'min' | 'max', min, max } }
  * While the value is non-empty and invalid the input gets the `field-invalid` class (live, not only after submit).

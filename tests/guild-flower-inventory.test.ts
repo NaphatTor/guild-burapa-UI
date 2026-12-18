@@ -75,11 +75,11 @@ test('search normalizes case and whitespace, waits for typing, and sends no sear
   const f = setup();
   try {
     f.page.ngOnInit();
-    f.page.onQueryChange('not found'); f.page.onQueryChange('  RED   ROSE ');
+    f.page.queryControl.setValue('not found'); f.page.queryControl.setValue('  RED   ROSE ');
     assert.equal(f.page.rows.length, 2);
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.deepEqual(f.page.rows.map((row) => row.flowerId), ['f1']);
-    f.page.onQueryChange('LILY');
+    f.page.queryControl.setValue('LILY');
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.deepEqual(f.page.rows.map((row) => row.flowerId), ['f2']);
     assert.deepEqual(f.calls, { inventory: 1, members: 1, flowers: 1 });
@@ -90,10 +90,10 @@ test('search ignores spaces inside the name: "redrose" and "Red  Rose" both find
   const f = setup();
   try {
     f.page.ngOnInit();
-    f.page.onQueryChange('redrose');
+    f.page.queryControl.setValue('redrose');
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.deepEqual(f.page.rows.map((row) => row.flowerId), ['f1']);
-    f.page.onQueryChange('RED  ROSE');
+    f.page.queryControl.setValue('RED  ROSE');
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.deepEqual(f.page.rows.map((row) => row.flowerId), ['f1']);
   } finally { f.page.ngOnDestroy(); }

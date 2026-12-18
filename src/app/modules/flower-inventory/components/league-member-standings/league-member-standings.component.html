@@ -34,7 +34,7 @@
     <div class="summary-head">
       <h2 id="league-summary-title">{{ 'roster.summaryTitle' | translate }}</h2>
       <label class="sr-only" for="summary-round">{{ 'roster.summaryRound' | translate }}</label>
-      <select id="summary-round" [ngModel]="summaryRoundNo" (ngModelChange)="selectSummaryRound($event)">
+      <select id="summary-round" [formControl]="summaryRound">
         <option *ngFor="let round of roundsNewestFirst; trackBy: trackRound" [ngValue]="round.roundNo">
           {{ 'common.roundWithDate' | translate: { round: round.roundNo, date: thaiDate(round.date) } }}
         </option>
@@ -77,11 +77,11 @@
           id="roster-search"
           type="search"
           autocomplete="off"
-          [(ngModel)]="query"
+          [formControl]="query"
           [placeholder]="'common.searchMember' | translate"
         />
         <label class="sr-only" for="roster-sort">{{ 'roster.sortBy' | translate }}</label>
-        <select id="roster-sort" [(ngModel)]="sort">
+        <select id="roster-sort" [formControl]="sort">
           <option value="latest">{{ 'roster.sortLatest' | translate }}</option>
           <option value="donation">{{ 'roster.sortDonation' | translate }}</option>
           <option value="name">{{ 'roster.sortName' | translate }}</option>
@@ -159,7 +159,7 @@
             >
               <th scope="row" class="name-col">
                 <button type="button" class="name-btn" (click)="open(row)">{{ row.name }}</button>
-                <small class="don-mobile" *ngIf="sort === 'donation'">{{
+                <small class="don-mobile" *ngIf="sort.value === 'donation'">{{
                   'common.donationTotalValue' | translate: { total: formatNumber(row.member.donation?.total) }
                 }}</small>
               </th>
