@@ -7,6 +7,7 @@ import {
   OnDestroy,
   SimpleChanges,
 } from '@angular/core';
+import { FormControl } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
@@ -30,7 +31,7 @@ export class LeagueScoreEditHistoryComponent implements OnChanges, OnDestroy {
   /** Reload when the tab becomes visible, so edits made in the record tab show up. */
   @Input() active = false;
 
-  roundNo: number | null = null;
+  readonly roundControl = new FormControl<number | null>({ value: null, disabled: true });
   entries: ScoreHistoryEntry[] = [];
   loading = false;
   loaded = false;
@@ -40,6 +41,7 @@ export class LeagueScoreEditHistoryComponent implements OnChanges, OnDestroy {
   readonly time = historyTime;
   readonly thaiDate = thaiDate;
   private request = new Subscription();
+  private readonly selection = this.roundControl.valueChanges.subscribe(() => this.load());
 
   /** รับ API กับ ChangeDetectorRef สำหรับสั่งวาดหน้าใหม่หลังโหลดข้อมูลแบบ async */
   constructor(
@@ -54,20 +56,20 @@ export class LeagueScoreEditHistoryComponent implements OnChanges, OnDestroy {
 
   /** เลือกรอบเริ่มต้น (รอบใหม่สุด) เมื่อได้ overview และโหลดใหม่ทุกครั้งที่แท็บถูกเปิด */
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['overview'] && (this.roundNo === null || !this.rounds.some((round) => round.roundNo === this.roundNo)))
-      this.roundNo = this.rounds[0]?.roundNo ?? null;
+    if (changes['overview']) {
+      const rounds = this.rounds;
+      if (!rounds.some((round) => round.roundNo === this.roundControl.value))
+        this.roundControl.setValue(rounds[0]?.roundNo ?? null, { emitEvent: false });
+      if (rounds.length && this.roundControl.disabled) this.roundControl.enable({ emitEvent: false });
+      else if (!rounds.length && this.roundControl.enabled) this.roundControl.disable({ emitEvent: false });
+    }
     if (this.active && (changes['active'] || !this.loaded)) this.load();
   }
 
   /** ยกเลิกคำขอที่ค้างเมื่อออกจากหน้า */
   ngOnDestroy(): void {
     this.request.unsubscribe();
-  }
-
-  /** เปลี่ยนรอบแล้วโหลดประวัติของรอบนั้น */
-  select(roundNo: number | string): void {
-    this.roundNo = Number(roundNo);
-    this.load();
+    this.selection.unsubscribe();
   }
 
   /** โหลดประวัติของรอบที่เลือก ทิ้งผลถ้าผู้ใช้เปลี่ยนรอบก่อนโหลดเสร็จ */
@@ -76,7 +78,7 @@ export class LeagueScoreEditHistoryComponent implements OnChanges, OnDestroy {
     this.errorMessage = '';
     this.entries = [];
     this.loaded = false;
-    const roundNo = this.roundNo;
+    const roundNo = this.roundControl.value;
     if (roundNo === null) {
       this.loading = false;
       return;
@@ -84,14 +86,14 @@ export class LeagueScoreEditHistoryComponent implements OnChanges, OnDestroy {
     this.loading = true;
     this.request = this.api.scoreHistory(roundNo).subscribe({
       next: (entries) => {
-        if (roundNo !== this.roundNo) return;
+        if (roundNo !== this.roundControl.value) return;
         this.entries = entries;
         this.loading = false;
         this.loaded = true;
         this.changeDetector.markForCheck();
       },
       error: (error: unknown) => {
-        if (roundNo !== this.roundNo) return;
+        if (roundNo !== this.roundControl.value) return;
         this.loading = false;
         this.errorMessage = toApiError(error).message;
         this.changeDetector.markForCheck();

@@ -8,6 +8,7 @@ import {
   OnDestroy,
   Output,
 } from '@angular/core';
+import { FormBuilder, FormControl } from '@angular/forms';
 import { Observable, Subscription, concat, tap, toArray } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
@@ -86,26 +87,27 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   rowsError = '';
   /** Set after a save was blocked by invalid scores, so only then are the bad inputs marked aria-invalid. */
   scoresChecked = false;
-  // New round
-  /** Text, not type=number: a number input turns "1e2" into 100 and an empty box into null. */
-  newRoundNo = '1';
-  newRoundDate = '';
-  // Edit the date of an existing round
-  editRoundNo = 0;
-  editRoundDate = '';
-  // Donation
-  donationMemberId = '';
-  donationTotal = '';
-  donationDate = todayIso();
+  private readonly formBuilder = new FormBuilder().nonNullable;
+  readonly newRoundForm = this.formBuilder.group(
+    { roundNo: this.formBuilder.control('1', { updateOn: 'change' }), date: '' },
+    { updateOn: 'submit' },
+  );
+  readonly editRoundForm = this.formBuilder.group(
+    { roundNo: this.formBuilder.control(0, { updateOn: 'change' }), date: '' },
+    { updateOn: 'submit' },
+  );
+  readonly donationForm = this.formBuilder.group(
+    { memberId: this.formBuilder.control('', { updateOn: 'change' }), total: '', date: todayIso() },
+    { updateOn: 'submit' },
+  );
+  readonly thresholdForm = this.formBuilder.group({ threshold: '' }, { updateOn: 'submit' });
   /** The admin picked a date by hand; until then the date follows today each time the donation tab opens. */
   donationDateEdited = false;
   confirmLowerTotal = false;
-  // Threshold
-  threshold = '';
   // Paste names and scores
   /** แผง “วางรายชื่อและคะแนน” เปิดอยู่ (ซ่อนรายการกรอกทีละคนชั่วคราว ข้อความที่วางไม่หายเมื่อปิด) */
   pasteOpen = false;
-  pasteText = '';
+  readonly pasteText = new FormControl('', { nonNullable: true });
   /** ข้อความที่ใช้สร้างตัวอย่างล่าสุด null = ยังไม่ได้ตรวจ ถ้าต่างจาก pasteText ต้องตรวจใหม่ก่อนบันทึก */
   pasteCheckedText: string | null = null;
   /** รอบที่ตัวอย่างนี้ตรวจไว้ ถ้ารอบเปลี่ยนตัวอย่างใช้ไม่ได้แล้ว */
@@ -132,6 +134,7 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   private request = new Subscription();
   /** Reading the rows of another round. Kept apart from `request` so a refresh cannot abort a pending write. */
   private rowsRequest = new Subscription();
+  private readonly formChanges = new Subscription();
   // Values the form fields were last filled from, so a refresh only overwrites a field when the stored value really changed.
   private seededRoundNo = -1;
   private seededThreshold = -1;
@@ -141,7 +144,10 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   constructor(
     private readonly api: PerformanceApiService,
     private readonly changeDetector: ChangeDetectorRef,
-  ) {}
+  ) {
+    this.formChanges.add(this.editRoundForm.controls.roundNo.valueChanges.subscribe((roundNo) => this.onEditRoundChange(roundNo)));
+    this.formChanges.add(this.donationForm.controls.memberId.valueChanges.subscribe(() => (this.confirmLowerTotal = false)));
+  }
 
   /** เมื่อ overview เปลี่ยน: ตั้งค่าเริ่มต้นของฟอร์มสร้างรอบ (รอบถัดไป วัน +7), เกณฑ์ผ่าน, สมาชิกที่ใช้บันทึกบริจาค และรอบที่เลือก แล้วโหลดฟอร์มคะแนนใหม่เฉพาะเมื่อยังไม่มีรายการที่แก้ค้างอยู่ */
   ngOnChanges(): void {
@@ -153,18 +159,17 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     const nextRoundNo = newest ? newest.roundNo + 1 : 1;
     if (nextRoundNo !== this.seededRoundNo) {
       this.seededRoundNo = nextRoundNo;
-      this.newRoundNo = String(nextRoundNo);
-      this.newRoundDate = newest ? this.addDays(newest.date, 7) : todayIso();
+      this.newRoundForm.setValue({ roundNo: String(nextRoundNo), date: newest ? this.addDays(newest.date, 7) : todayIso() });
     }
     if (overview.passThreshold !== this.seededThreshold) {
       this.seededThreshold = overview.passThreshold;
-      this.threshold = String(overview.passThreshold);
+      this.thresholdForm.controls.threshold.setValue(String(overview.passThreshold));
     }
     // Default to the first name in the (Thai-sorted) picker, not whichever member the API happened to list first.
-    if (!overview.members.some((member) => member.memberId === this.donationMemberId))
-      this.donationMemberId = this.membersByName[0]?.memberId ?? '';
+    if (!overview.members.some((member) => member.memberId === this.donationForm.controls.memberId.value))
+      this.donationForm.controls.memberId.setValue(this.membersByName[0]?.memberId ?? '', { emitEvent: false });
     if (!rounds.some((round) => round.roundNo === this.roundNo)) this.roundNo = newest?.roundNo ?? 0;
-    const editing = rounds.find((round) => round.roundNo === this.editRoundNo);
+    const editing = rounds.find((round) => round.roundNo === this.editRoundForm.controls.roundNo.value);
     if (!editing) this.seedEditRound(newest);
     else if (editing.date !== this.seededEditDate) this.seedEditRound(editing);
     if (!this.dirtyCount) this.loadRound();
@@ -174,6 +179,7 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   ngOnDestroy(): void {
     this.request.unsubscribe();
     this.rowsRequest.unsubscribe();
+    this.formChanges.unsubscribe();
   }
 
   /** รายชื่อสมาชิกจาก overview (ว่างถ้ายังไม่โหลด) */
@@ -191,7 +197,7 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   /** เลขรอบใหม่ที่กรอก ถ้าเป็นจำนวนเต็มตั้งแต่ 1 (ไม่เกิน 8 หลัก) หรือ null ถ้ายังว่างหรือไม่ถูกต้อง */
   get newRoundNoValue(): number | null {
     // Same parsing as the live field check (appIntegerRange): "1,000" is a valid round number, not an empty one.
-    const text = stripDigitGrouping(String(this.newRoundNo ?? ''));
+    const text = stripDigitGrouping(this.newRoundForm.controls.roundNo.value);
     return /^\d{1,8}$/.test(text) && Number(text) >= 1 && Number(text) <= MAX_ROUND_NO ? Number(text) : null;
   }
   /** ชื่อที่แสดง: ชื่อในเกม และชื่อเล่นในวงเล็บถ้ามี */
@@ -223,12 +229,12 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     return this.scoresChecked && row.kind === 'SCORE' && !this.validScore(row.score);
   }
   /** ข้อความที่พิมพ์ค้นหาชื่อสมาชิกเหนือรายการคะแนน (กรองเฉพาะการแสดงผล ไม่กระทบการบันทึก) */
-  memberQuery = '';
+  readonly memberQuery = new FormControl('', { nonNullable: true });
   /** แถวที่ตรงกับคำค้น (ไม่สนตัวพิมพ์เล็กใหญ่) ถ้าไม่พิมพ์อะไรแสดงทุกแถว แถวที่ซ่อนยังอยู่ใน rows จึงยังนับและบันทึกตามปกติ */
   get visibleRows(): ScoreFormRow[] {
     /** NFC + ตัดช่องว่างทั้งหมด + ตัวพิมพ์เล็ก ให้ตรงกับช่องค้นหาในแท็บภาพรวมและหน้าคลังดอกไม้ ("เสี่ยว ฮวา" เจอ "เสี่ยวฮวา") */
     const normalize = (value: string) => value.normalize('NFC').replace(/\s/gu, '').toLocaleLowerCase();
-    const query = normalize(this.memberQuery);
+    const query = normalize(this.memberQuery.value);
     return query ? this.rows.filter((row) => normalize(row.name).includes(query)) : this.rows;
   }
   /** Limits handed to appIntegerRange so the live check uses the same bounds as the save-time check. */
@@ -250,7 +256,7 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
 
   /** ยอดบริจาคสะสมปัจจุบันของสมาชิกที่เลือก หรือ null ถ้ายังไม่เคยบันทึก */
   get currentDonation(): number | null {
-    return this.members.find((member) => member.memberId === this.donationMemberId)?.donation?.total ?? null;
+    return this.members.find((member) => member.memberId === this.donationForm.controls.memberId.value)?.donation?.total ?? null;
   }
 
   /** สลับแท็บเครื่องมือผู้ดูแล และล้างข้อความสถานะเดิม */
@@ -259,7 +265,7 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     this.message = '';
     this.errorMessage = '';
     // The page can stay open past midnight; refresh the default date unless the admin chose one.
-    if (tab === 'donation' && !this.donationDateEdited) this.donationDate = todayIso();
+    if (tab === 'donation' && !this.donationDateEdited) this.donationForm.controls.date.setValue(todayIso());
   }
 
   /** ปุ่มสร้างรอบใหม่ในหน้าว่าง: สลับไปแท็บสร้างรอบ แล้วพา focus ไปที่ช่องเลขรอบ (ปุ่มเดิมหายไปพร้อมแท็บ) */
@@ -340,7 +346,6 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     this.errorMessage = '';
     this.loadRound();
     this.changeDetector.detectChanges();
-    // NgModel applies [disabled] in a microtask, so the select is still disabled right after detectChanges: wait one task.
     setTimeout(() => {
       const select = document.getElementById('admin-round');
       (select instanceof HTMLSelectElement && !select.disabled
@@ -358,6 +363,12 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     if (kind === 'SCORE' && row.kind === 'SCORE') return;
     row.kind = row.kind === kind ? '' : kind;
     if (kind !== 'SCORE') row.score = '';
+  }
+
+  updateScore(row: ScoreFormRow, score: string): void {
+    row.score = score;
+    if (score.trim()) row.kind = 'SCORE';
+    else if (row.kind === 'SCORE') row.kind = '';
   }
 
   /** บันทึกเฉพาะแถวที่แก้ แบ่งส่งทีละไม่เกิน 200 รายการ (MAX_BATCH) ประเภทว่างส่งเป็น CLEAR สำเร็จแล้วตั้งค่า original ให้ตรงกับที่เก็บ */
@@ -423,7 +434,8 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   createRound(): void {
     if (this.busy) return;
     const roundNo = this.newRoundNoValue;
-    if (roundNo === null || !/^\d{4}-\d{2}-\d{2}$/.test(this.newRoundDate)) {
+    const date = this.newRoundForm.controls.date.value;
+    if (roundNo === null || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       this.errorMessage = `กรอกเลขรอบเป็นจำนวนเต็มตั้งแต่ 1 ถึง ${formatNumber(MAX_ROUND_NO)} และเลือกวันที่แข่ง`;
       return;
     }
@@ -436,14 +448,14 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     )
       return;
     this.run(
-      this.api.createRound({ roundNo, date: this.newRoundDate }),
+      this.api.createRound({ roundNo, date: date }),
       () => {
         // The new round has no scores yet: load its (empty) sheet now instead of showing the previous round's numbers under the
         // new round's name. The sheet fetches on its own, so a failed overview reload ends in an error with retry, not a spinner.
         this.roundNo = roundNo;
         this.tab = 'scores';
         this.loadRound();
-        return `สร้างรอบ ${roundNo} (${thaiDate(this.newRoundDate)}) แล้ว`;
+        return `สร้างรอบ ${roundNo} (${thaiDate(date)}) แล้ว`;
       },
       'มีรอบนี้อยู่แล้ว เลือกเลขรอบอื่น',
     );
@@ -457,9 +469,8 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   /** แก้วันที่ของรอบที่มีอยู่ (PATCH) สำเร็จแล้วส่ง changed ให้หน้าแม่โหลดภาพรวมใหม่ */
   saveRoundDate(): void {
     if (this.busy) return;
-    const roundNo = this.editRoundNo;
+    const { roundNo, date } = this.editRoundForm.getRawValue();
     const round = this.overview?.rounds.find((item) => item.roundNo === roundNo);
-    const date = this.editRoundDate;
     if (!round || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       this.errorMessage = 'เลือกรอบและวันที่แข่งใหม่ให้ครบ';
       return;
@@ -474,23 +485,24 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   /** เพิ่มยอดบริจาคสะสมเป็น snapshot ใหม่ (ไม่ใช่ยอดที่บวกเพิ่ม) ถ้ายอดต่ำกว่าเดิมต้องกดยืนยันอีกครั้งก่อนบันทึก */
   addDonation(): void {
     if (this.busy) return;
-    if (!this.donationMemberId || !/^\d{4}-\d{2}-\d{2}$/.test(this.donationDate)) {
+    const { memberId, total: rawTotal, date } = this.donationForm.getRawValue();
+    if (!memberId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       this.errorMessage = 'เลือกสมาชิก กรอกยอดสะสมเป็นจำนวนเต็ม และเลือกวันที่';
       return;
     }
-    if (!new RegExp(`^\\d{1,${MAX_DONATION_DIGITS}}$`).test(stripDigitGrouping(this.donationTotal))) {
+    if (!new RegExp(`^\\d{1,${MAX_DONATION_DIGITS}}$`).test(stripDigitGrouping(rawTotal))) {
       this.errorMessage = `กรอกยอดสะสมเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป ไม่เกิน ${MAX_DONATION_DIGITS} หลัก`;
       return;
     }
-    const total = Number(stripDigitGrouping(this.donationTotal));
+    const total = Number(stripDigitGrouping(rawTotal));
     const current = this.currentDonation;
     // Cumulative totals do not normally go down; ask once before storing a lower value.
     if (current !== null && total < current && !this.confirmLowerTotal) {
       this.confirmLowerTotal = true;
       return;
     }
-    this.run(this.api.addDonation(this.donationMemberId, { total, recordedOn: this.donationDate }), () => {
-      this.donationTotal = '';
+    this.run(this.api.addDonation(memberId, { total, recordedOn: date }), () => {
+      this.donationForm.controls.total.reset();
       this.confirmLowerTotal = false;
       return `บันทึกยอดบริจาคสะสม ${formatNumber(total)} แล้ว`;
     });
@@ -500,11 +512,12 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   saveThreshold(): void {
     if (this.busy) return;
     // Same cap as a score: a threshold above the highest possible score would fail everyone.
-    if (!this.validScore(this.threshold)) {
+    const threshold = this.thresholdForm.controls.threshold.value;
+    if (!this.validScore(threshold)) {
       this.errorMessage = `กรอกเกณฑ์เป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป ไม่เกิน ${formatNumber(MAX_SCORE)}`;
       return;
     }
-    const value = Number(stripDigitGrouping(this.threshold));
+    const value = Number(stripDigitGrouping(threshold));
     this.run(this.api.saveThreshold(value), () => `ตั้งเกณฑ์ผ่านเป็น ${formatNumber(value)} คะแนนแล้ว`);
   }
 
@@ -535,7 +548,7 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
 
   /** ล้างข้อความและตัวอย่าง */
   clearPaste(): void {
-    this.pasteText = '';
+    this.pasteText.reset();
     this.resetPastePreview();
   }
 
@@ -543,12 +556,12 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   checkPaste(): void {
     this.errorMessage = '';
     this.message = '';
-    const parsed = parsePastedScores(this.pasteText, MAX_SCORE);
+    const parsed = parsePastedScores(this.pasteText.value, MAX_SCORE);
     this.pasteBaseline = new Map(
       this.rows.map((row) => [row.memberId, { kind: row.originalKind, score: row.originalScore }]),
     );
     this.pasteRound = this.roundNo;
-    this.pasteCheckedText = this.pasteText;
+    this.pasteCheckedText = this.pasteText.value;
     const everyone = this.rows.map((row) => ({ memberId: row.memberId, name: row.name }));
     this.pasteRows = parsed.map((line) => {
       // An unreadable line has the whole text as its "name": do not try to match it to a member.
@@ -586,7 +599,7 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
 
   /** ข้อความถูกแก้หลังตรวจแล้ว ต้องกดตรวจใหม่ก่อนบันทึก */
   get pasteStale(): boolean {
-    return this.pasteCheckedText !== null && this.pasteText !== this.pasteCheckedText;
+    return this.pasteCheckedText !== null && this.pasteText.value !== this.pasteCheckedText;
   }
 
   /** แถวมีสมาชิก และคะแนนถูกต้อง (ยังไม่ดูเรื่องซ้ำ) */
@@ -744,24 +757,32 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     failed?: (message: string) => string,
   ): void {
     this.request.unsubscribe();
-    this.busy = true;
+    this.setBusy(true);
     this.message = '';
     this.errorMessage = '';
     this.request = operation.subscribe({
       next: () => {
-        this.busy = false;
+        this.setBusy(false);
         this.message = done();
         this.changed.emit();
         this.changeDetector.markForCheck();
       },
       error: (error: unknown) => {
-        this.busy = false;
+        this.setBusy(false);
         const apiError = toApiError(error);
         const message = apiError.code === 'CONFLICT' && conflictMessage ? conflictMessage : apiError.message;
         this.errorMessage = failed ? failed(message) : message;
         this.changeDetector.markForCheck();
       },
     });
+  }
+
+  private setBusy(busy: boolean): void {
+    this.busy = busy;
+    for (const control of [this.newRoundForm, this.editRoundForm, this.donationForm, this.thresholdForm, this.pasteText]) {
+      if (busy) control.disable({ emitEvent: false });
+      else control.enable({ emitEvent: false });
+    }
   }
 
   /** สร้างแถวฟอร์มของรอบที่เลือกจากค่าที่เก็บไว้ เรียงตามชื่อ (ยังไม่บันทึก = ประเภทว่าง) */
@@ -792,9 +813,8 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
 
   /** ตั้งรอบที่จะแก้วันที่ และเติมวันที่ที่เก็บไว้ของรอบนั้น (ไม่มีรอบ = ล้างค่า) */
   private seedEditRound(round: CompetitionRound | undefined): void {
-    this.editRoundNo = round?.roundNo ?? 0;
-    this.editRoundDate = round?.date ?? '';
-    this.seededEditDate = this.editRoundDate;
+    this.seededEditDate = round?.date ?? '';
+    this.editRoundForm.setValue({ roundNo: round?.roundNo ?? 0, date: this.seededEditDate }, { emitEvent: false });
   }
 
   /** บวกวันให้วันที่ ISO (YYYY-MM-DD) ถ้ารูปแบบผิดใช้วันนี้แทน */

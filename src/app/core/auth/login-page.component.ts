@@ -8,7 +8,7 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from './auth.service';
@@ -25,7 +25,7 @@ const PASSWORD_LENGTH_MESSAGE = 'รหัสผ่านต้องยาว 6
 
 @Component({
   selector: 'app-login-page',
-  imports: [CommonModule, FormsModule, RouterLink, ThemeToggleComponent, TranslatePipe, AuthErrorComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, ThemeToggleComponent, TranslatePipe, AuthErrorComponent],
   templateUrl: './login-page.component.html',
   styleUrls: ['./login-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -38,12 +38,12 @@ export class LoginPageComponent {
   private readonly cdr = inject(ChangeDetectorRef);
   // Set by an explicit action on this page (retry or sign-in); access-denied then continues to returnUrl.
   private returnAfterRetry = false;
-  username = '';
-  password = '';
-  gameName = '';
-  registrationUsername = '';
-  registrationPassword = '';
-  registrationPasswordConfirm = '';
+  private readonly formBuilder = inject(FormBuilder).nonNullable;
+  readonly loginForm = this.formBuilder.group({ username: '', password: '' });
+  readonly registrationForm = this.formBuilder.group(
+    { gameName: '', username: '', password: '', confirmation: '' },
+    { updateOn: 'submit' },
+  );
   private registrationUid: string | null = null;
   registrationBusy = false;
   /** ข้อความผิดพลาดของฟอร์มสมัคร แสดงเหนือปุ่มส่งคำขอ (ไม่ใช่ท้ายการ์ดที่มือถือต้องเลื่อนลงไปหา) */
@@ -81,23 +81,21 @@ export class LoginPageComponent {
       if (this.shakeTimer) clearTimeout(this.shakeTimer);
       this.stopMotion?.();
     });
-    this.auth.state$.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((state) => {
+    const destroy = inject(DestroyRef);
+    this.loginForm.controls.username.valueChanges.pipe(takeUntilDestroyed(destroy)).subscribe(() => this.onFieldInput('username'));
+    this.loginForm.controls.password.valueChanges.pipe(takeUntilDestroyed(destroy)).subscribe(() => this.onFieldInput('password'));
+    this.auth.state$.pipe(takeUntilDestroyed(destroy)).subscribe((state) => {
       if (state.uid !== this.registrationUid) {
         this.registrationUid = state.uid;
         this.registrationError = '';
         this.registrationSent = false;
-        this.gameName = '';
-        this.registrationUsername = '';
-        this.registrationPassword = '';
-        this.registrationPasswordConfirm = '';
+        this.registrationForm.reset();
       }
       if (state.registration?.status === 'SETUP') {
-        this.gameName = state.registration.gameName;
-        this.registrationUsername = state.registration.username ?? '';
+        this.registrationForm.patchValue({ gameName: state.registration.gameName, username: state.registration.username ?? '' });
       }
       if (!state.uid || state.registration?.status === 'PENDING' || state.status === 'authenticated') {
-        this.registrationPassword = '';
-        this.registrationPasswordConfirm = '';
+        this.clearRegistrationPasswords();
       }
       const path = this.route.snapshot.routeConfig?.path;
       // While the shell is signing out (auth.logoutPending) the still-authenticated state must not bounce back.
@@ -125,17 +123,19 @@ export class LoginPageComponent {
   }
 
   /** เมื่อผู้ใช้พิมพ์: ล้างสถานะ credential ผิด และตรวจช่องนั้นใหม่ถ้าเคยกดส่งแล้ว */
-  onFieldInput(field: 'username' | 'password'): void {
+  private onFieldInput(field: 'username' | 'password'): void {
     this.credentialsRejected = false;
     if (this.passwordError === CREDENTIAL_MESSAGE) this.passwordError = '';
     if (this.attempted) this.validate(field);
     // Before the first submit, still say at once when a typed or pasted password is longer than allowed.
-    else if (field === 'password') this.passwordError = this.password.length > 20 ? PASSWORD_LENGTH_MESSAGE : '';
+    else if (field === 'password')
+      this.passwordError = this.loginForm.controls.password.value.length > 20 ? PASSWORD_LENGTH_MESSAGE : '';
   }
 
   /** Field rules, kept equal to AuthService.login so the same text never fails twice. */
   private validate(only?: 'username' | 'password'): boolean {
-    const name = this.username.trim();
+    const { username, password } = this.loginForm.getRawValue();
+    const name = username.trim();
     if (!only || only === 'username') {
       this.usernameError = !name
         ? 'กรุณากรอกชื่อผู้ใช้'
@@ -144,9 +144,9 @@ export class LoginPageComponent {
           : '';
     }
     if (!only || only === 'password') {
-      this.passwordError = !this.password
+      this.passwordError = !password
         ? 'กรุณากรอกรหัสผ่าน'
-        : this.password.length < 6 || this.password.length > 20
+        : password.length < 6 || password.length > 20
           ? PASSWORD_LENGTH_MESSAGE
           : '';
     }
@@ -165,13 +165,14 @@ export class LoginPageComponent {
       return;
     }
     this.submitting = true;
-    const password = this.password;
-    this.password = '';
+    const { username, password } = this.loginForm.getRawValue();
+    this.loginForm.controls.password.reset('', { emitEvent: false });
+    this.loginForm.disable({ emitEvent: false });
     let failed = false;
     // Signing in on access-denied (no page was refused yet) goes on to returnUrl or the member page.
     this.returnAfterRetry = true;
     try {
-      await this.auth.login(this.username, password);
+      await this.auth.login(username, password);
     } catch (error) {
       failed = true;
       this.returnAfterRetry = false;
@@ -184,6 +185,7 @@ export class LoginPageComponent {
       this.shake();
     } finally {
       this.submitting = false;
+      this.loginForm.enable({ emitEvent: false });
       this.cdr.markForCheck();
     }
     // The fields were disabled while submitting, so focus fell to <body>; return it to the field to retype.
@@ -194,7 +196,8 @@ export class LoginPageComponent {
     if (this.submitting) return;
     this.submitting = true;
     this.errorMessage = '';
-    this.password = '';
+    this.loginForm.controls.password.reset('', { emitEvent: false });
+    this.loginForm.disable({ emitEvent: false });
     this.returnAfterRetry = true;
     try {
       await this.auth.loginGoogle();
@@ -203,6 +206,7 @@ export class LoginPageComponent {
       this.errorMessage = authErrorMessage(error);
     } finally {
       this.submitting = false;
+      this.loginForm.enable({ emitEvent: false });
       this.cdr.markForCheck();
     }
   }
@@ -213,12 +217,12 @@ export class LoginPageComponent {
     this.errorMessage = '';
     this.registrationError = '';
     // The game name may be Thai or any language; only the username (the sign-in name) is limited to a-z, 0-9, . - _.
-    if (!this.gameName.trim() || this.gameName.trim().length > 100) {
+    const { gameName, username, password, confirmation } = this.registrationForm.getRawValue();
+    if (!gameName.trim() || gameName.trim().length > 100) {
       this.failRegistration('register-game', 'กรุณากรอกชื่อในเกม 1–100 ตัวอักษร (พิมพ์ภาษาไทยได้)');
       return;
     }
-    const username = this.registrationUsername.trim();
-    if (!USERNAME_RULE.test(username)) {
+    if (!USERNAME_RULE.test(username.trim())) {
       this.failRegistration(
         'register-username',
         /[\u0E00-\u0E7F]/u.test(username)
@@ -227,17 +231,18 @@ export class LoginPageComponent {
       );
       return;
     }
-    if (this.registrationPassword.length < 6 || this.registrationPassword.length > 20) {
+    if (password.length < 6 || password.length > 20) {
       this.failRegistration('register-password', PASSWORD_LENGTH_MESSAGE);
       return;
     }
-    if (this.registrationPassword !== this.registrationPasswordConfirm) {
+    if (password !== confirmation) {
       this.failRegistration('register-password-confirm', 'รหัสผ่านทั้งสองช่องไม่ตรงกัน');
       return;
     }
     this.registrationBusy = true;
+    this.registrationForm.disable({ emitEvent: false });
     try {
-      await this.auth.registerGoogle(this.gameName, this.registrationUsername, this.registrationPassword);
+      await this.auth.registerGoogle(gameName, username, password);
       this.registrationSent = true;
     } catch (error) {
       const failure = toApiError(error);
@@ -248,11 +253,16 @@ export class LoginPageComponent {
             ? authErrorMessage(error)
             : 'ส่งคำขอไม่สำเร็จ กดตรวจสอบสิทธิ์อีกครั้งเพื่อตรวจสถานะก่อนลองใหม่';
     } finally {
-      this.registrationPassword = '';
-      this.registrationPasswordConfirm = '';
+      this.clearRegistrationPasswords();
       this.registrationBusy = false;
+      this.registrationForm.enable({ emitEvent: false });
       this.cdr.markForCheck();
     }
+  }
+
+  private clearRegistrationPasswords(): void {
+    this.registrationForm.controls.password.reset();
+    this.registrationForm.controls.confirmation.reset();
   }
 
   /** แสดงข้อผิดพลาดของฟอร์มสมัครเหนือปุ่มส่ง แล้วพา focus ไปช่องที่ต้องแก้ */

@@ -8,6 +8,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
+import { FormControl } from '@angular/forms';
 import { Subscription, forkJoin } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
@@ -54,9 +55,9 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   overview: PerformanceOverview | null = null;
   loading = false;
   errorMessage = '';
-  query = '';
+  readonly query = new FormControl('', { nonNullable: true });
   filter: RosterFilter = 'all';
-  sort: RosterSort = 'latest';
+  readonly sort = new FormControl<RosterSort>('latest', { nonNullable: true });
   showAllRounds = false;
 
   selectedId = '';
@@ -69,6 +70,7 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
 
   /** สรุปผลลีก: รอบที่เลือก (ค่าเริ่มต้น = รอบล่าสุดที่มีผล) และตารางอันดับของรอบนั้นจาก API (ไม่ขึ้นกับช่องค้นหา/ตัวกรอง) */
   summaryRoundNo: number | null = null;
+  readonly summaryRound = new FormControl<number | null>(null);
   summary: RoundStandings | null = null;
   summaryLoading = false;
   summaryError = '';
@@ -77,6 +79,9 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   rankStandings: RoundStandings | null = null;
   private summaryRequest = new Subscription();
   private rankRequest = new Subscription();
+  private readonly summarySelection = this.summaryRound.valueChanges.subscribe((round) => {
+    if (round !== null) this.selectSummaryRound(round);
+  });
 
   readonly label = STATE_LABEL;
   readonly rankLine = rankLine;
@@ -134,6 +139,7 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
     this.detailRequest.unsubscribe();
     this.summaryRequest.unsubscribe();
     this.rankRequest.unsubscribe();
+    this.summarySelection.unsubscribe();
     this.narrowQuery?.removeEventListener('change', this.onNarrowChange);
   }
 
@@ -178,7 +184,7 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   /** แถวที่แสดงจริง: กรองด้วยคำค้นกับสถานะรอบล่าสุด แล้วเรียงตามที่เลือก (คะแนนว่างอยู่ท้ายสุด) */
   get rows(): RosterRow[] {
     // Spaces are ignored on both sides: "เสี่ยว ฮวา" finds "เสี่ยวฮวา" (the same rule as the flower searches and the seeds page member box).
-    const term = this.normalize(this.query).replace(/\s/gu, '');
+    const term = this.normalize(this.query.value).replace(/\s/gu, '');
     // Rounds exist but none has any entry yet: everyone is waiting to be recorded, so "รอบันทึก" matches every row.
     const noneRecorded = this.noneRecorded;
     const rows = this.allRows.filter((row) => {
@@ -191,8 +197,8 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
     });
     /** เทียบชื่อสองแถวตามลำดับตัวอักษรไทย ใช้เรียงและตัดสินเมื่อค่าที่เรียงเท่ากัน */
     const byName = (a: RosterRow, b: RosterRow) => a.name.localeCompare(b.name, 'th');
-    if (this.sort === 'name') return rows.sort(byName);
-    if (this.sort === 'donation')
+    if (this.sort.value === 'name') return rows.sort(byName);
+    if (this.sort.value === 'donation')
       return rows.sort((a, b) => (b.member.donation?.total ?? -1) - (a.member.donation?.total ?? -1) || byName(a, b));
     return rows.sort((a, b) => (b.latest?.score ?? -1) - (a.latest?.score ?? -1) || byName(a, b));
   }
@@ -232,6 +238,7 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
         // Keep the chosen summary round if it still exists, otherwise default to the latest recorded (or newest) round.
         if (this.summaryRoundNo === null || !overview.rounds.some((round) => round.roundNo === this.summaryRoundNo))
           this.summaryRoundNo = (this.latestRound ?? this.roundsNewestFirst[0])?.roundNo ?? null;
+        this.summaryRound.setValue(this.summaryRoundNo, { emitEvent: false });
         // Switching between 6 and all rounds does not change any round's standings: keep the loaded summary and ranks
         // unless the rounds themselves moved (another admin added or recorded a round meanwhile).
         const standingsCurrent =
@@ -371,7 +378,7 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   }
   /** ล้างคำค้นและตัวกรองกลับเป็นค่าเริ่มต้น */
   resetFilters(): void {
-    this.query = '';
+    this.query.reset();
     this.filter = 'all';
     // The button sits in the empty state that is about to disappear; keep the keyboard on the search box.
     document.getElementById('roster-search')?.focus();

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { SharedModule } from '../../shared/shared.module';
 import { AdminApiService } from '../../core/api/admin-api.service';
@@ -10,7 +11,7 @@ import { toApiError } from '../../core/api/api-error';
 @Component({
   selector: 'app-registration-approval',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [SharedModule],
+  imports: [SharedModule, ReactiveFormsModule],
   // แสดงคำขอสมัครที่รอตรวจ พร้อมตัวเลือกอนุมัติหรือปฏิเสธ
   template: ` <section class="card">
     <div class="section-bar">
@@ -24,14 +25,14 @@ import { toApiError } from '../../core/api/api-error';
     <p class="notice" *ngIf="message" role="status">{{ message }}</p>
     <p *ngIf="busy" role="status">{{ 'registrations.busy' | translate }}</p>
     <p class="hint" *ngIf="loaded && !busy && !rows.length && !error">{{ 'registrations.empty' | translate }}</p>
-    <form *ngFor="let row of rows" (ngSubmit)="approve(row)">
+    <form *ngFor="let row of rows; trackBy: trackRegistration" [formGroup]="approvalForms[row.uid]" (ngSubmit)="approve(row)">
       <fieldset [disabled]="!allowed || busy">
         <legend>{{ row.gameName }} · {{ row.email }}</legend>
         <label [for]="'reg-name-' + row.uid">{{ 'registrations.username' | translate }}</label>
         <input
           [id]="'reg-name-' + row.uid"
           name="username"
-          [(ngModel)]="drafts[row.uid].username"
+          formControlName="username"
           [readOnly]="!!row.username"
           required
           minlength="3"
@@ -42,7 +43,7 @@ import { toApiError } from '../../core/api/api-error';
         <input
           [id]="'reg-member-' + row.uid"
           name="memberId"
-          [(ngModel)]="drafts[row.uid].memberId"
+          formControlName="memberId"
           list="admin-member-ids"
           required
         />
@@ -86,7 +87,8 @@ export class RegistrationApprovalComponent {
   private request = new Subscription();
   private uid: string | null = null;
   rows: Registration[] = [];
-  drafts: Record<string, { username: string; memberId: string }> = {};
+  private readonly formBuilder = inject(FormBuilder).nonNullable;
+  approvalForms: Record<string, FormGroup<{ username: FormControl<string>; memberId: FormControl<string> }>> = {};
   allowed = false;
   busy = false;
   loaded = false;
@@ -103,7 +105,7 @@ export class RegistrationApprovalComponent {
         this.request.unsubscribe();
         this.busy = false;
         this.rows = [];
-        this.drafts = {};
+        this.approvalForms = {};
         this.loaded = false;
         this.error = '';
         this.message = '';
@@ -123,8 +125,11 @@ export class RegistrationApprovalComponent {
       next: (rows) => {
         this.rows = rows;
         for (const row of rows) {
-          this.drafts[row.uid] ??= { username: '', memberId: '' };
-          if (row.username) this.drafts[row.uid].username = row.username;
+          const form = (this.approvalForms[row.uid] ??= this.formBuilder.group(
+            { username: '', memberId: '' },
+            { updateOn: 'submit' },
+          ));
+          if (row.username) form.controls.username.setValue(row.username);
         }
         this.loaded = true;
         this.busy = false;
@@ -134,9 +139,13 @@ export class RegistrationApprovalComponent {
     });
   }
 
+  trackRegistration(_: number, row: Registration): string {
+    return row.uid;
+  }
+
   approve(row: Registration): void {
     if (!this.allowed || this.busy) return;
-    const draft = this.drafts[row.uid];
+    const draft = this.approvalForms[row.uid].getRawValue();
     const username = (row.username ?? draft.username).trim().toLowerCase();
     const memberId = draft.memberId.trim();
     if (!/^[a-z0-9._-]{3,50}$/.test(username) || !memberId) {
@@ -165,7 +174,7 @@ export class RegistrationApprovalComponent {
 
   private done(row: Registration, message: string): void {
     this.rows = this.rows.filter((item) => item.uid !== row.uid);
-    delete this.drafts[row.uid];
+    delete this.approvalForms[row.uid];
     this.busy = false;
     this.message = message;
     this.cdr.markForCheck();

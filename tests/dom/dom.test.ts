@@ -10,6 +10,12 @@ import { MemberApiService } from '../../src/app/core/api/member-api.service';
 import { FlowerApiService } from '../../src/app/core/api/flower-api.service';
 import { InventoryApiService } from '../../src/app/core/api/inventory-api.service';
 import { AdminApiService } from '../../src/app/core/api/admin-api.service';
+import type {
+  CreateAccountRequest,
+  PatchAccountRequest,
+  PatchMemberRequest,
+  ResetPasswordRequest,
+} from '../../src/app/core/api/api.models';
 import { PerformanceApiService } from '../../src/app/core/api/performance-api.service';
 import { LotusIconComponent } from '../../src/app/modules/flower-inventory/components/lotus-icon.component';
 import { SearchIconComponent, SaveIconComponent, CheckIconComponent } from '../../src/app/modules/flower-inventory/components/flower-inventory-icons.component';
@@ -220,22 +226,52 @@ for (const role of ['MEMBER', 'ADMIN'] as const) {
 
 test('Admin DOM renders async member list, submission success and error without extra clicks', async () => {
   const members = new Subject<MemberSummary[]>(), create = new Subject<MemberSummary>(), patch = new Subject<MemberSummary>();
+  const submittedNames: string[] = [];
+  let editRequest: { memberId: string; update: PatchMemberRequest } | undefined;
   await TestBed.configureTestingModule({ imports: [AdminPageComponent], providers: [
     provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
     { provide: MemberApiService, useValue: { list: () => members } },
-    { provide: AdminApiService, useValue: { registrations: () => of([]), createMember: () => create, patchMember: () => patch } }
+    { provide: AdminApiService, useValue: {
+      registrations: () => of([]),
+      createMember: ({ gameName }: { gameName: string }) => {
+        // เก็บชื่อที่ API จำลองได้รับ เพื่อเช็กว่าฟอร์มส่งค่าล่าสุดแม้ช่องกรอกยังมีโฟกัส
+        submittedNames.push(gameName);
+        return create;
+      },
+      patchMember: (memberId: string, update: PatchMemberRequest) => {
+        editRequest = { memberId, update };
+        return patch;
+      },
+    } }
   ] }).compileComponents();
   const fixture = TestBed.createComponent(AdminPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement; assert.match(root.textContent!, /กำลังโหลดรายชื่อสมาชิก/);
   await later(() => { members.next([member]); members.complete(); }); await fixture.whenStable();
   assert.doesNotMatch(root.textContent!, /กำลังโหลดรายชื่อสมาชิก/); assert.match(root.querySelector('.summaries')!.textContent!, /DOM Player/);
+  const gameName = root.querySelector<HTMLInputElement>('#create-game')!;
+  gameName.focus();
   input(root, '#create-game', 'New DOM Player'); await fixture.whenStable();
-  root.querySelector<HTMLInputElement>('#create-game')!.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  const control = fixture.componentInstance.createMemberForm.controls.gameName;
+  gameName.blur();
+  assert.equal(control.value, '', 'leaving the input keeps the value pending until submit');
+  gameName.focus();
+  gameName.form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  assert.deepEqual(submittedNames, ['New DOM Player'], 'submitting while focused sends the latest value');
   await fixture.whenStable(); assert.match(root.textContent!, /กำลังส่งข้อมูล/);
   await later(() => { create.next({ ...member, gameName: 'New DOM Player' }); create.complete(); }); await fixture.whenStable();
   assert.match(root.querySelector('.success')!.textContent!, /สร้างสมาชิก New DOM Player สำเร็จ/);
-  input(root, '#edit-member-id', 'm1'); input(root, '#edit-game', 'Edited'); await fixture.whenStable();
-  root.querySelector<HTMLInputElement>('#edit-member-id')!.closest('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  const editGameName = root.querySelector<HTMLInputElement>('#edit-game')!;
+  const editNickname = root.querySelector<HTMLInputElement>('#edit-nick')!;
+  const nicknameToggle = editGameName.form!.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+  assert.equal(editNickname.matches(':disabled'), true);
+  nicknameToggle.click(); await fixture.whenStable();
+  assert.equal(editNickname.matches(':disabled'), false);
+  assert.equal(fixture.componentInstance.patchMemberForm.controls.changeNickname.value, false);
+  input(root, '#edit-member-id', 'm1');
+  editGameName.focus();
+  input(root, '#edit-game', 'Edited'); await fixture.whenStable();
+  editGameName.form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  assert.deepEqual(editRequest, { memberId: 'm1', update: { gameName: 'Edited', nickname: null } });
   await fixture.whenStable(); await later(() => patch.error(new ApiError('ACCESS_DENIED', 403))); await fixture.whenStable();
   assert.match(root.textContent!, /403/); assert.equal(root.querySelector<HTMLFieldSetElement>('fieldset')!.disabled, true);
 });
@@ -301,8 +337,8 @@ test('Google registration DOM validates credentials, submits chosen username and
   input(root, '#register-password-confirm', 'local-secret'); await fixture.whenStable();
   root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await fixture.whenStable();
   assert.deepEqual(names, [['New Player', 'newmember', 'local-secret']]); assert.equal(root.querySelector('#register-game'), null);
-  assert.equal(fixture.componentInstance.registrationPassword, '');
-  assert.equal(fixture.componentInstance.registrationPasswordConfirm, '');
+  assert.equal(fixture.componentInstance.registrationForm.controls.password.value, '');
+  assert.equal(fixture.componentInstance.registrationForm.controls.confirmation.value, '');
   assert.match(root.textContent!, /รอแอดมินอนุมัติ/); assert.equal(root.querySelector('a.btn.primary'), null);
 });
 
@@ -541,30 +577,102 @@ test('Member DOM keeps draft visible but disables save during profile outage and
 
 test('Admin DOM preserves non-secret draft and locks form throughout profile outage', async () => {
   const session = auth(); let writes = 0;
+  const accountRequests: CreateAccountRequest[] = [];
   await TestBed.configureTestingModule({ imports: [AdminPageComponent], providers: [
     provideZonelessChangeDetection(), { provide: AuthService, useValue: session },
     { provide: MemberApiService, useValue: { list: () => of([member]) } },
-    { provide: AdminApiService, useValue: { registrations: () => of([]), createMember: () => { writes++; return of(member); } } }
+    { provide: AdminApiService, useValue: {
+      registrations: () => of([]),
+      createMember: () => { writes++; return of(member); },
+      createAccount: (request: CreateAccountRequest) => {
+        accountRequests.push(request);
+        return of({ uid: 'new-account', username: request.username, role: request.role, memberId: request.memberId, active: true });
+      },
+    } }
   ] }).compileComponents();
   const fixture = TestBed.createComponent(AdminPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement; const verified = session.state$.value;
-  input(root, '#create-game', 'Admin draft'); await fixture.whenStable();
+  const passwordInput = root.querySelector<HTMLInputElement>('#create-password')!;
+  input(root, '#create-game', 'Admin draft');
+  input(root, '#create-username', 'newuser');
+  input(root, '#create-mapping', 'm1');
+  input(root, '#create-password', 'old-fixture');
+  await fixture.whenStable();
   for (const state of [
     { status: 'loadingProfile', uid: 'admin', profile: null, message: '' },
     { status: 'error', uid: 'admin', profile: null, message: '', profileUnavailable: true }
   ] as AuthState[]) {
     await later(() => session.state$.next(state)); await fixture.whenStable();
     assert.equal(root.querySelector<HTMLInputElement>('#create-game')!.value, 'Admin draft');
+    assert.equal(passwordInput.value, '', 'profile outage clears even a password that has not been submitted');
     assert.equal(root.querySelector<HTMLFieldSetElement>('fieldset')!.disabled, true);
     root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     await fixture.whenStable(); assert.equal(writes, 0); assert.doesNotMatch(root.textContent!, /403/);
   }
   await later(() => session.state$.next(verified)); await fixture.whenStable();
   assert.equal(root.querySelector<HTMLFieldSetElement>('fieldset')!.disabled, false);
+  const accountForm = passwordInput.form!;
+  accountForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  assert.equal(accountRequests.length, 0, 'the cleared password is not submitted after recovery');
+  passwordInput.focus();
+  input(root, '#create-password', 'fresh-fixture');
+  accountForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  assert.deepEqual(accountRequests, [
+    { username: 'newuser', temporaryPassword: 'fresh-fixture', role: 'MEMBER', memberId: 'm1' },
+  ]);
+  assert.equal(passwordInput.value, '');
   await later(() => session.state$.next({ status: 'accessDenied', uid: 'admin', profile: null, message: '' }));
   await fixture.whenStable(); assert.equal(root.querySelector('#create-game'), null); assert.match(root.textContent!, /403/);
 });
 
+
+test('Admin account forms preserve a mapping draft and submit the latest password confirmation', async () => {
+  const edits: { uid: string; update: PatchAccountRequest }[] = [];
+  const resets: { uid: string; update: ResetPasswordRequest }[] = [];
+  await TestBed.configureTestingModule({ imports: [AdminPageComponent], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    { provide: MemberApiService, useValue: { list: () => of([member]) } },
+    { provide: AdminApiService, useValue: {
+      registrations: () => of([]),
+      patchAccount: (uid: string, update: PatchAccountRequest) => {
+        edits.push({ uid, update });
+        return of({ uid, username: 'fixture', role: 'ADMIN', memberId: 'm1', active: true });
+      },
+      resetPassword: (uid: string, update: ResetPasswordRequest) => {
+        resets.push({ uid, update });
+        return of(undefined);
+      },
+    } },
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(AdminPageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  const mapping = root.querySelector<HTMLSelectElement>('#edit-mapping-mode')!;
+  const mappingInput = root.querySelector<HTMLInputElement>('#edit-mapping')!;
+  const mappingSection = mappingInput.parentElement!;
+  assert.equal(mappingSection.hidden, true);
+  mapping.value = 'set'; mapping.dispatchEvent(new Event('change', { bubbles: true }));
+  await fixture.whenStable(); assert.equal(mappingSection.hidden, false);
+  input(root, '#edit-mapping', 'm1');
+  mapping.value = 'keep'; mapping.dispatchEvent(new Event('change', { bubbles: true }));
+  await fixture.whenStable(); assert.equal(mappingSection.hidden, true);
+  mapping.value = 'set'; mapping.dispatchEvent(new Event('change', { bubbles: true }));
+  await fixture.whenStable(); assert.equal(mappingInput.value, 'm1');
+  input(root, '#edit-uid', 'fixture-uid');
+  mappingInput.focus();
+  mapping.form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  assert.deepEqual(edits, [{ uid: 'fixture-uid', update: { memberId: 'm1' } }]);
+  await fixture.whenStable(); assert.equal(mappingSection.hidden, true);
+  const confirmation = root.querySelector<HTMLInputElement>('#reset-confirmation')!;
+  input(root, '#reset-uid', 'fixture-uid');
+  input(root, '#reset-password', 'fixture-secret');
+  confirmation.focus();
+  input(root, '#reset-confirmation', 'fixture-secret');
+  confirmation.form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  assert.deepEqual(resets, [{ uid: 'fixture-uid', update: { temporaryPassword: 'fixture-secret' } }]);
+  assert.equal(confirmation.value, '');
+  assert.equal(root.querySelector<HTMLInputElement>('#reset-password')!.value, '');
+});
 
 test('Member DOM shows uncertain save, retains selected chips, checks late success and requires explicit acceptance', async () => {
   const { fixture, root, seeds, save } = await memberFixture();
@@ -999,7 +1107,7 @@ test('Member strip names a no-score state once and shows only the rank movement 
   assert.equal(rankBox.querySelector('.delta'), null, 'no "อันดับ 8" repeated under the number when there is no movement');
 });
 
-test('Donation picker lists members in Thai name order and defaults to the first of them', async () => {
+test('Donation picker sorts members and keeps unsaved values across admin tabs', async () => {
   const { fixture, root } = await rosterFixture('ADMIN');
   root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
   const admin = root.querySelector('app-league-score-management') as HTMLElement;
@@ -1007,6 +1115,10 @@ test('Donation picker lists members in Thai name order and defaults to the first
   const select = admin.querySelector<HTMLSelectElement>('#don-member')!;
   assert.deepEqual([...select.options].map((option) => option.textContent!.trim()), ['Board Missing', 'DOM Player', 'Low Player']);
   assert.equal(select.selectedOptions[0].textContent!.trim(), 'Board Missing');
+  input(admin, '#don-total', '125');
+  admin.querySelector<HTMLButtonElement>('#admin-tab-threshold')!.click(); await fixture.whenStable();
+  admin.querySelector<HTMLButtonElement>('#admin-tab-donation')!.click(); await fixture.whenStable();
+  assert.equal(admin.querySelector<HTMLInputElement>('#don-total')!.value, '125');
 });
 
 test('Paste preview reports an unreadable line once, without a misleading "name not found" or member picker', async () => {
