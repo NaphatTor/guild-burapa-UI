@@ -163,6 +163,11 @@
   border-color: var(--muted-purple);
   color: var(--text);
 }
+:host-context(html[data-theme='light']) .filter.on {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  border-color: transparent;
+}
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -222,6 +227,13 @@ tbody tr {
 }
 tbody tr.selected {
   background: var(--accent-soft);
+}
+
+@media (forced-colors: active) {
+  tbody tr.selected {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 tbody th,
 tbody td {

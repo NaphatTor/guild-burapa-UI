@@ -8,7 +8,7 @@ export const TH = {
   /** ข้อความที่ใช้ร่วมกันหลายหน้า */
   common: {
     guildName: 'Guild Burapa',
-    connectingServer: 'กำลังเชื่อมต่อระบบกลาง… เซิร์ฟเวอร์อาจกำลังเริ่มทำงาน กรุณารอสักครู่',
+    connectingServer: 'กำลังเชื่อมต่อระบบ... กรุณารอสักครู่',
     username: 'ชื่อผู้ใช้',
     password: 'รหัสผ่าน',
     gameName: 'ชื่อในเกม',

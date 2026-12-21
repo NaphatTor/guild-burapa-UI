@@ -1,0 +1,81 @@
+/* Dark: fireflies rise and flicker. Light: soft petals fall and sway. */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mote {
+  position: absolute;
+  bottom: -24px;
+  border-radius: 50%;
+  opacity: 0;
+  will-change: transform, opacity;
+  background: radial-gradient(
+    circle,
+    rgba(var(--rgb-gold), 0.95) 0 22%,
+    rgba(var(--rgb-gold), 0.35) 45%,
+    transparent 70%
+  );
+  animation: firefly linear infinite;
+}
+
+:host-context(html[data-theme='light']) .mote {
+  top: -30px;
+  bottom: auto;
+  border-radius: 80% 0 80% 0;
+  filter: blur(0.6px);
+  background: linear-gradient(135deg, rgba(var(--rgb-petal), 0.85), rgba(var(--rgb-rose), 0.45));
+  animation-name: petal-fall;
+}
+
+@keyframes firefly {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  30% {
+    opacity: 0.35;
+  }
+  45% {
+    opacity: 0.85;
+  }
+  70% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate3d(var(--dx, 4vw), -105vh, 0) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes petal-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate3d(calc(var(--dx, 6vw) * -0.5), 55vh, 0) rotate(calc(var(--spin, 200deg) * 0.5));
+  }
+  90% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(var(--dx, 6vw), 108vh, 0) rotate(var(--spin, 200deg));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient {
+    display: none;
+  }
+}

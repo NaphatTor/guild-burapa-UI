@@ -6,6 +6,7 @@ import type { DonationHistory, RoundStandings, StandingEntry } from '../../../..
 import {
   noRankReason,
   rankChangeText,
+  provisionalSuffix,
   rankLine,
   scoreChangeText,
 } from '../../../../shared/performance/league-standings-and-history-formatters';
@@ -18,8 +19,12 @@ import {
   latestRecorded,
   newestDonationsFirst,
   previousScored,
+  RECENT_ROUND_COUNT,
+  scoreOrBlank,
+  scoreOrStateLabel,
   thaiDate,
 } from '../../../../shared/performance/league-score-and-donation-display';
+import { translate } from '../../../../core/i18n/translate';
 
 /**
  * Read-only results for the member chosen on the seeds page. It loads on its own, so a failure here never
@@ -53,6 +58,8 @@ export class MemberScoreAndDonationSummaryComponent implements OnChanges, OnDest
   readonly label = STATE_LABEL;
   readonly thaiDate = thaiDate;
   readonly formatNumber = formatNumber;
+  readonly scoreOrBlank = scoreOrBlank;
+  readonly scoreOrStateLabel = scoreOrStateLabel;
   private request = new Subscription();
 
   /** รับ API กับ ChangeDetectorRef สำหรับสั่งวาดหน้าใหม่หลังโหลดข้อมูลแบบ async */
@@ -96,7 +103,7 @@ export class MemberScoreAndDonationSummaryComponent implements OnChanges, OnDest
 
   /** 6 รอบล่าสุดที่ใช้วาดกราฟแท่งและ chip คะแนน */
   get recentCells(): ScoreCell[] {
-    return lastCells(this.cells, 6);
+    return lastCells(this.cells, RECENT_ROUND_COUNT);
   }
   /** รอบล่าสุดที่มีการบันทึกจริง (ข้ามรอบที่ยังเป็น pending) */
   get latest(): ScoreCell | null {
@@ -134,13 +141,106 @@ export class MemberScoreAndDonationSummaryComponent implements OnChanges, OnDest
   get allCellsNewestFirst(): ScoreCell[] {
     return [...this.cells].reverse();
   }
-  /** ประวัติยอดบริจาคสะสมที่เก่ากว่าค่าล่าสุด */
-  get olderUpdates() {
-    return (this.donations?.updates ?? []).slice(1);
-  }
   /** มีข้อมูลให้แสดงหรือไม่ (มีคะแนนที่บันทึกแล้ว หรือมียอดบริจาค) ถ้าไม่มีจะแสดงสถานะว่าง */
   get hasAnything(): boolean {
     return this.cells.some((cell) => cell.state !== 'pending') || !!this.donations?.latest;
+  }
+
+  /** โหลดเสร็จแล้วแต่ไม่พบคะแนนหรือยอดบริจาคของสมาชิกนี้ */
+  get showNotFound(): boolean {
+    return this.loaded && !this.hasAnything;
+  }
+  /** โหลดเสร็จและมีข้อมูลให้แสดง */
+  get showSummary(): boolean {
+    return this.loaded && this.hasAnything;
+  }
+  /** ข้อความไม่พบข้อมูล ใช้ชื่อสมาชิกถ้ามี */
+  get notFoundText(): string {
+    return translate('perfStrip.notFound', { name: this.memberName || translate('perfStrip.thisMember') });
+  }
+  /** รอบและวันที่ของคะแนนล่าสุดที่บันทึกแล้ว */
+  get latestScoreRoundText(): string {
+    return this.latest ? translate('perfStrip.latestScoreRound', { round: this.latest.roundNo, date: thaiDate(this.latest.date) }) : '';
+  }
+  /** รอบล่าสุดมีคะแนนเป็นตัวเลข จึงแสดงป้ายผ่าน/ไม่ผ่านเทียบเกณฑ์ */
+  get latestHasScore(): boolean {
+    return !!this.latest && this.latest.score !== null;
+  }
+  /** ป้ายผลรอบล่าสุด เช่น "ผ่าน (เกณฑ์ 1,000)" */
+  get latestResultTagText(): string {
+    if (!this.latest) return '';
+    return this.label[this.latest.state] + translate('perfStrip.thresholdSuffix', { value: formatNumber(this.threshold) });
+  }
+  /** มีทั้งผลอันดับรอบและข้อความอันดับให้แสดงในหัวสรุป */
+  get showRankLine(): boolean {
+    return !!this.standings && !!this.rankText;
+  }
+  /** บรรทัดอันดับในหัวสรุป */
+  get rankLineText(): string {
+    if (!this.standings) return '';
+    return translate('perfStrip.rankLine', { rank: this.rankText, round: this.standings.roundNo, provisional: provisionalSuffix(this.standings) });
+  }
+  /** ยอดบริจาคสะสมล่าสุดในหัวสรุป */
+  get donationTotalText(): string {
+    return translate('common.donationTotalValue', { total: formatNumber(this.donations?.latest?.total) });
+  }
+  /** หัวกล่องคะแนนล่าสุด บอกเลขรอบถ้ามี */
+  get latestScoreHeadingText(): string {
+    return this.latest ? translate('perfStrip.latestScoreInRound', { round: this.latest.roundNo }) : translate('perfStrip.latestScore');
+  }
+  /** คะแนนล่าสุด หรือ "-" ถ้ายังไม่มีคะแนน */
+  get latestScoreValueText(): string {
+    return this.latest && this.latest.score !== null ? formatNumber(this.latest.score) : '-';
+  }
+  /** มีรอบก่อนหน้าให้เทียบคะแนน */
+  get hasDelta(): boolean {
+    return this.delta !== null;
+  }
+  /** คะแนนเพิ่มขึ้นจากรอบก่อน (ใช้สีขึ้น) */
+  get isScoreUp(): boolean {
+    return (this.delta ?? 0) > 0;
+  }
+  /** หัวกล่องอันดับในกิลด์ */
+  get rankInGuildHeadingText(): string {
+    if (!this.standings) return '';
+    return translate('perfStrip.rankInGuild', { round: this.standings.roundNo, provisional: provisionalSuffix(this.standings) });
+  }
+  /** อันดับของสมาชิก หรือ "-" */
+  get rankValueText(): string | number {
+    return this.standing?.rank ?? '-';
+  }
+  /** ยอดบริจาคสะสมล่าสุด หรือ "-" */
+  get donationTotalValueText(): string {
+    return this.donations?.latest ? formatNumber(this.donations.latest.total) : '-';
+  }
+  /** วันที่อัปเดตยอดบริจาค (ในกล่องสถิติ) */
+  get donationUpdatedText(): string {
+    return translate('perfStrip.updated', { date: thaiDate(this.donations?.latest?.recordedOn || '') });
+  }
+  /** วันที่อัปเดตยอดบริจาค (หัวประวัติบริจาค) */
+  get donationLastUpdatedText(): string {
+    return translate('common.lastUpdated', { date: thaiDate(this.donations?.latest?.recordedOn || '') });
+  }
+  /** ข้อความรอบใหม่ที่ยังไม่ได้บันทึก */
+  get pendingRoundText(): string {
+    const pending = this.newestPending;
+    return pending ? translate('perfStrip.pendingRound', { round: pending.roundNo, date: thaiDate(pending.date) }) : '';
+  }
+  /** คำอธิบายเส้นเกณฑ์ผ่านใต้กราฟ */
+  get thresholdLineText(): string {
+    return translate('perfStrip.thresholdLine', { value: formatNumber(this.threshold) });
+  }
+  /** ข้อความปุ่มแสดง/ซ่อนทุกรอบ */
+  get allRoundsToggleText(): string {
+    return this.showAllRounds ? translate('perfStrip.hideAllRounds') : translate('perfStrip.showAllRounds', { count: this.cells.length });
+  }
+  /** แสดง/ซ่อนรายการทุกรอบ */
+  toggleAllRounds(): void {
+    this.showAllRounds = !this.showAllRounds;
+  }
+  /** แสดง/ซ่อนประวัติยอดบริจาค */
+  toggleDonationHistory(): void {
+    this.showDonationHistory = !this.showDonationHistory;
   }
 
   /** โหลดรอบ คะแนน และยอดบริจาคของสมาชิกพร้อมกัน ทิ้งผลถ้าเปลี่ยนสมาชิกไปแล้ว ไม่พบข้อมูล (NOT_FOUND) ถือเป็นสถานะว่าง ไม่ใช่ error */

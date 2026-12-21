@@ -21,6 +21,7 @@ export class ApiTokenService {
       if (!token.trim() || !current || current.uid !== user.uid) throw new ApiError('AUTHENTICATION_REQUIRED', 401);
       return token;
     } catch (error: unknown) {
+      console.warn('Could not obtain API authentication token', error instanceof Error ? error.name : typeof error);
       if (error instanceof ApiError) throw error;
       if (error instanceof TimeoutError) throw new ApiError('TIMEOUT');
       const code = error && typeof error === 'object' && 'code' in error ? error.code : '';

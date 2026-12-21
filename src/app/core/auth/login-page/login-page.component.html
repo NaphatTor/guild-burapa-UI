@@ -1,0 +1,191 @@
+<!-- อ่านสถานะบัญชีเพื่อเลือกว่าจะแสดงหน้าล็อกอิน แบบฟอร์มสมัคร หรือข้อความแจ้งสถานะ -->
+<div class="login-scene" *ngIf="auth.state$ | async as state" [class.sign-in]="showSignIn(state)" #scene>
+  <!-- ภาพพื้นหลังและปุ่มเปลี่ยนธีมของหน้าเข้าสู่ระบบ -->
+  <div class="login-art" aria-hidden="true"></div>
+  <canvas class="petals fireflies" [class.preview-motion]="previewMotion" aria-hidden="true"></canvas>
+  <app-theme-toggle class="login-theme"></app-theme-toggle>
+
+  <!-- กล่องหลักที่รวมโลโก้ หัวเรื่อง และทางเลือกในการเข้าสู่ระบบ -->
+  <section class="login-card" aria-labelledby="auth-title">
+    <!-- width/height จองพื้นที่ไว้ ลดอาการหน้าเว็บกระโดด -->
+    <img
+      class="login-logo"
+      src="assets/brand/guild-emblem.webp"
+      [alt]="'common.guildName' | translate"
+      width="256"
+      height="256"
+    />
+    @if (state.authenticationRequired) {
+      <app-auth-error [status]="401" [signingOut]="signingOut" (returnHome)="logout(true)" />
+    } @else if (showAccessDenied(state)) {
+      <app-auth-error [status]="403" />
+    } @else {
+      <h1 id="auth-title">{{ 'login.title' | translate }}</h1>
+      <p class="intro">{{ 'login.welcome' | translate }}</p>
+    }
+
+    <!-- ข้อความระหว่างตรวจสอบบัญชีหรือโหลดโปรไฟล์ -->
+    <p *ngIf="isInitializing(state)" class="notice" role="status">{{ 'login.checkingStatus' | translate }}</p>
+    <p *ngIf="isLoadingProfile(state)" class="notice" role="status" aria-live="polite">
+      {{ 'common.connectingServer' | translate }}
+    </p>
+
+    <!-- แบบฟอร์มเข้าสู่ระบบด้วยบัญชี เมื่อส่งฟอร์มจะเรียก login() -->
+    <form
+      *ngIf="showSignIn(state)"
+      [formGroup]="loginForm"
+      (ngSubmit)="login()"
+      [class.shake]="shaking"
+    >
+      <div class="field">
+        <label for="username">{{ 'common.username' | translate }}</label>
+        <div class="input-wrap">
+          <svg class="field-icon" width="19" height="19" aria-hidden="true">
+            <use href="assets/icons/user.svg#user"></use>
+          </svg>
+          <input
+            id="username"
+            formControlName="username"
+            [maxlength]="limits.usernameMax"
+            autocomplete="username"
+            [placeholder]="'login.usernamePlaceholder' | translate"
+          />
+        </div>
+        <span class="field-error" id="username-error" role="alert" *ngIf="usernameError">{{ usernameError }}</span>
+      </div>
+
+      <div class="field">
+        <label for="password">{{ 'common.password' | translate }}</label>
+        <div class="input-wrap password-wrap">
+          <svg class="field-icon" width="19" height="19" aria-hidden="true">
+            <use href="assets/icons/lock.svg#lock"></use>
+          </svg>
+          <input
+            id="password"
+            [type]="passwordInputType"
+            formControlName="password"
+            autocomplete="current-password"
+            [placeholder]="'login.passwordPlaceholder' | translate"
+          />
+          <button
+            type="button"
+            class="reveal"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-pressed]="showPassword"
+            [attr.aria-label]="passwordToggleLabelKey | translate"
+          >
+            <svg width="20" height="20" aria-hidden="true">
+              <use href="assets/icons/eye.svg#eye"></use>
+              <use *ngIf="showPassword" href="assets/icons/eye.svg#eye-slash"></use>
+            </svg>
+          </button>
+        </div>
+        <span class="field-error" id="password-error" role="alert" *ngIf="passwordError">{{ passwordError }}</span>
+      </div>
+
+      <button type="submit" class="primary wide" [disabled]="submitting">
+        <span class="spinner" *ngIf="submitting" aria-hidden="true"></span>
+        {{ submitLabelKey | translate }}
+      </button>
+    </form>
+
+    <!-- ทางเลือกสำหรับเข้าสู่ระบบด้วย Google -->
+    <div *ngIf="showSignIn(state)" class="google-signin">
+      <div class="divider">{{ 'login.or' | translate }}</div>
+      <button
+        type="button"
+        class="secondary wide google"
+        [disabled]="submitting"
+        (click)="loginGoogle()"
+      >
+        <span class="google-mark" aria-hidden="true"></span> {{ 'login.google' | translate }}
+      </button>
+      <p class="hint">{{ 'login.linkGoogleHint' | translate }}</p>
+    </div>
+
+    <!-- แบบฟอร์มส่งข้อมูลสมัครสำหรับบัญชีที่อยู่ในสถานะ NEW หรือ SETUP -->
+    <form
+      *ngIf="showRegistrationForm(state)"
+      class="register"
+      [formGroup]="registrationForm"
+      (ngSubmit)="register()"
+    >
+      <p class="hint">{{ 'login.existingMemberHint' | translate }}</p>
+      <label for="register-game">{{ 'common.gameName' | translate }}</label>
+      <input
+        id="register-game"
+        formControlName="gameName"
+        [maxlength]="limits.nameMax"
+        required
+        [readOnly]="isRegistrationSetup(state)"
+      />
+      <p class="hint">{{ 'login.gameNameHint' | translate }}</p>
+      <label for="register-username">{{ 'common.username' | translate }}</label>
+      <input
+        id="register-username"
+        formControlName="username"
+        [maxlength]="limits.usernameMax"
+        autocomplete="username"
+        required
+        [readOnly]="isRegistrationSetup(state)"
+      />
+      <p class="hint">{{ 'login.usernameRule' | translate }}</p>
+      <label for="register-password">{{ 'login.setPassword' | translate }}</label>
+      <input
+        id="register-password"
+        type="password"
+        formControlName="password"
+        autocomplete="new-password"
+        [maxlength]="limits.passwordMax"
+        required
+      />
+      <p class="hint">{{ 'login.passwordRule' | translate }}</p>
+      <label for="register-password-confirm">{{ 'login.confirmPassword' | translate }}</label>
+      <input
+        id="register-password-confirm"
+        type="password"
+        formControlName="confirmation"
+        autocomplete="new-password"
+        [maxlength]="limits.passwordMax"
+        required
+      />
+      <p *ngIf="registrationError" class="error register-error" role="alert">{{ registrationError }}</p>
+      <button type="submit" class="primary wide" [disabled]="registrationBusy">
+        {{ registerLabelKey | translate }}
+      </button>
+      <p class="hint">{{ 'login.afterApprovalHint' | translate }}</p>
+    </form>
+
+    <!-- ข้อความตอบกลับหลังส่งคำขอสมัคร หรือเมื่อเกิดข้อผิดพลาด -->
+    <p *ngIf="showRegistrationSent(state)" class="success register-sent" role="status">
+      {{ 'login.registrationSent' | translate }}
+    </p>
+    <p
+      *ngIf="showStateMessage(state)"
+      [class.notice]="isRegistrationMessage(state)"
+      [class.error]="!isRegistrationMessage(state)"
+      [attr.role]="stateMessageRole(state)"
+    >
+      {{ state.message }}
+    </p>
+    <p *ngIf="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
+    <!-- Shown during a slow profile check too, so the user can always sign out instead of waiting. -->
+    <!-- ปุ่มจัดการเซสชันสำหรับคนที่เข้าสู่ระบบแล้ว -->
+    <div *ngIf="showAccountActions(state)" class="actions">
+      <a *ngIf="showBackToInventory(state)" class="btn primary" routerLink="/inventory/member">{{
+        'login.backToInventory' | translate
+      }}</a>
+      <button
+        *ngIf="showRetryProfile(state)"
+        type="button"
+        class="primary"
+        (click)="retryProfile()"
+      >
+        {{ retryProfileLabelKey(state) | translate }}
+      </button>
+      <button type="button" class="secondary" [disabled]="signingOut" (click)="logout()">
+        {{ 'common.logout' | translate }}
+      </button>
+    </div>
+  </section>
+</div>

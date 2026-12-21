@@ -103,7 +103,7 @@ test.describe('score entry', () => {
     expect(after.scores.find((s) => s.roundNo === roundB)).toBeUndefined();
   });
 
-  test('malformed scores are refused with the member name, aria-invalid and focus, and nothing is sent', async ({ page }) => {
+  test('malformed scores are refused with the member name, invalid control and focus, and nothing is sent', async ({ page }) => {
     await openLeague(page);
     await openRecord(page);
     let puts = 0;
@@ -112,7 +112,8 @@ test.describe('score entry', () => {
       await scoreInput(page, m[9]).fill(bad);
       await saveScoresButton(page).click();
       await expect(errorBox(page)).toContainText(`กรอกคะแนนเป็นจำนวนเต็มตั้งแต่ 0 ถึง 10,000,000 (1 คน): ${m[9].gameName}`);
-      await expect(scoreInput(page, m[9])).toHaveAttribute('aria-invalid', 'true');
+      await expect(scoreInput(page, m[9])).toHaveClass(/\bng-invalid\b/);
+      await expect(scoreInput(page, m[9])).toHaveClass(/\bng-touched\b/);
       await expect(scoreInput(page, m[9])).toBeFocused();
     }
     expect(puts).toBe(0);

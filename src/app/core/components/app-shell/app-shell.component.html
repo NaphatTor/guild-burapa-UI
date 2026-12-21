@@ -2,14 +2,14 @@
 <div
   class="app-shell"
   *ngIf="auth.state$ | async as state"
-  [class.auth-mode]="router.url.startsWith('/auth/')"
-  [class.has-nav]="!!state.uid"
+  [class.auth-mode]="onAuthPage"
+  [class.has-nav]="isSignedIn(state)"
   [class.menu-open]="menuOpen"
 >
   <!-- เอฟเฟกต์พื้นหลังของหน้า -->
   <app-ambient-background></app-ambient-background>
   <!-- ลิงก์สำหรับคนใช้คีย์บอร์ด กดแล้วข้ามเมนูไปยังเนื้อหาหลัก -->
-  <a class="skip-link" href="/" (click)="skipToMain($event, main)" [attr.inert]="menuOpen ? '' : null">{{
+  <a class="skip-link" href="/" (click)="skipToMain($event, main)" [attr.inert]="inertWhileMenuOpen">{{
     'shell.skipToMain' | translate
   }}</a>
 
@@ -34,7 +34,7 @@
           class="nav-link"
           href="/inventory/member"
           [class.active]="isSidebarPage('/inventory/member')"
-          [attr.aria-current]="isSidebarPage('/inventory/member') ? 'page' : null"
+          [attr.aria-current]="ariaCurrentFor('/inventory/member')"
           (click)="onSidebarLinkClick($event, '/inventory/member')"
         >
           <svg width="20" height="20" aria-hidden="true">
@@ -74,7 +74,7 @@
           *ngIf="isAdmin(state)"
           href="/admin"
           [class.active]="isSidebarPage('/admin')"
-          [attr.aria-current]="isSidebarPage('/admin') ? 'page' : null"
+          [attr.aria-current]="ariaCurrentFor('/admin')"
           [attr.aria-label]="'nav.admin' | translate"
           (click)="onSidebarLinkClick($event, '/admin')"
         >
@@ -94,7 +94,7 @@
     <div class="menu-scrim" *ngIf="menuOpen" (click)="closeMenu()" aria-hidden="true"></div>
 
     <!-- While the phone drawer is open the rest of the page is inert, so Tab stays inside the drawer. -->
-    <div class="workspace" [attr.inert]="menuOpen ? '' : null">
+    <div class="workspace" [attr.inert]="inertWhileMenuOpen">
       <!-- แถบบนมีปุ่มเมนู ชื่อหน้าปัจจุบัน ธีม และข้อมูลบัญชี -->
       <header class="topbar">
         <button
@@ -118,7 +118,7 @@
           <!-- แสดงบทบาทและชื่อบัญชีเมื่อมีโปรไฟล์ที่ใช้แสดงได้ -->
           <ng-container *ngIf="shownProfile(state) as profile">
             <span class="role">{{ profile.role }}</span>
-            <span class="avatar" aria-hidden="true">{{ profile.username.slice(0, 1).toUpperCase() }}</span>
+            <span class="avatar" aria-hidden="true">{{ avatarInitial(profile) }}</span>
             <span class="user">{{ profile.username }}</span>
           </ng-container>
           <button *ngIf="state.uid" type="button" (click)="logout()">{{ 'common.logout' | translate }}</button>
@@ -127,12 +127,12 @@
       <!-- ข้อความเกี่ยวกับการออกจากระบบหรือเชื่อมบัญชี Google -->
       <p *ngIf="logoutError" class="error shell-error" role="alert">{{ logoutError }}</p>
       <div
-        *ngIf="state.status === 'authenticated' && !(auth.googleLinked$ | async)"
+        *ngIf="showGoogleLinkPrompt(state, auth.googleLinked$ | async)"
         class="notice shell-error google-link"
       >
         <span>{{ 'shell.googleLinkPrompt' | translate }}</span>
         <button type="button" [disabled]="googleBusy" (click)="linkGoogle()">
-          {{ googleBusy ? ('shell.linkingGoogle' | translate) : ('shell.linkGoogle' | translate) }}
+          {{ googleLinkButtonKey | translate }}
         </button>
       </div>
       <p *ngIf="googleMessage" class="notice shell-error" role="status">{{ googleMessage }}</p>
@@ -140,7 +140,7 @@
       <!-- พื้นที่หลักของหน้า router-outlet ใช้แสดงหน้าตาม URL ปัจจุบัน -->
       <main class="content" id="main" tabindex="-1" #main>
         <p
-          *ngIf="state.status === 'loadingProfile' && !shownProfile(state) && !router.url.startsWith('/auth/')"
+          *ngIf="showConnecting(state)"
           class="connecting"
           role="status"
           aria-live="polite"
@@ -158,7 +158,7 @@
     class="mobile-nav"
     *ngIf="state.uid"
     [attr.aria-label]="'shell.mobileMenu' | translate"
-    [attr.inert]="menuOpen ? '' : null"
+    [attr.inert]="inertWhileMenuOpen"
   >
     <a routerLink="/inventory/member" routerLinkActive="active" ariaCurrentWhenActive="page">
       <svg width="22" height="22" aria-hidden="true">

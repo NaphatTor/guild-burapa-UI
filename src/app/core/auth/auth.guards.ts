@@ -4,6 +4,7 @@ import { filter, map, take } from 'rxjs';
 import { AuthService } from './auth.service';
 import { UserRole } from './auth.models';
 
+// เอา returnUrl ออกจากแถบ URL ของหน้า Login แต่ยังจำหน้าที่ต้องกลับไปหลังล็อกอิน
 export const cleanLoginUrl: CanActivateFn = (route) => {
   const { returnUrl, ...queryParams } = route.queryParams;
   if (returnUrl === undefined) return true;
@@ -36,7 +37,5 @@ function requireRoles(roles: UserRole[], returnUrl: string) {
 /** อนุญาต MEMBER และ ADMIN */
 // Shared inventory is available to both roles. ADMIN also has MEMBER access.
 export const memberGuard: CanActivateFn = (_route, state) => requireRoles(['MEMBER', 'ADMIN'], state.url);
-/** ชื่อเรียกอีกชื่อของ memberGuard (alias) ใช้ guard ตัวเดียวกัน */
-export const authGuard = memberGuard;
 /** อนุญาตเฉพาะ ADMIN */
 export const adminGuard: CanActivateFn = (_route, state) => requireRoles(['ADMIN'], state.url);

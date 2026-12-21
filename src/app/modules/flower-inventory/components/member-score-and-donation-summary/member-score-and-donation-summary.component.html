@@ -9,11 +9,11 @@
   </div>
 
   <!-- ข้อความเมื่อโหลดแล้วแต่ยังไม่มีข้อมูลผลงาน -->
-  <div class="perf-empty" *ngIf="loaded && !hasAnything">
-    {{ 'perfStrip.notFound' | translate: { name: memberName || ('perfStrip.thisMember' | translate) } }}
+  <div class="perf-empty" *ngIf="showNotFound">
+    {{ notFoundText }}
   </div>
 
-  <ng-container *ngIf="loaded && hasAnything">
+  <ng-container *ngIf="showSummary">
     <!-- ปุ่มพับหรือกางแถบ พร้อมกราฟคะแนนแบบย่อ -->
     <button
       type="button"
@@ -24,29 +24,15 @@
     >
       <app-league-score-bars [cells]="recentCells" [threshold]="threshold" [mini]="true"></app-league-score-bars>
       <span class="perf-main">
-        <small *ngIf="latest">{{
-          'perfStrip.latestScoreRound' | translate: { round: latest.roundNo, date: thaiDate(latest.date) }
-        }}</small>
+        <small *ngIf="latest">{{ latestScoreRoundText }}</small>
         <small *ngIf="!latest">{{ 'perfStrip.noScoreYet' | translate }}</small>
         <span class="perf-line">
-          <strong *ngIf="latest">{{ latest.score !== null ? formatNumber(latest.score) : label[latest.state] }}</strong>
+          <strong *ngIf="latest">{{ scoreOrStateLabel(latest) }}</strong>
           <!-- ไม่มีคะแนนตัวเลข: ตัวหนาแสดงสถานะไปแล้ว ไม่ต้องซ้ำในป้าย ("ไม่อยู่ในกิลด์ ไม่อยู่ในกิลด์") -->
-          <span class="tag" *ngIf="latest && latest.score !== null" [ngClass]="latest.state">{{
-            label[latest.state] + ('perfStrip.thresholdSuffix' | translate: { value: formatNumber(threshold) })
-          }}</span>
+          <span class="tag" *ngIf="latestHasScore" [ngClass]="latest?.state">{{ latestResultTagText }}</span>
         </span>
-        <small class="rank" *ngIf="standings && rankText">{{
-          'perfStrip.rankLine'
-            | translate
-              : {
-                  rank: rankText,
-                  round: standings.roundNo,
-                  provisional: standings.complete ? '' : ('common.provisionalSuffix' | translate),
-                }
-        }}</small>
-        <small *ngIf="donations?.latest">{{
-          'common.donationTotalValue' | translate: { total: formatNumber(donations?.latest?.total) }
-        }}</small>
+        <small class="rank" *ngIf="showRankLine">{{ rankLineText }}</small>
+        <small *ngIf="donations?.latest">{{ donationTotalText }}</small>
       </span>
       <svg class="chev" width="20" height="20" aria-hidden="true">
         <use href="assets/icons/chevron-down.svg#chevron-down"></use>
@@ -57,45 +43,38 @@
     <div class="perf-body" id="perf-body" *ngIf="expanded">
       <div class="perf-stats">
         <div class="stat-box">
-          <small>{{
-            latest ? ('perfStrip.latestScoreInRound' | translate: { round: latest.roundNo }) : ('perfStrip.latestScore' | translate)
-          }}</small>
-          <strong>{{ latest && latest.score !== null ? formatNumber(latest.score) : '-' }}</strong>
-          <span class="delta" *ngIf="delta !== null" [class.up]="delta > 0">{{ deltaText }}</span>
+          <small>{{ latestScoreHeadingText }}</small>
+          <strong>{{ latestScoreValueText }}</strong>
+          <span class="delta" *ngIf="hasDelta" [class.up]="isScoreUp">{{ deltaText }}</span>
         </div>
         <div class="stat-box" *ngIf="standings">
-          <small>{{
-            'perfStrip.rankInGuild'
-              | translate: { round: standings.roundNo, provisional: standings.complete ? '' : ('common.provisionalSuffix' | translate) }
-          }}</small>
-          <strong>{{ standing?.rank ?? '-' }}</strong>
+          <small>{{ rankInGuildHeadingText }}</small>
+          <strong>{{ rankValueText }}</strong>
           <!-- ตัวเลขอันดับอยู่ใน <strong> แล้ว ตรงนี้แสดงเฉพาะการขยับ ("↑ 3 · +120 คะแนน") -->
           <span class="delta" *ngIf="rankMoveText">{{ rankMoveText }}</span>
           <span class="delta" *ngIf="noRankText">{{ 'perfStrip.noRank' | translate: { text: noRankText } }}</span>
         </div>
         <div class="stat-box">
           <small>{{ 'common.donationTotal' | translate }}</small>
-          <strong>{{ donations?.latest ? formatNumber(donations?.latest?.total) : '-' }}</strong>
-          <span class="delta" *ngIf="donations?.latest">{{
-            'perfStrip.updated' | translate: { date: thaiDate(donations?.latest?.recordedOn || '') }
-          }}</span>
+          <strong>{{ donationTotalValueText }}</strong>
+          <span class="delta" *ngIf="donations?.latest">{{ donationUpdatedText }}</span>
         </div>
       </div>
 
       <p class="pending-note" *ngIf="newestPending">
-        {{ 'perfStrip.pendingRound' | translate: { round: newestPending.roundNo, date: thaiDate(newestPending.date) } }}
+        {{ pendingRoundText }}
       </p>
 
       <figure>
         <figcaption>
           {{ 'perfStrip.last6Rounds' | translate }}
-          <span>{{ 'perfStrip.thresholdLine' | translate: { value: formatNumber(threshold) } }}</span>
+          <span>{{ thresholdLineText }}</span>
         </figcaption>
         <app-league-score-bars [cells]="recentCells" [threshold]="threshold"></app-league-score-bars>
         <ul class="recent-chips" [attr.aria-label]="'perfStrip.last6RoundsLabel' | translate">
           <li *ngFor="let cell of recentCells" [ngClass]="cell.state">
             <small>{{ 'common.roundN' | translate: { round: cell.roundNo } }}</small>
-            <span>{{ cell.score !== null ? formatNumber(cell.score) : label[cell.state] }}</span>
+            <span>{{ scoreOrStateLabel(cell) }}</span>
           </li>
         </ul>
       </figure>
@@ -103,16 +82,16 @@
       <button
         type="button"
         class="outline wide"
-        (click)="showAllRounds = !showAllRounds"
+        (click)="toggleAllRounds()"
         [attr.aria-expanded]="showAllRounds"
       >
-        {{ showAllRounds ? ('perfStrip.hideAllRounds' | translate) : ('perfStrip.showAllRounds' | translate: { count: cells.length }) }}
+        {{ allRoundsToggleText }}
       </button>
       <ol class="round-list" *ngIf="showAllRounds" reversed>
         <li *ngFor="let cell of allCellsNewestFirst" [ngClass]="cell.state">
           <span class="rn">{{ 'common.roundN' | translate: { round: cell.roundNo } }}</span>
           <span class="rd">{{ thaiDate(cell.date) }}</span>
-          <span class="rv">{{ cell.score !== null ? formatNumber(cell.score) : '' }}</span>
+          <span class="rv">{{ scoreOrBlank(cell) }}</span>
           <span class="rs">{{ label[cell.state] }}</span>
         </li>
       </ol>
@@ -121,14 +100,12 @@
         <button
           type="button"
           class="donation-head"
-          (click)="showDonationHistory = !showDonationHistory"
+          (click)="toggleDonationHistory()"
           [attr.aria-expanded]="showDonationHistory"
         >
           <span
             ><strong>{{ 'perfStrip.donationHistory' | translate }}</strong
-            ><small>{{
-              'common.lastUpdated' | translate: { date: thaiDate(donations?.latest?.recordedOn || '') }
-            }}</small></span
+            ><small>{{ donationLastUpdatedText }}</small></span
           >
           <svg class="chev" [class.flip]="showDonationHistory" width="20" height="20" aria-hidden="true">
             <use href="assets/icons/chevron-down.svg#chevron-down"></use>

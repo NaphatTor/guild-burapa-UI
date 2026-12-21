@@ -72,6 +72,56 @@ output {
   flex-wrap: wrap;
 }
 
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 14px 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(var(--rgb-raised), 0.5);
+  color: var(--text);
+  border: 1px solid rgba(var(--rgb-rose), 0.25);
+  padding: 2px 2px 2px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  animation: chip-in 380ms var(--ease) both;
+}
+
+.chip button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 999px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.chip button:hover:not(:disabled) {
+  transform: none;
+  background: rgba(var(--rgb-white), 0.08);
+}
+
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .section-bar + .chips {
   margin-top: 14px;
 }
@@ -107,8 +157,7 @@ output {
   margin-bottom: 28px;
 }
 
-.member-field label,
-.search-field label {
+.member-field label {
   margin-top: 0;
   margin-bottom: 8px;
 }
@@ -128,14 +177,6 @@ output {
 .member-field select {
   width: 280px;
   max-width: 100%;
-}
-
-.search-field {
-  margin-bottom: 14px;
-}
-
-.search-field input {
-  width: 100%;
 }
 
 .garden-empty {
@@ -176,6 +217,12 @@ output {
   background: rgba(var(--rgb-purple), 0.25);
   border-color: var(--muted-purple);
   color: var(--text);
+}
+
+:host-context(html[data-theme='light']) .filters button.active {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  border-color: transparent;
 }
 
 // จัดการ์ดดอกไม้เป็นตารางและกำหนดระยะระหว่างการ์ด
@@ -232,6 +279,17 @@ output {
   border-color: rgba(var(--rgb-gold), 0.55);
   background:
     radial-gradient(ellipse at 50% 15%, rgba(var(--rgb-rose), 0.28), transparent 75%), rgba(var(--rgb-raised), 0.6);
+}
+
+:host-context(html[data-theme='light']) .flower-card.on {
+  background:
+    radial-gradient(ellipse at 50% 15%, rgba(255, 255, 255, 0.9), transparent 70%),
+    linear-gradient(160deg, #f4e9f8, #ead9f3);
+  border-color: rgba(167, 127, 196, 0.55);
+}
+
+:host-context(html[data-theme='light']) .flower-card:not(.on) {
+  background: radial-gradient(ellipse at 50% 15%, rgba(157, 112, 189, 0.1), transparent 75%), rgba(255, 255, 255, 0.93);
 }
 
 .more {
@@ -543,6 +601,8 @@ output {
   padding: 0 7px;
   margin-left: 4px;
   border-radius: 999px;
+  border: 1px solid rgba(var(--rgb-purple), 0.31);
+  white-space: nowrap;
   background: var(--on-accent);
   color: var(--accent-strong);
   font-size: 14px;

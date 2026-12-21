@@ -1,0 +1,13 @@
+<div class="ambient" aria-hidden="true">
+  <i
+    class="mote"
+    *ngFor="let m of motes"
+    [style.left]="m.x"
+    [style.width.px]="m.size"
+    [style.height.px]="m.size"
+    [style.animation-duration]="m.duration"
+    [style.animation-delay]="m.delay"
+    [style.--dx]="m.dx"
+    [style.--spin]="m.spin"
+  ></i>
+</div>

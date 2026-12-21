@@ -12,9 +12,9 @@ import type { AuthState } from '../src/app/core/auth/auth.models';
 import { AdminApiService } from '../src/app/core/api/admin-api.service';
 import { MemberApiService } from '../src/app/core/api/member-api.service';
 import { ApiError } from '../src/app/core/api/api-error';
-import { AdminPageComponent } from '../src/app/modules/admin/admin-page.component';
+import { AdminPageComponent } from '../src/app/modules/admin/admin-page/admin-page.component';
 import { AdminFormError, accountUid, memberId, createAccountPayload, patchAccountPayload,
-  resetPasswordPayload, createMemberPayload, patchMemberPayload } from '../src/app/modules/admin/admin-form-validation';
+  resetPasswordPayload, createMemberPayload, patchMemberPayload } from '../src/app/modules/admin/admin-page/admin-form-validation';
 
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw Error('Legacy storage accessed'); } });
 const account = { uid: 'new-user', username: 'testuser', role: 'MEMBER' as const, memberId: 'm1', active: true };

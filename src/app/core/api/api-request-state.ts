@@ -10,7 +10,11 @@ export function apiRequestState<T>(request: Observable<T>): Observable<ApiReques
   return defer(() =>
     request.pipe(
       map((data): ApiRequestState<T> => ({ status: 'success', data })),
-      catchError((error: unknown) => of<ApiRequestState<T>>({ status: 'error', error: toApiError(error) })),
+      catchError((error: unknown) => {
+        const apiError = toApiError(error);
+        console.debug('API request state changed to error', apiError.code, apiError.status);
+        return of<ApiRequestState<T>>({ status: 'error', error: apiError });
+      }),
       startWith<ApiRequestState<T>>({ status: 'loading' }),
     ),
   );

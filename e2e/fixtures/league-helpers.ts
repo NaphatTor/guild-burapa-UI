@@ -37,7 +37,10 @@ export async function createFreeRound(token: string, date: string): Promise<numb
   let no = Math.max(0, ...ov.rounds.map((r) => r.roundNo)) + 1;
   for (let i = 0; i < 20; i++, no++) {
     try { await api('POST', '/admin/performance/rounds', token, { roundNo: no, date }); return no; }
-    catch (e) { if (!String(e).includes('409')) throw e; }
+    catch (e) {
+      console.debug('E2E league round creation failed', e instanceof Error ? e.name : typeof e);
+      if (!String(e).includes('409')) throw e;
+    }
   }
   throw new Error('no free round number');
 }

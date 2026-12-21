@@ -7,9 +7,15 @@ import { FlowerApiService } from '../../../../core/api/flower-api.service';
 import { toApiError } from '../../../../core/api/api-error';
 import { GuildFlowerInventoryRow } from '../../../../core/api/api.models';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { normalizeSearchText, searchKey } from '../../../../shared/utils/search-text';
+import { translate, type I18nKey } from '../../../../core/i18n/translate';
+import { displayName } from '../../../../shared/performance/league-standings-and-history-formatters';
+import { Memo } from '../../../../shared/utils/memo';
 
 /** Flowers rendered per page: each row carries its owner chips, so rendering all ~300 at once builds about 10,000 DOM nodes. */
 const PAGE_SIZE = 50;
+/** รอให้หยุดพิมพ์ค้นหาก่อนกรองรายการ (มิลลิวินาที) */
+const SEARCH_DEBOUNCE_MS = 250;
 
 @Component({
   standalone: false,
@@ -33,6 +39,12 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
   /** คำค้นที่ผ่าน debounce แล้ว (normalize แล้ว) หัวข้อ จำนวน และข้อความว่างใช้ค่านี้ ให้ตรงกับรายการที่แสดงอยู่เสมอ */
   appliedQuery = '';
   private readonly subscriptions = new Subscription();
+  // Derived values, rebuilt only when their inputs change. inventory is replaced as a whole on every load (see Memo).
+  private readonly rowKeysMemo = new Memo<string[]>();
+  private readonly rowsMemo = new Memo<GuildFlowerInventoryRow[]>();
+  private readonly visibleRowsMemo = new Memo<GuildFlowerInventoryRow[]>();
+  private readonly ownedCountMemo = new Memo<number>();
+  private readonly ownerCountTextsMemo = new Memo<Map<GuildFlowerInventoryRow, string>>();
   private request = new Subscription();
 
   /** รับ API ของ inventory/สมาชิก/ดอกไม้ AuthService และ ChangeDetectorRef */
@@ -47,8 +59,8 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
   /** ผูก stream ค้นหา (debounce 250ms) และติดตามสถานะล็อกอิน: เปลี่ยนบัญชีจริงเท่านั้นจึงล้างข้อมูลและโหลดใหม่ การ refresh token ของบัญชีเดิมไม่ทำให้หน้ากระพริบ */
   ngOnInit(): void {
     this.subscriptions.add(
-      this.queryControl.valueChanges.pipe(debounceTime(250), distinctUntilChanged()).subscribe((query) => {
-        this.appliedQuery = this.normalize(query);
+      this.queryControl.valueChanges.pipe(debounceTime(SEARCH_DEBOUNCE_MS), distinctUntilChanged()).subscribe((query) => {
+        this.appliedQuery = normalizeSearchText(query);
         this.visibleLimit = PAGE_SIZE;
         this.changeDetector.markForCheck();
       }),
@@ -78,25 +90,55 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
 
   /** จำนวนดอกไม้ (ที่เปิดใช้งาน) ที่มีสมาชิก Active ถืออย่างน้อยหนึ่งคน */
   get ownedCount(): number {
-    return this.inventory.filter((row) => row.owners.length > 0).length;
+    return this.ownedCountMemo.get([this.inventory], () => this.inventory.filter((row) => row.owners.length > 0).length);
   }
 
   /** รายการดอกไม้ตามคำค้นที่ผ่าน debounce แล้ว ค้นจากชื่อที่แสดงในแถว (ยังไม่แสดงอะไรจนกว่าโหลดครบ) */
   get rows(): GuildFlowerInventoryRow[] {
     if (!this.loaded) return [];
-    // Spaces are ignored on both sides: "กุหลาบ ชมพู" finds "กุหลาบชมพู" (the same rule as the seeds page).
-    const query = this.appliedQuery.replace(/\s/gu, '');
-    return this.inventory.filter((row) => this.normalize(row.name).replace(/\s/gu, '').includes(query));
+    return this.rowsMemo.get([this.inventory, this.appliedQuery], () => {
+      // Spaces are ignored on both sides: "กุหลาบ ชมพู" finds "กุหลาบชมพู" (the same rule as the seeds page).
+      const query = this.appliedQuery.replace(/\s/gu, '');
+      const keys = this.rowKeys;
+      return this.inventory.filter((_, index) => keys[index].includes(query));
+    });
+  }
+
+  /** คีย์ค้นหาของดอกไม้แต่ละแถว ลำดับตรงกับ inventory (คำนวณครั้งเดียวต่อการโหลด) */
+  private get rowKeys(): string[] {
+    return this.rowKeysMemo.get([this.inventory], () => this.inventory.map((row) => searchKey(row.name)));
   }
 
   /** ดอกไม้ที่วาดจริงในหน้านี้ (ตัดจากผลค้นหาตาม visibleLimit) */
   get visibleRows(): GuildFlowerInventoryRow[] {
-    return this.rows.slice(0, this.visibleLimit);
+    return this.visibleRowsMemo.get([this.rows, this.visibleLimit], () => this.rows.slice(0, this.visibleLimit));
+  }
+
+  /** ดอกไม้ที่ค้นเจอแต่ยังไม่ได้วาด (ปุ่ม "แสดงเพิ่ม" แสดงเมื่อมากกว่า 0) */
+  get hiddenRowCount(): number {
+    return this.rows.length - this.visibleRows.length;
+  }
+
+  /** หัวรายการ: ผลการค้นหา หรือดอกไม้ทั้งหมด */
+  get listTitleKey(): I18nKey {
+    return this.appliedQuery ? 'overview.searchResults' : 'overview.allFlowers';
+  }
+
+  /** จำนวนชนิดในหัวรายการ บอกจำนวนที่แสดงอยู่ด้วยเมื่อยังวาดไม่ครบ */
+  get kindCountText(): string {
+    return this.hiddenRowCount > 0
+      ? translate('overview.kindCountShowing', { count: this.rows.length, shown: this.visibleRows.length })
+      : translate('overview.kindCount', { count: this.rows.length });
+  }
+
+  /** ข้อความเมื่อไม่มีรายการ: ค้นไม่เจอ หรือยังไม่มีดอกไม้ */
+  get emptyMessageKey(): I18nKey {
+    return this.appliedQuery ? 'overview.noMatch' : 'overview.noFlowers';
   }
 
   /** Offer the handoff only after the results reflect the current search. */
   get settledQuery(): string {
-    return this.appliedQuery && this.appliedQuery === this.normalize(this.queryControl.value) ? this.queryControl.value.trim() : '';
+    return this.appliedQuery && this.appliedQuery === normalizeSearchText(this.queryControl.value) ? this.queryControl.value.trim() : '';
   }
 
   /** ข้อความสรุปผลค้นหาสำหรับ screen reader (role=status) อัปเดตตามคำค้นที่ผ่าน debounce แล้วเท่านั้น ใส่คำค้นไว้ด้วยเพื่อให้ประกาศซ้ำเมื่อคำค้นเปลี่ยน */
@@ -117,13 +159,46 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
     const firstNew = this.rows[this.visibleLimit];
     this.visibleLimit += PAGE_SIZE;
     this.changeDetector.detectChanges();
-    if (firstNew) document.getElementById('flower-head-' + firstNew.flowerId)?.focus();
+    if (firstNew) document.getElementById(this.flowerHeadId(firstNew))?.focus();
   }
 
   /** ชื่อเจ้าของคนที่ ownerIndex ของดอกไม้นั้น: ชื่อในเกม และชื่อเล่นในวงเล็บถ้ามี */
   ownerName(ownerIndex: number, row: GuildFlowerInventoryRow): string {
-    const owner = row.owners[ownerIndex];
-    return owner.nickname ? `${owner.gameName} (${owner.nickname})` : owner.gameName;
+    return displayName(row.owners[ownerIndex]);
+  }
+  /** ดอกนี้กำลังเปิดรายชื่อเจ้าของอยู่ */
+  isExpanded(row: GuildFlowerInventoryRow): boolean {
+    return this.expandedFlower === row.flowerId;
+  }
+  /** id ของปุ่มหัวดอกไม้ (showMore ใช้ย้าย focus) */
+  flowerHeadId(row: GuildFlowerInventoryRow): string {
+    return 'flower-head-' + row.flowerId;
+  }
+  /** id ของกล่องรายชื่อเจ้าของ (ปุ่มหัวดอกไม้ชี้มาด้วย aria-controls) */
+  ownersPanelId(row: GuildFlowerInventoryRow): string {
+    return 'owners-' + row.flowerId;
+  }
+  /** กล่องรายชื่อที่พับอยู่ใส่ inert ให้กด Tab ข้ามไป ส่วนที่เปิดอยู่เอา attribute ออก */
+  ownersInert(row: GuildFlowerInventoryRow): '' | null {
+    return this.isExpanded(row) ? null : '';
+  }
+  /** ไม่มีสมาชิก Active ถือดอกนี้ */
+  hasNoOwners(row: GuildFlowerInventoryRow): boolean {
+    return !row.owners.length;
+  }
+  /** จำนวนเจ้าของใต้ชื่อดอกไม้ หรือ "ยังไม่มีใครถือ" */
+  ownerCountText(row: GuildFlowerInventoryRow): string {
+    // Translated once per load for every flower, not for each visible row on every change detection.
+    const texts = this.ownerCountTextsMemo.get([this.inventory], () => {
+      const noOwners = translate('overview.noOwners');
+      return new Map(
+        this.inventory.map((item) => [
+          item,
+          item.owners.length ? translate('overview.ownerCount', { count: item.owners.length }) : noOwners,
+        ]),
+      );
+    });
+    return texts.get(row) ?? '';
   }
   /** Share of active members who own the flower, 0-100, for the popularity bar. */
   popularity(row: GuildFlowerInventoryRow): number {
@@ -159,7 +234,7 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
           .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'th'));
         this.activeCount = members.filter((member) => member.active).length;
         this.masterCount = new Set(flowers.filter((flower) => flower.active).map((flower) => flower.flowerId)).size;
-        this.appliedQuery = this.normalize(this.queryControl.value);
+        this.appliedQuery = normalizeSearchText(this.queryControl.value);
         this.loading = false;
         this.loaded = true;
         this.changeDetector.markForCheck();
@@ -197,9 +272,5 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.expandedFlower = '';
     this.visibleLimit = PAGE_SIZE;
-  }
-  /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก (null/undefined จาก API ถือเป็นข้อความว่าง) */
-  private normalize(value: string | null | undefined): string {
-    return (value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
   }
 }

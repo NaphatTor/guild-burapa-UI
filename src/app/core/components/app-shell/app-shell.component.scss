@@ -1,5 +1,31 @@
 // จัดโครงแอป เมนูข้าง แถบบน และเนื้อหาหลัก
+:host {
+  --side-solid: #140f1d;
+  --side-border: rgba(143, 108, 134, 0.28);
+  --side-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
+  --topbar-bg: var(--side-solid);
+  --topbar-border: var(--line);
+  --topbar-shadow: none;
+  --mobile-nav-bg: rgba(var(--rgb-nav), 0.96);
+  --mobile-nav-border: rgba(var(--rgb-rose), 0.2);
+  --plant-opacity: 0.7;
+}
+
+:host-context(html[data-theme='light']) {
+  --side-solid: linear-gradient(180deg, #ffffff, #f7eef7);
+  --side-border: rgba(167, 127, 196, 0.3);
+  --side-shadow: 4px 0 24px rgba(110, 70, 130, 0.07);
+  --topbar-bg: rgba(255, 255, 255, 0.97);
+  --topbar-border: rgba(167, 127, 196, 0.28);
+  --topbar-shadow: 0 4px 20px rgba(110, 70, 130, 0.06);
+  --mobile-nav-bg: rgba(255, 255, 255, 0.98);
+  --mobile-nav-border: rgba(167, 127, 196, 0.3);
+  --plant-opacity: 0.9;
+}
+
 .app-shell {
+  position: relative;
+  z-index: 1;
   min-height: 100vh;
 }
 
@@ -35,14 +61,16 @@
 // จัดเมนูด้านข้างและเว้นระยะรอบรายการ
 .side {
   position: sticky;
+  z-index: 2;
   top: 0;
   height: 100vh;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   padding: 22px 18px;
-  border-right: 1px solid var(--line);
-  background: linear-gradient(180deg, var(--side-top), var(--side-bottom));
+  border-right: 1px solid var(--side-border);
+  background: var(--side-solid);
+  box-shadow: var(--side-shadow);
 }
 // จัดลิงก์โลโก้ให้อยู่กึ่งกลางเมนู
 .brand {
@@ -50,6 +78,23 @@
   justify-content: center;
   padding: 0 0 14px;
   border-radius: var(--radius-m);
+}
+.guild-wordmark {
+  display: block;
+  object-fit: contain;
+  mix-blend-mode: screen;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent),
+    linear-gradient(0deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent),
+    linear-gradient(0deg, transparent, #000 12%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+:host-context(html[data-theme='light']) .guild-wordmark {
+  content: url('/assets/brand/guild-full-emblem-light.webp');
+  mix-blend-mode: normal;
 }
 .brand .guild-wordmark {
   width: 164px;
@@ -96,11 +141,48 @@
   color: var(--gold);
 }
 .side-foot {
+  position: relative;
   margin-top: auto;
   padding: 28px 12px 0;
   color: var(--muted);
   font-size: 14px;
 }
+.side-foot::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  bottom: calc(100% + 4px);
+  width: 118px;
+  height: 292px;
+  pointer-events: none;
+  background: url('/assets/brand/side-plant.webp') left bottom / contain no-repeat;
+  opacity: var(--plant-opacity);
+  transform-origin: 10% 100%;
+  animation: plant-sway 7s ease-in-out infinite alternate;
+  z-index: -1;
+}
+
+@keyframes plant-sway {
+  from {
+    transform: rotate(-1.6deg);
+  }
+  to {
+    transform: rotate(1.8deg) translateY(-2px);
+  }
+}
+
+@media (max-height: 860px) {
+  .side-foot::before {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-foot::before {
+    animation: none !important;
+  }
+}
+
 .side-foot .plant {
   font: 60px/1 var(--font-display);
   color: rgba(var(--rgb-rose), 0.38);
@@ -115,13 +197,17 @@
 }
 // จัดตำแหน่งปุ่ม ชื่อหน้า และข้อมูลผู้ใช้บนแถบบน
 .topbar {
+  position: relative;
+  z-index: 2;
   min-height: 80px;
   padding: 0 36px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--topbar-border);
+  background: var(--topbar-bg);
+  box-shadow: var(--topbar-shadow);
   color: var(--muted);
   font-size: 14px;
 }
@@ -168,6 +254,11 @@
   background: linear-gradient(135deg, rgba(var(--rgb-purple), 0.31), var(--raised));
   font: 15px var(--font-display);
   color: var(--gold);
+}
+:host-context(html[data-theme='light']) .avatar {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  border-color: transparent;
 }
 .user {
   max-width: 160px;
@@ -218,6 +309,11 @@
 .mobile-nav,
 .menu-scrim {
   display: none;
+}
+
+:host-context(html[data-theme='light']) .mobile-nav {
+  background: var(--mobile-nav-bg);
+  border-top-color: var(--mobile-nav-border);
 }
 
 /* Login and access-denied: no header or menu, the scene fills the viewport. */
@@ -320,7 +416,6 @@
     position: sticky;
     top: 0;
     z-index: 30;
-    background: rgba(var(--rgb-bg), 0.94);
     backdrop-filter: blur(16px);
   }
   .menu-button {
@@ -345,8 +440,8 @@
     z-index: 25;
     justify-content: space-around;
     padding: 8px 6px max(8px, env(safe-area-inset-bottom));
-    background: rgba(var(--rgb-nav), 0.96);
-    border-top: 1px solid rgba(var(--rgb-rose), 0.2);
+    background: var(--mobile-nav-bg);
+    border-top: 1px solid var(--mobile-nav-border);
     backdrop-filter: blur(12px);
   }
   .mobile-nav a {
@@ -379,5 +474,12 @@
 @media (max-width: 380px) {
   .role {
     display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .nav-link.active {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
   }
 }

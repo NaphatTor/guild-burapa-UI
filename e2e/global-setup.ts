@@ -3,7 +3,13 @@ import { fileURLToPath } from 'node:url';
 import { ADMIN, API, AUTH, EMAIL_DOMAIN } from './fixtures/env';
 
 async function reachable(url: string): Promise<boolean> {
-  try { await fetch(url, { signal: AbortSignal.timeout(5000) }); return true; } catch { return false; }
+  try {
+    await fetch(url, { signal: AbortSignal.timeout(5000) });
+    return true;
+  } catch (error) {
+    console.debug('E2E service readiness check failed', error instanceof Error ? error.name : typeof error);
+    return false;
+  }
 }
 
 export default async function globalSetup(): Promise<void> {

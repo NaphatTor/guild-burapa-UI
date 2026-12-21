@@ -160,108 +160,18 @@
   }
 }
 
-input.field-invalid {
-  border-color: var(--danger);
-}
-
 /* วางรายชื่อและคะแนน */
-// ช่องวางข้อมูล ตัวอย่างรายการ และสถานะการตรวจแต่ละแถว
+// ปุ่มเปิดแผงวาง (ตัวแผงและตารางตัวอย่างอยู่ใน league-score-paste)
 .paste-open {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.paste {
-  display: grid;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-m);
-  background: rgba(var(--rgb-purple), 0.06);
+input[type='date'] {
+  color-scheme: dark;
 }
-.paste h3 {
-  margin: 0;
-  font-size: 16px;
-}
-.paste label {
-  margin: 0;
-}
-.paste code {
-  font-size: 13px;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: rgba(var(--rgb-white), 0.06);
-}
-.paste textarea {
-  width: 100%;
-  min-height: 160px;
-  padding: 10px 13px;
-  border: 1px solid rgba(var(--rgb-purple), 0.45);
-  border-radius: var(--radius-s);
-  background: var(--field);
-  color: var(--text);
-  font: inherit;
-  font-size: 15px;
-  resize: vertical;
-  tab-size: 4;
-}
-.paste textarea:focus-visible {
-  border-color: var(--rose);
-  outline: none;
-}
-.paste-summary {
-  font-weight: 600;
-}
-.paste .table-wrap {
-  max-height: 60vh;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-}
-.paste-table th,
-.paste-table td {
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-.paste-table thead th {
-  position: sticky;
-  top: 0;
-  background: var(--surface);
-  z-index: 1;
-  white-space: nowrap;
-}
-.paste-table .num {
-  text-align: right;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.paste-table .pasted {
-  overflow-wrap: anywhere;
-  min-width: 120px;
-}
-.paste-table select {
-  min-width: 180px;
-}
-.paste-table .status {
-  min-width: 160px;
-}
-.paste-table .problems {
-  margin: 0;
-  padding-left: 16px;
-  color: var(--danger);
-  font-weight: 600;
-  font-size: 13px;
-}
-.paste-table tr.paste-save .status {
-  color: var(--success);
-  font-weight: 600;
-}
-.paste-table tr.paste-same .status,
-.paste-table tr.paste-skip .status {
-  color: var(--muted);
-}
-.paste-table tr.paste-problem {
-  background: var(--danger-soft);
+
+:host-context(html[data-theme='light']) input[type='date'] {
+  color-scheme: light;
 }

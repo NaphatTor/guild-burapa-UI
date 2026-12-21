@@ -33,7 +33,8 @@ export class ThemeService {
           this.apply(next);
           this.state.next(next);
         }
-      } catch {
+      } catch (error) {
+        console.debug('Could not apply theme from storage event', error instanceof Error ? error.name : typeof error);
         /* storage blocked: keep the current theme */
       }
     });
@@ -90,7 +91,8 @@ export class ThemeService {
     try {
       const saved = this.doc.defaultView?.localStorage?.getItem(THEME_STORAGE_KEY);
       if (saved === 'light' || saved === 'dark') return saved;
-    } catch {
+    } catch (error) {
+      console.debug('Could not read stored theme', error instanceof Error ? error.name : typeof error);
       /* storage blocked: fall back to the default */
     }
     return 'dark';
@@ -105,7 +107,8 @@ export class ThemeService {
   private save(theme: Theme): void {
     try {
       this.doc.defaultView?.localStorage?.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
+    } catch (error) {
+      console.debug('Could not save theme', error instanceof Error ? error.name : typeof error);
       /* not persisted */
     }
   }

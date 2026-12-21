@@ -14,6 +14,15 @@ import {
   saveOutcomeMessages,
   uncertainSeedWrite,
 } from './flower-inventory-save-verification';
+import { searchKey } from '../../../../shared/utils/search-text';
+import { translate, type I18nKey } from '../../../../core/i18n/translate';
+import { displayName } from '../../../../shared/performance/league-standings-and-history-formatters';
+import { NAME_MAX_LENGTH } from '../../../../shared/validation/field-limits';
+import { Memo } from '../../../../shared/utils/memo';
+import { confirmLeaveIfDirty, warnBeforeUnloadIfDirty } from '../../../../shared/utils/unsaved-changes';
+
+/** เลือกดอกไม้ได้สูงสุดต่อสมาชิก (ตามกติกาของ API) */
+const MAX_SELECTED_SEEDS = 400;
 
 @Component({
   standalone: false,
@@ -25,7 +34,7 @@ import {
 export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
   get emptyFlowersMessage(): string {
     if (this.hiddenByFilter) return 'ดอกไม้ชื่อนี้ยังไม่ได้เลือก กดปุ่ม ทั้งหมด เพื่อดูและเลือก';
-    if (this.filter === 'selected' && !this.searchTerm.trim()) {
+    if (this.filter === 'selected' && !this.hasSearchTerm) {
       return this.selectedSeeds.length ? 'ไม่มีการ์ดให้แสดง ดอกไม้ที่เลือกไว้ถูกปิดใช้งานทั้งหมด' : 'ยังไม่มีดอกไม้ที่เลือก';
     }
     return 'ไม่พบดอกไม้ที่ตรงกัน ดูปุ่มเพิ่มดอกไม้ใหม่ด้านบน';
@@ -111,6 +120,20 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
     );
   }
   private originalSeeds: string[] = [];
+  // Derived values, rebuilt only when their inputs change. flowers, members, selectedSeeds and originalSeeds are always
+  // replaced with a new array (never edited in place), so comparing them with === is enough (see Memo).
+  private readonly flowerKeysMemo = new Memo<string[]>();
+  private readonly flowerByIdMemo = new Memo<Map<string, FlowerSummary>>();
+  private readonly selectedSetMemo = new Memo<Set<string>>();
+  private readonly filteredFlowersMemo = new Memo<FlowerSummary[]>();
+  private readonly visibleFlowersMemo = new Memo<FlowerSummary[]>();
+  private readonly nameMatchCountMemo = new Memo<number>();
+  private readonly canCreateFlowerMemo = new Memo<boolean>();
+  private readonly dirtyMemo = new Memo<boolean>();
+  private readonly pendingCountMemo = new Memo<number>();
+  private readonly inactiveSelectedCountMemo = new Memo<number>();
+  private readonly matchedMembersMemo = new Memo<MemberSummary[]>();
+  private readonly filteredMembersMemo = new Memo<MemberSummary[]>();
   /** ชื่อของดอกไม้ที่ถูกปิดใช้งาน (ไม่อยู่ใน flowers) ใช้แสดงชิปของดอกไม้ที่เลือกไว้ก่อนถูกปิด */
   private inactiveFlowerNames = new Map<string, string>();
   private profile: AuthProfile | null = null;
@@ -203,34 +226,36 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
   memberQuery = '';
   /** สมาชิกที่ชื่อตรงกับคำค้น (ชื่อในเกมหรือชื่อเล่น ไม่สนตัวพิมพ์เล็กใหญ่และช่องว่าง เหมือนช่องค้นหาดอกไม้) */
   private get matchedMembers(): MemberSummary[] {
-    const query = this.matchKey(this.memberQuery);
-    return query
-      ? this.members.filter((member) => this.matchKey(this.memberName(member)).includes(query))
-      : this.members;
+    return this.matchedMembersMemo.get([this.members, this.memberQuery], () => {
+      const query = searchKey(this.memberQuery);
+      return query ? this.members.filter((member) => searchKey(this.memberName(member)).includes(query)) : this.members;
+    });
   }
   get matchedMemberCount(): number {
     return this.matchedMembers.length;
   }
   /** รายการใน select: ตัวที่ตรงคำค้น และคงสมาชิกที่เลือกอยู่ไว้เสมอ ไม่งั้น select จะว่างและสวนที่เปิดอยู่ดูเหมือนหลุด */
   get filteredMembers(): MemberSummary[] {
-    const matched = this.matchedMembers;
-    const current = this.members.find((member) => member.memberId === this.currentMemberId);
-    return current && !matched.includes(current) ? [current, ...matched] : matched;
+    return this.filteredMembersMemo.get([this.members, this.memberQuery, this.currentMemberId], () => {
+      const matched = this.matchedMembers;
+      const current = this.members.find((member) => member.memberId === this.currentMemberId);
+      return current && !matched.includes(current) ? [current, ...matched] : matched;
+    });
   }
   /** กด Enter ในช่องค้นหา: ถ้ามีสมาชิกตรงคำค้นคนเดียวให้เลือกคนนั้นเลย (ไม่ส่งฟอร์มหรือทำอย่างอื่น) */
   pickOnlyMatch(event: Event): void {
     event.preventDefault();
     const matched = this.matchedMembers;
-    if (this.memberQuery.trim() && matched.length === 1) this.onMemberChange(matched[0].memberId);
+    if (this.hasMemberQuery && matched.length === 1) this.onMemberChange(matched[0].memberId);
   }
 
   memberName(member: MemberSummary): string {
-    return member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName;
+    return displayName(member);
   }
 
   /** ชื่อดอกไม้จาก id ถ้าไม่อยู่ในรายการที่เปิดใช้งาน แสดงชื่อเดิมพร้อม '(ปิดใช้งานแล้ว)' หรือ 'ดอกไม้ที่ถูกปิดใช้งาน' แทนที่จะซ่อนหรือแสดง id */
   flowerName(id: string): string {
-    const flower = this.flowers.find((item) => item.flowerId === id);
+    const flower = this.flowerById.get(id);
     if (flower) return flower.name ?? '';
     const inactiveName = this.inactiveFlowerNames.get(id);
     return inactiveName ? `${inactiveName} (ปิดใช้งานแล้ว)` : `ดอกไม้ที่ไม่อยู่ในรายการ (${id})`;
@@ -238,7 +263,26 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
 
   /** จำนวนดอกไม้ที่เลือกไว้แต่ไม่อยู่ในรายการที่เปิดใช้งาน (ไม่มีการ์ดให้แสดง แต่ยังนับและยังส่งไปตอนบันทึก) */
   get inactiveSelectedCount(): number {
-    return this.selectedSeeds.filter((id) => !this.flowers.some((flower) => flower.flowerId === id)).length;
+    return this.inactiveSelectedCountMemo.get([this.selectedSeeds, this.flowers], () => {
+      const flowerById = this.flowerById;
+      return this.selectedSeeds.filter((id) => !flowerById.has(id)).length;
+    });
+  }
+  /** ดอกไม้ที่เปิดใช้งานตาม flowerId (ตัวแรกที่เจอ เหมือน flowers.find) */
+  private get flowerById(): Map<string, FlowerSummary> {
+    return this.flowerByIdMemo.get([this.flowers], () => {
+      const byId = new Map<string, FlowerSummary>();
+      for (const flower of this.flowers) if (!byId.has(flower.flowerId)) byId.set(flower.flowerId, flower);
+      return byId;
+    });
+  }
+  /** คีย์ค้นหาของดอกไม้แต่ละดอก ลำดับตรงกับ flowers (คำนวณครั้งเดียวต่อรายการดอกไม้) */
+  private get flowerKeys(): string[] {
+    return this.flowerKeysMemo.get([this.flowers], () => this.flowers.map((flower) => searchKey(flower.name)));
+  }
+  /** ดอกไม้ที่เลือกไว้ ใช้ตรวจว่าเลือกแล้วหรือยังโดยไม่ต้องไล่ทั้ง array */
+  private get selectedSet(): Set<string> {
+    return this.selectedSetMemo.get([this.selectedSeeds], () => new Set(this.selectedSeeds));
   }
 
   /** แก้ไขได้หรือไม่: ต้องโหลดครบ มี version มีสมาชิกที่เลือก ไม่ติดการตรวจผลบันทึก และเป็น ADMIN หรือเจ้าของสวนที่ผูกกับบัญชีเท่านั้น (เป็นด่านสิทธิ์ฝั่งหน้า ไม่แทนการตรวจของ API) */
@@ -260,14 +304,19 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
   }
   /** มีรายการที่แก้แล้วยังไม่บันทึกหรือไม่ เทียบรายการที่เลือกกับค่าที่โหลดมา โดยไม่สนลำดับ */
   get dirty(): boolean {
-    return [...this.selectedSeeds].sort().join('\n') !== [...this.originalSeeds].sort().join('\n');
+    return this.dirtyMemo.get(
+      [this.selectedSeeds, this.originalSeeds],
+      () => [...this.selectedSeeds].sort().join('\n') !== [...this.originalSeeds].sort().join('\n'),
+    );
   }
 
   /** จำนวนดอกไม้ที่เพิ่มหรือเอาออกเทียบกับที่บันทึกไว้ ใช้แสดงตัวเลขบนปุ่มบันทึกลอย */
   get pendingCount(): number {
-    const before = new Set(this.originalSeeds),
-      after = new Set(this.selectedSeeds);
-    return [...after].filter((id) => !before.has(id)).length + [...before].filter((id) => !after.has(id)).length;
+    return this.pendingCountMemo.get([this.selectedSeeds, this.originalSeeds], () => {
+      const before = new Set(this.originalSeeds),
+        after = new Set(this.selectedSeeds);
+      return [...after].filter((id) => !before.has(id)).length + [...before].filter((id) => !after.has(id)).length;
+    });
   }
 
   /** พาไปที่ช่องค้นหา ให้ผู้ใช้พิมพ์ชื่อดอกไม้ที่อยากเพิ่ม */
@@ -283,12 +332,14 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
 
   /** Flowers matching the search box and the "all / selected" filter. */
   get filteredFlowers(): FlowerSummary[] {
-    const q = this.matchKey(this.searchTerm);
-    return this.flowers.filter(
-      (flower) =>
-        (!q || this.matchKey(flower.name).includes(q)) &&
-        (this.filter === 'all' || this.selectedSeeds.includes(flower.flowerId)),
-    );
+    return this.filteredFlowersMemo.get([this.flowers, this.searchTerm, this.filter, this.selectedSeeds], () => {
+      const q = searchKey(this.searchTerm);
+      const keys = this.flowerKeys;
+      const selected = this.selectedSet;
+      return this.flowers.filter(
+        (flower, index) => (!q || keys[index].includes(q)) && (this.filter === 'all' || selected.has(flower.flowerId)),
+      );
+    });
   }
   /** จำนวนดอกไม้ทั้งหมดที่ชื่อมีคำค้นอยู่ (ไม่สนตัวกรองเลือกแล้ว) ใช้บอกว่าพบชื่อใกล้เคียงหรือไม่พบเลย */
   /** ตัวกรอง 'เลือกแล้ว' ซ่อนการ์ดที่ตรงกับคำค้น ทั้งที่ชื่อมีอยู่ในรายการ */
@@ -303,27 +354,26 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
   }
 
   get nameMatchCount(): number {
-    const q = this.matchKey(this.searchTerm);
-    return q ? this.flowers.filter((flower) => this.matchKey(flower.name).includes(q)).length : 0;
+    return this.nameMatchCountMemo.get([this.flowers, this.searchTerm], () => {
+      const q = searchKey(this.searchTerm);
+      return q ? this.flowerKeys.filter((key) => key.includes(q)).length : 0;
+    });
   }
 
   /** ถามก่อนออกจากหน้าเมื่อยังมีรายการที่ยังไม่ได้บันทึก (เรียกจาก canDeactivate ของ route) */
   confirmLeave(): boolean {
-    return !this.dirty || window.confirm('มีรายการที่ยังไม่ได้บันทึก ถ้าออกจากหน้านี้ รายการที่แก้จะหายไป ต้องการออกใช่ไหม?');
+    return confirmLeaveIfDirty(this.dirty, 'มีรายการที่ยังไม่ได้บันทึก ถ้าออกจากหน้านี้ รายการที่แก้จะหายไป ต้องการออกใช่ไหม?');
   }
 
   /** ปิดแท็บหรือรีเฟรชระหว่างที่ยังไม่บันทึก ให้เบราว์เซอร์ถามก่อน */
   @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.dirty) {
-      event.preventDefault();
-      event.returnValue = '';
-    }
+    warnBeforeUnloadIfDirty(event, this.dirty);
   }
 
   /** ดอกไม้ที่แสดงตอนนี้ (ตัดตามจำนวนหน้า shown) */
   get visibleFlowers(): FlowerSummary[] {
-    return this.filteredFlowers.slice(0, this.shown);
+    return this.visibleFlowersMemo.get([this.filteredFlowers, this.shown], () => this.filteredFlowers.slice(0, this.shown));
   }
   /** จำนวนดอกไม้ที่ยังซ่อนอยู่ ใช้ปุ่ม 'แสดงเพิ่ม' */
   get hiddenFlowerCount(): number {
@@ -331,7 +381,7 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
   }
   /** ดอกไม้นี้ถูกเลือกอยู่หรือไม่ */
   isSelected(flowerId: string): boolean {
-    return this.selectedSeeds.includes(flowerId);
+    return this.selectedSet.has(flowerId);
   }
   /** trackBy ของการ์ดดอกไม้ ใช้ flowerId */
   trackFlower(_: number, flower: FlowerSummary): string {
@@ -352,15 +402,15 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
     const firstNew = this.filteredFlowers[this.shown];
     this.shown += MemberFlowerInventoryPageComponent.PAGE;
     this.changeDetector.detectChanges();
-    if (firstNew) document.getElementById('seed-card-' + firstNew.flowerId)?.focus();
+    if (firstNew) document.getElementById(this.seedCardId(firstNew))?.focus();
   }
 
   /** Card tap: add the flower, or take it out when it is already selected. Keeps the search so several flowers can be picked in a row. */
   toggleSeed(flower: FlowerSummary): void {
-    if (!this.canEdit || this.busy) return;
+    if (this.editingLocked) return;
     if (this.isSelected(flower.flowerId)) {
       this.selectedSeeds = this.selectedSeeds.filter((id) => id !== flower.flowerId);
-    } else if (this.selectedSeeds.length < 400) {
+    } else if (!this.seedLimitReached) {
       this.selectedSeeds = [...this.selectedSeeds, flower.flowerId];
     } else return;
     this.savedMessage = '';
@@ -369,16 +419,26 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
     this.clearedSeeds = null;
   }
 
-  /** จำนวนตัวอักษรของชื่อที่จะใช้สร้างดอกไม้ใหม่ (ตัดช่องว่างแบบเดียวกับ createFlower) ใช้เตือนก่อนกดเมื่อเกิน 100 */
+  /** ชื่อที่จะใช้สร้างดอกไม้ใหม่: NFC ตัดช่องว่างหัวท้ายและช่องว่างซ้ำ (ไม่แปลงตัวพิมพ์) */
+  private get newFlowerName(): string {
+    return this.searchTerm.normalize('NFC').trim().replace(/\s+/gu, ' ');
+  }
+  /** จำนวนตัวอักษรของชื่อดอกไม้ใหม่ ใช้เตือนก่อนกดเมื่อยาวเกิน NAME_MAX_LENGTH */
   get newNameLength(): number {
-    return this.charCount(this.searchTerm.normalize('NFC').trim().replace(/\s+/gu, ' '));
+    return this.charCount(this.newFlowerName);
+  }
+  /** ชื่อดอกไม้ใหม่ยาวไม่เกินที่ API รับ */
+  private get newNameFits(): boolean {
+    return this.newNameLength <= NAME_MAX_LENGTH;
   }
 
   /** ปุ่ม 'เพิ่มชื่อดอกไม้ใหม่' แสดงเมื่อมีคำค้นและยังไม่มีดอกไม้ชื่อเดียวกัน */
   get canCreateFlower(): boolean {
     // "กุหลาบ ชมพู" is the same flower as "กุหลาบชมพู": never offer a second card that differs only by spaces.
-    const q = this.matchKey(this.searchTerm);
-    return !!q && !this.flowers.some((flower) => this.matchKey(flower.name) === q);
+    return this.canCreateFlowerMemo.get([this.flowers, this.searchTerm], () => {
+      const q = searchKey(this.searchTerm);
+      return !!q && !this.flowerKeys.includes(q);
+    });
   }
 
   /** โหลดสมาชิกกับดอกไม้ที่ active พร้อมกัน MEMBER เห็นเฉพาะสมาชิกที่ผูกกับบัญชี แล้วเปิดสวนของตัวเอง ส่วน ADMIN ต้องเลือกเอง */
@@ -407,11 +467,7 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
           if (this.currentMemberId) this.loadMember();
           this.changeDetector.markForCheck();
         },
-        error: (error: unknown) => {
-          this.loading = false;
-          this.errorMessage = toApiError(error).message;
-          this.changeDetector.markForCheck();
-        },
+        error: (error: unknown) => this.showLoadError(error),
       }),
     );
   }
@@ -449,9 +505,203 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
     this.loadMember();
   }
 
-  /** เพิ่มดอกไม้ลงรายการที่เลือก (ไม่เกิน 400 ชนิด) และล้างคำค้น */
+  /** หัวหน้า: แอดมินจัดการคลังของสมาชิก สมาชิกดูคลังของตัวเอง */
+  get pageTitleKey(): I18nKey {
+    return this.isAdmin ? 'memberSeeds.titleAdmin' : 'memberSeeds.titleMine';
+  }
+  /** แสดงสรุปคะแนนและยอดบริจาคเมื่อโหลดหน้าแล้วและเลือกสมาชิกอยู่ */
+  get showPerformanceSummary(): boolean {
+    return this.loaded && !!this.currentMemberId;
+  }
+  /** โหลดหน้าครั้งแรก (ยังไม่มีข้อมูลเดิมให้แสดง) */
+  get showInitialLoading(): boolean {
+    return this.loading && !this.loaded;
+  }
+  /** ตรวจผลบันทึกแล้วพบรายการตรงกับที่ส่ง ให้ใช้รายการที่ตรวจพบได้ */
+  get offerUseDetected(): boolean {
+    return this.saveOutcome === 'matched';
+  }
+  /** มีคนอื่นแก้ระหว่างนั้น ให้โหลดใหม่แล้วเลือกอีกครั้ง */
+  get offerReloadAfterConflict(): boolean {
+    return this.saveOutcome === 'conflict';
+  }
+  /** ยืนยันแล้วว่าการบันทึกไม่ถูกเก็บ ให้ส่งซ้ำได้ */
+  get offerResend(): boolean {
+    return this.saveOutcome === 'notCommitted';
+  }
+  /** ยังไม่รู้ผลหรือไม่ถูกเก็บ ให้ทิ้งรายการที่เลือกแล้วโหลดใหม่ได้ */
+  get offerDiscardUnconfirmed(): boolean {
+    return this.saveOutcome === 'unconfirmed' || this.saveOutcome === 'notCommitted';
+  }
+  /** โหลดเสร็จแล้วแต่บัญชีนี้ยังไม่ผูกกับสมาชิก */
+  get showNoLinkedMember(): boolean {
+    return this.loaded && !this.loading && !this.members.length;
+  }
+  /** โหลดเสร็จและมีสมาชิกให้แสดงคลัง */
+  get showGarden(): boolean {
+    return this.loaded && this.members.length > 0;
+  }
+  /** หัวการ์ด: คลังของสมาชิกที่เลือก หรือชวนเลือกสมาชิก */
+  get gardenTitleText(): string {
+    return this.currentMemberId
+      ? translate('memberSeeds.gardenOf', { name: this.currentMemberName })
+      : translate('memberSeeds.chooseGarden');
+  }
+  /** แสดงจำนวนที่เลือกเมื่อโหลดคลังของสมาชิกแล้ว */
+  get showSelectedCount(): boolean {
+    return !!this.currentMemberId && this.seedVersion !== null;
+  }
+  /** ห้ามเปลี่ยนสมาชิกระหว่างรอตรวจผลบันทึก รอยืนยันสิทธิ์ หรือกำลังทำงาน */
+  get memberPickerDisabled(): boolean {
+    return this.saveVerificationPending || this.authorizationPending || this.busy;
+  }
+  /** พิมพ์ค้นหาสมาชิกอยู่ */
+  get hasMemberQuery(): boolean {
+    return !!this.memberQuery.trim();
+  }
+  /** ผลค้นหาสมาชิก: จำนวนที่เจอ หรือไม่พบ */
+  get memberSearchResultText(): string {
+    const count = this.matchedMemberCount;
+    if (!count) return translate('memberSeeds.memberNotFound', { query: this.memberQuery.trim() });
+    return translate(count === 1 ? 'memberSeeds.memberFoundOne' : 'memberSeeds.membersFound', { count });
+  }
+  /** สมาชิกนี้คือคนที่เลือกอยู่ */
+  isCurrentMember(member: MemberSummary): boolean {
+    return member.memberId === this.currentMemberId;
+  }
+  /** API ปฏิเสธสิทธิ์ (และไม่ได้อยู่ระหว่างยืนยันสิทธิ์ใหม่) */
+  get showAccessRejected(): boolean {
+    return this.accessRejected && !this.authorizationPending;
+  }
+  /** คำค้นเป็นชื่อใหม่ที่ไม่ตรงกับดอกไม้ใดเลย กดเพิ่มได้ทันที */
+  get finderReady(): boolean {
+    return this.canCreateFlower && !this.nameMatchCount;
+  }
+  /** แก้คลังไม่ได้ (ไม่มีสิทธิ์ หรือกำลังทำงาน) */
+  get editingLocked(): boolean {
+    return !this.canEdit || this.busy;
+  }
+  /** เลือกครบ MAX_SELECTED_SEEDS ชนิดแล้ว */
+  get seedLimitReached(): boolean {
+    return this.selectedSeeds.length >= MAX_SELECTED_SEEDS;
+  }
+  /** ปุ่มเพิ่มดอกไม้: แก้ไม่ได้ หรือจะเพิ่มชื่อใหม่ตอนเลือกครบแล้ว */
+  get addFlowerDisabled(): boolean {
+    return this.editingLocked || (this.canCreateFlower && this.seedLimitReached);
+  }
+  /** tooltip ของปุ่มเพิ่มดอกไม้ */
+  get addFlowerTitle(): string {
+    return this.canCreateFlower
+      ? translate('memberSeeds.addAsNewFlower', { name: this.trimmedSearchTerm })
+      : translate('memberSeeds.typeNewFlowerFirst');
+  }
+  /** กดเพิ่ม: สร้างดอกไม้ใหม่ถ้าพิมพ์ชื่อใหม่ไว้ ไม่งั้นพาไปช่องค้นหา */
+  onAddFlowerClick(searchInput: HTMLInputElement): void {
+    if (this.canCreateFlower) this.createFlower();
+    else this.focusSearch(searchInput);
+  }
+  /** คำค้นดอกไม้ที่ตัดช่องว่างหัวท้ายแล้ว */
+  get trimmedSearchTerm(): string {
+    return this.searchTerm.trim();
+  }
+  /** พิมพ์ค้นหาดอกไม้อยู่ */
+  get hasSearchTerm(): boolean {
+    return !!this.trimmedSearchTerm;
+  }
+  /** ไม่พบชื่อนี้เลย และยาวไม่เกิน 100 ตัว ชวนกดเพิ่ม */
+  get showNotFoundAddHint(): boolean {
+    return this.canCreateFlower && !this.nameMatchCount && this.newNameFits;
+  }
+  /** เจอชื่อที่มีคำค้นอยู่ด้วย แต่ยังเพิ่มเป็นชื่อใหม่ได้ */
+  get showPartialMatchAddHint(): boolean {
+    return this.canCreateFlower && !!this.nameMatchCount && !this.hiddenByFilter && this.newNameFits;
+  }
+  /** มีดอกไม้ชื่อนี้อยู่แล้ว */
+  get showExactExists(): boolean {
+    return !this.canCreateFlower && !this.hiddenByFilter;
+  }
+  /** ชื่อใหม่ยาวเกิน 100 ตัว */
+  get showNameTooLong(): boolean {
+    return this.canCreateFlower && !this.newNameFits;
+  }
+  /** ตัวกรองนี้กำลังเลือกอยู่ */
+  isFilter(filter: 'all' | 'selected'): boolean {
+    return this.filter === filter;
+  }
+  /** กรองเฉพาะที่เลือก และมีดอกไม้ที่ปิดใช้งานแล้วอยู่ในรายการ */
+  get showInactiveSelectedHint(): boolean {
+    return this.filter === 'selected' && !!this.inactiveSelectedCount;
+  }
+  /** id ของการ์ดดอกไม้ (showMore ใช้ย้าย focus) */
+  seedCardId(flower: FlowerSummary): string {
+    return 'seed-card-' + flower.flowerId;
+  }
+  /** การ์ดกดไม่ได้เมื่อแก้ไม่ได้ หรือเลือกครบแล้วและดอกนี้ยังไม่ถูกเลือก */
+  seedCardDisabled(flower: FlowerSummary): boolean {
+    return this.editingLocked || (!this.isSelected(flower.flowerId) && this.seedLimitReached);
+  }
+  /** เครื่องหมายมุมการ์ด: ✓ เมื่อเลือกแล้ว ＋ เมื่อยังไม่เลือก */
+  seedMark(flower: FlowerSummary): string {
+    return this.isSelected(flower.flowerId) ? '✓' : '＋';
+  }
+  /** ข้อความใต้ชื่อดอกไม้ */
+  seedCardHintKey(flower: FlowerSummary): I18nKey {
+    return this.isSelected(flower.flowerId) ? 'memberSeeds.selected' : 'memberSeeds.tapToSelect';
+  }
+  /** โหลดคลังของสมาชิกเสร็จแล้ว */
+  get inventoryReady(): boolean {
+    return !this.loading && this.seedVersion !== null;
+  }
+  /** โหลดคลังแล้วแต่ไม่มีดอกไม้ให้แสดงตามคำค้นหรือตัวกรอง */
+  get showNoFlowers(): boolean {
+    return !this.visibleFlowers.length && this.inventoryReady;
+  }
+  /** ปุ่มล้างทั้งหมด: แก้ไม่ได้ หรือยังไม่ได้เลือกอะไร */
+  get clearSeedsDisabled(): boolean {
+    return this.editingLocked || !this.selectedSeeds.length;
+  }
+  /** มีรายการที่แก้แล้วยังไม่บันทึก และไม่ได้กำลังบันทึกหรือรอตรวจผล */
+  get hasPendingChanges(): boolean {
+    return this.dirty && !this.saving && !this.saveVerificationPending;
+  }
+  /** บันทึกไม่สำเร็จ */
+  get hasSaveError(): boolean {
+    return !!this.saveError;
+  }
+  /** ข้อความสถานะบันทึกใช้สีรอ เมื่อมีของค้างหรือรอตรวจผล (ไม่ใช่ระหว่างบันทึก) */
+  get saveStatusPending(): boolean {
+    return (this.dirty || this.saveVerificationPending) && !this.saving;
+  }
+  /** ปุ่มบันทึก: แก้ไม่ได้ มีการแก้ชนกัน หรือไม่มีอะไรเปลี่ยน */
+  get saveDisabled(): boolean {
+    return this.editingLocked || this.conflict || !this.dirty;
+  }
+  /** ไอคอนบันทึกปกติ (ไม่ใช่ตอนกำลังบันทึกหรือเพิ่งบันทึกเสร็จ) */
+  get showSaveIcon(): boolean {
+    return !this.saving && !this.justSaved;
+  }
+  /** ลองโหลดใหม่หลัง error: โหลดคลังของสมาชิกถ้าหน้าโหลดแล้ว ไม่งั้นโหลดทั้งหน้า */
+  retryLoad(): void {
+    if (this.loaded) this.reloadMember();
+    else this.loadPage();
+  }
+  /** รับทราบว่ารายการที่แก้ค้างถูกทิ้งเพราะสิทธิ์เปลี่ยน */
+  acknowledgeDraftDiscarded(): void {
+    this.draftDiscarded = false;
+  }
+  /** เก็บคำค้นสมาชิกที่พิมพ์ */
+  onMemberQueryInput(value: string): void {
+    this.memberQuery = value;
+  }
+  /** เปลี่ยนสมาชิกจากตัวเลือก แล้วตั้งค่าตัวเลือกกลับให้ตรงกับสมาชิกปัจจุบัน (เผื่อผู้ใช้ยกเลิกตอนถามก่อนทิ้งรายการที่แก้) */
+  onMemberSelectChange(select: HTMLSelectElement): void {
+    this.onMemberChange(select.value);
+    select.value = this.currentMemberId;
+  }
+
+  /** เพิ่มดอกไม้ลงรายการที่เลือก (ไม่เกิน MAX_SELECTED_SEEDS ชนิด) และล้างคำค้น */
   addSeed(flower: FlowerSummary): void {
-    if (!this.canEdit || this.busy || this.selectedSeeds.length >= 400) return;
+    if (this.editingLocked || this.seedLimitReached) return;
     if (!this.selectedSeeds.includes(flower.flowerId)) this.selectedSeeds = [...this.selectedSeeds, flower.flowerId];
     this.searchTerm = '';
     this.savedMessage = '';
@@ -462,10 +712,10 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
 
   /** สร้างชื่อดอกไม้ใหม่ในระบบ (ยืนยันก่อน ชื่อยาว 1-100 ตัวอักษร) สำเร็จแล้วเพิ่มลงรายการที่เลือกให้เลย */
   createFlower(): void {
-    if (!this.canEdit || this.busy || !this.canCreateFlower || this.selectedSeeds.length >= 400) return;
-    const name = this.searchTerm.normalize('NFC').trim().replace(/\s+/gu, ' ');
+    if (this.editingLocked || !this.canCreateFlower || this.seedLimitReached) return;
+    const name = this.newFlowerName;
     // Local check: reloading the flower list cannot fix it, so no reload button with this message.
-    if (!name || this.charCount(name) > 100) {
+    if (!name || this.charCount(name) > NAME_MAX_LENGTH) {
       this.flowerMessage = 'ชื่อดอกไม้ต้องยาว 1–100 ตัวอักษร';
       this.flowerReloadOffered = false;
       return;
@@ -504,7 +754,7 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
 
   /** โหลดรายชื่อดอกไม้ล่าสุด เผื่อมีคนเพิ่มชื่อใหม่ในระหว่างนั้น */
   refreshFlowers(): void {
-    if (!this.canEdit || this.busy) return;
+    if (this.editingLocked) return;
     this.creatingFlower = true;
     this.requests.add(
       this.flowerApi.list(true).subscribe({
@@ -527,7 +777,7 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
 
   /** เอาดอกไม้ตามตำแหน่งออกจากรายการที่เลือก (ยังไม่บันทึกจนกว่าจะกดบันทึก) */
   removeSeed(index: number): void {
-    if (!this.canEdit || this.busy) return;
+    if (this.editingLocked) return;
     this.selectedSeeds = this.selectedSeeds.filter((_, itemIndex) => itemIndex !== index);
     this.savedMessage = '';
     this.clearedSeeds = null;
@@ -539,7 +789,7 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
 
   /** ล้างรายการทั้งหมดแต่เก็บสำเนาไว้ให้เลิกทำได้ครั้งเดียว */
   clearSeeds(): void {
-    if (!this.canEdit || this.busy || !this.selectedSeeds.length) return;
+    if (this.clearSeedsDisabled) return;
     this.clearedSeeds = [...this.selectedSeeds];
     this.selectedSeeds = [];
     this.savedMessage = '';
@@ -551,7 +801,7 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
 
   /** เลิกทำการล้างรายการ คืนรายการที่เก็บไว้ */
   undoClear(): void {
-    if (!this.canEdit || this.busy || !this.clearedSeeds) return;
+    if (this.editingLocked || !this.clearedSeeds) return;
     this.selectedSeeds = [...this.clearedSeeds];
     this.clearedSeeds = null;
     this.savedMessage = '';
@@ -566,7 +816,7 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
 
   /** บันทึกรายการดอกไม้พร้อม expectedVersion: ถ้าเซิร์ฟเวอร์ตอบ CONFLICT แปลว่ามีคนแก้ก่อน ให้โหลดใหม่และเลือกใหม่ ถ้าผลไม่ชัด (ตอบไม่ถึง/5xx) จะตรวจย้อนหลังและไม่ส่งซ้ำ */
   save(): void {
-    if (!this.canEdit || this.busy || this.conflict || !this.dirty) return;
+    if (this.saveDisabled) return;
     this.sendSave({
       memberId: this.currentMemberId,
       expectedVersion: this.seedVersion!,
@@ -703,12 +953,15 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
         }
         this.changeDetector.markForCheck();
       },
-      error: (error: unknown) => {
-        this.loading = false;
-        this.errorMessage = toApiError(error).message;
-        this.changeDetector.markForCheck();
-      },
+      error: (error: unknown) => this.showLoadError(error),
     });
+  }
+
+  /** โหลดหน้าหรือคลังของสมาชิกไม่สำเร็จ: หยุดสถานะโหลดและแสดงข้อความ error */
+  private showLoadError(error: unknown): void {
+    this.loading = false;
+    this.errorMessage = toApiError(error).message;
+    this.changeDetector.markForCheck();
   }
 
   /** ตั้งรายการที่เลือกและค่า original จากข้อมูลเซิร์ฟเวอร์ พร้อมจำ seedVersion สำหรับตอนบันทึกครั้งต่อไป */
@@ -739,13 +992,5 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
    */
   charCount(value: string): number {
     return Array.from(value).length;
-  }
-  /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก (null/undefined จาก API ถือเป็นข้อความว่าง) */
-  private normalize(value: string | null | undefined): string {
-    return (value ?? '').normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
-  }
-  /** คีย์สำหรับจับคู่ชื่อ: normalize แล้วตัดช่องว่างทั้งหมด ชื่อภาษาไทยเขียนติดกัน ผู้ใช้ที่เว้นวรรคจึงยังเจอชื่อเดิม */
-  private matchKey(value: string | null | undefined): string {
-    return this.normalize(value).replace(/\s/gu, '');
   }
 }

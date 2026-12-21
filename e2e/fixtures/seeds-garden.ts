@@ -92,7 +92,10 @@ export async function find(page: Page, f: TestFlower) {
   // (infinite ones such as petals and blooms never do, so they are skipped).
   await page.evaluate(() => Promise.all(document.getAnimations()
     .filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
-    .map((a) => a.finished.catch(() => undefined))));
+    .map((a) => a.finished.catch((error) => {
+      console.debug('E2E garden animation was interrupted', error instanceof Error ? error.name : typeof error);
+      return undefined;
+    }))));
   // the sticky save bar can cover a card near the bottom edge, so centre it before any click
   await c.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   return c;

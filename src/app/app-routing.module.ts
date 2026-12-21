@@ -7,11 +7,11 @@ export const APP_ROUTES: Routes = [
   {
     path: 'auth/login',
     canActivate: [cleanLoginUrl],
-    loadComponent: () => import('./core/auth/login-page.component').then((m) => m.LoginPageComponent),
+    loadComponent: () => import('./core/auth/login-page/login-page.component').then((m) => m.LoginPageComponent),
   },
   {
     path: 'auth/access-denied',
-    loadComponent: () => import('./core/auth/login-page.component').then((m) => m.LoginPageComponent),
+    loadComponent: () => import('./core/auth/login-page/login-page.component').then((m) => m.LoginPageComponent),
   },
   {
     path: 'inventory',
@@ -22,7 +22,7 @@ export const APP_ROUTES: Routes = [
   {
     path: 'admin',
     canActivate: [adminGuard],
-    loadComponent: () => import('./modules/admin/admin-page.component').then((m) => m.AdminPageComponent),
+    loadComponent: () => import('./modules/admin/admin-page/admin-page.component').then((m) => m.AdminPageComponent),
   },
   { path: '**', redirectTo: 'inventory/member' },
 ];

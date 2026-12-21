@@ -17,27 +17,34 @@ import type {
   ResetPasswordRequest,
 } from '../../src/app/core/api/api.models';
 import { PerformanceApiService } from '../../src/app/core/api/performance-api.service';
-import { LotusIconComponent } from '../../src/app/modules/flower-inventory/components/lotus-icon.component';
-import { SearchIconComponent, SaveIconComponent, CheckIconComponent } from '../../src/app/modules/flower-inventory/components/flower-inventory-icons.component';
+import { LotusIconComponent } from '../../src/app/modules/flower-inventory/components/lotus-icon/lotus-icon.component';
+import { SearchIconComponent } from '../../src/app/modules/flower-inventory/components/search-icon/search-icon.component';
+import { SaveIconComponent } from '../../src/app/modules/flower-inventory/components/save-icon/save-icon.component';
+import { CheckIconComponent } from '../../src/app/modules/flower-inventory/components/check-icon/check-icon.component';
 import { MemberScoreAndDonationSummaryComponent } from '../../src/app/modules/flower-inventory/components/member-score-and-donation-summary/member-score-and-donation-summary.component';
 import { LeagueMemberStandingsComponent } from '../../src/app/modules/flower-inventory/components/league-member-standings/league-member-standings.component';
 import { LeagueScoreManagementComponent } from '../../src/app/modules/flower-inventory/components/league-score-management/league-score-management.component';
+import { LeagueScorePasteComponent } from '../../src/app/modules/flower-inventory/components/league-score-management/league-score-paste/league-score-paste.component';
 import { LeagueScoreEditHistoryComponent } from '../../src/app/modules/flower-inventory/components/league-score-edit-history/league-score-edit-history.component';
 import { ApiError } from '../../src/app/core/api/api-error';
 import { stripDigitGrouping } from '../../src/app/shared/validation/integer-range.directive';
 import { MemberFlowerInventoryPageComponent } from '../../src/app/modules/flower-inventory/pages/member-flower-inventory/member-flower-inventory-page.component';
 import { GuildLeagueScoresPageComponent } from '../../src/app/modules/flower-inventory/pages/guild-league-scores/guild-league-scores-page.component';
 import { GuildFlowerInventoryPageComponent } from '../../src/app/modules/flower-inventory/pages/guild-flower-inventory/guild-flower-inventory-page.component';
-import { AdminPageComponent } from '../../src/app/modules/admin/admin-page.component';
-import { RegistrationApprovalComponent } from '../../src/app/modules/admin/registration-approval.component';
-import { LoginPageComponent } from '../../src/app/core/auth/login-page.component';
+import { AdminPageComponent } from '../../src/app/modules/admin/admin-page/admin-page.component';
+import { RegistrationApprovalComponent } from '../../src/app/modules/admin/registration-approval/registration-approval.component';
+import { LoginPageComponent } from '../../src/app/core/auth/login-page/login-page.component';
 import { showBootstrapError } from '../../src/app/core/app-startup-error';
+import { TH } from '../../src/app/core/i18n/thai-messages';
+
+/** ข้อความ "กำลังเชื่อมต่อระบบ" อ่านจาก bundle ภาษาไทยโดยตรง เทสต์จะได้ไม่ค้างข้อความเก่าเมื่อแก้คำ */
+const CONNECTING_SERVER_MESSAGE = TH.common.connectingServer;
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { adminGuard, memberGuard } from '../../src/app/core/auth/auth.guards';
 import { CoreModule } from '../../src/app/core/core.module';
 import { AppShellComponent } from '../../src/app/core/components/app-shell/app-shell.component';
-import { ThemeToggleComponent } from '../../src/app/shared/theme-toggle/theme-toggle.component';
+import { ThemeToggleComponent } from '../../src/app/shared/components/theme-toggle/theme-toggle.component';
 import { THEME_STORAGE_KEY } from '../../src/app/core/theme/theme.service';
 import type { AuthState } from '../../src/app/core/auth/auth.models';
 import type { FlowerSummary, GuildFlowerInventoryRow, MemberSummary, PerformanceOverview, ScoreWrite, MemberFlowerInventory } from '../../src/app/core/api/api.models';
@@ -53,7 +60,7 @@ const emptyPerformance = {
 };
 @NgModule({
   declarations: [MemberFlowerInventoryPageComponent, GuildFlowerInventoryPageComponent, GuildLeagueScoresPageComponent, MemberScoreAndDonationSummaryComponent,
-    LeagueMemberStandingsComponent, LeagueScoreManagementComponent, LeagueScoreEditHistoryComponent],
+    LeagueMemberStandingsComponent, LeagueScoreManagementComponent, LeagueScorePasteComponent, LeagueScoreEditHistoryComponent],
   imports: [SharedModule, LotusIconComponent, SearchIconComponent, SaveIconComponent, CheckIconComponent],
   exports: [MemberFlowerInventoryPageComponent, GuildFlowerInventoryPageComponent],
   providers: [{ provide: PerformanceApiService, useValue: emptyPerformance }]
@@ -285,14 +292,14 @@ test('Login DOM shows backend connection, a safe network error and manual retry 
   ] }).compileComponents();
   const fixture = TestBed.createComponent(LoginPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
-  assert.match(root.querySelector('[role="status"]')!.textContent!, /กำลังเชื่อมต่อระบบกลาง/);
+  assert.ok(root.querySelector('[role="status"]')!.textContent!.includes(CONNECTING_SERVER_MESSAGE));
   assert.equal(root.querySelector('form'), null);
   await later(() => state.next({ status: 'error', uid: 'fixture', profile: null, message: 'เชื่อมต่อระบบกลางไม่ได้ กรุณาลองเชื่อมต่อใหม่' }));
   await fixture.whenStable(); assert.equal(root.querySelector('[role="status"]'), null);
   assert.doesNotMatch(root.textContent!, /ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง/);
   const retry = [...root.querySelectorAll('button')].find((button) => button.textContent?.includes('ลองเชื่อมต่อใหม่'))!;
   assert.ok(retry); retry.click(); await fixture.whenStable(); assert.equal(retries, 1);
-  assert.match(root.querySelector('[role="status"]')!.textContent!, /กำลังเชื่อมต่อระบบกลาง/);
+  assert.ok(root.querySelector('[role="status"]')!.textContent!.includes(CONNECTING_SERVER_MESSAGE));
 });
 
 test('Login DOM renders an asynchronous Firebase network failure, clears password and unlocks retry', async () => {
@@ -312,6 +319,39 @@ test('Login DOM renders an asynchronous Firebase network failure, clears passwor
   assert.doesNotMatch(root.textContent!, /ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง/);
   assert.equal(root.querySelector<HTMLInputElement>('#password')!.value, '');
   assert.equal(root.querySelector<HTMLInputElement>('#username')!.disabled, false);
+});
+
+test('Login Validators block invalid fields and clear rejected credential errors when the user types again', async () => {
+  const state = new BehaviorSubject<AuthState>({ status: 'signedOut', uid: null, profile: null, message: '' });
+  let calls = 0;
+  await TestBed.configureTestingModule({ imports: [LoginPageComponent], providers: [provideZonelessChangeDetection(), provideRouter([]),
+    { provide: ActivatedRoute, useValue: { snapshot: { routeConfig: { path: 'auth/login' }, queryParamMap: new Map() } } },
+    { provide: AuthService, useValue: { state$: state, login: async () => { calls++; throw { code: 'auth/invalid-credential' }; } } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(LoginPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  const submit = () => root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  submit(); await fixture.whenStable();
+  assert.equal(calls, 0);
+  assert.equal(root.querySelector('#username')!.classList.contains('ng-invalid'), true);
+  assert.equal(root.querySelector('#username')!.classList.contains('ng-touched'), true);
+  assert.equal(root.querySelector('#username-error')!.textContent, 'กรุณากรอกชื่อผู้ใช้');
+  assert.equal(root.querySelector('#password-error')!.textContent, 'กรุณากรอกรหัสผ่าน');
+
+  input(root, '#username', 'fixture'); input(root, '#password', 'wrong-password');
+  submit(); await fixture.whenStable();
+  assert.equal(calls, 1);
+  assert.equal(root.querySelector('#username')!.classList.contains('ng-invalid'), true);
+  assert.equal(root.querySelector('#username')!.classList.contains('ng-touched'), true);
+  assert.equal(root.querySelector('#password')!.classList.contains('ng-invalid'), true);
+  assert.equal(root.querySelector('#password')!.classList.contains('ng-touched'), true);
+  assert.equal(root.querySelector('#password-error')!.textContent, 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+  assert.equal(root.querySelector<HTMLInputElement>('#password')!.value, '');
+
+  input(root, '#password', 'another-password'); await fixture.whenStable();
+  assert.equal(root.querySelector('#username')!.classList.contains('ng-valid'), true);
+  assert.equal(root.querySelector('#password')!.classList.contains('ng-valid'), true);
+  assert.equal(root.querySelector('#password-error'), null);
 });
 
 test('Google registration DOM validates credentials, submits chosen username and shows pending without access', async () => {
@@ -387,7 +427,7 @@ test('Shell DOM shows connection progress during initial guarded navigation befo
   ] }).compileComponents();
   const fixture = TestBed.createComponent(AppShellComponent); fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
-  assert.match(root.querySelector('[role="status"]')!.textContent!, /กำลังเชื่อมต่อระบบกลาง/);
+  assert.ok(root.querySelector('[role="status"]')!.textContent!.includes(CONNECTING_SERVER_MESSAGE));
   await later(() => state.next({ status: 'authenticated', uid: 'fixture', message: '',
     profile: { uid: 'fixture', username: 'fixture', role: 'MEMBER', memberId: 'm1', active: true } }));
   await fixture.whenStable(); assert.equal(root.querySelector('[role="status"]'), null);
@@ -487,7 +527,7 @@ async function retryNavigationFixture(returnUrl = '/inventory/overview', initial
 test('Retry DOM navigates from access-denied to the requested inventory route after async profile success', async () => {
   const t = await retryNavigationFixture();
   await t.retry(); assert.equal(t.retries(), 1);
-  assert.match(t.harness.routeNativeElement!.textContent!, /กำลังเชื่อมต่อระบบกลาง/);
+  assert.ok(t.harness.routeNativeElement!.textContent!.includes(CONNECTING_SERVER_MESSAGE));
   await later(() => t.state.next(retryAuthorizedState)); await t.harness.fixture.whenStable();
   assert.equal(t.router.url, '/inventory/overview');
   assert.match(t.harness.routeNativeElement!.textContent!, /Fixture inventory destination/);
@@ -821,6 +861,14 @@ test('ADMIN saves only changed score entries and clears back to not recorded', a
   root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
   const admin = root.querySelector('app-league-score-management')!;
   assert.match(admin.querySelector('#admin-round')!.textContent!, /รอบ 7/);
+  input(admin as HTMLElement, '#score-m1', 'abc'); await fixture.whenStable();
+  [...admin.querySelectorAll<HTMLButtonElement>('button.primary')].find((b) => b.textContent!.includes('บันทึกคะแนนรอบ 7'))!.click();
+  await fixture.whenStable();
+  assert.deepEqual(saves, []);
+  assert.equal(admin.querySelector('#score-m1')!.classList.contains('ng-invalid'), true);
+  assert.equal(admin.querySelector('#score-m1')!.classList.contains('ng-touched'), true);
+  input(admin as HTMLElement, '#score-m1', ''); await fixture.whenStable();
+  assert.equal(admin.querySelector('#score-m1')!.classList.contains('ng-valid'), true, 'clearing a score leaves an optional empty row');
   // Round 7 has nothing stored. Enter 0 for DOM Player and mark Board Missing as absent.
   input(admin as HTMLElement, '#score-m1', '0'); await fixture.whenStable();
   const boardRow = [...admin.querySelectorAll('.score-rows li')].find((li) => li.textContent!.includes('Board Missing'))!;
@@ -844,6 +892,37 @@ function textarea(root: HTMLElement, value: string): void {
   const element = root.querySelector<HTMLTextAreaElement>('#paste-text')!;
   element.value = value; element.dispatchEvent(new Event('input', { bubbles: true }));
 }
+
+test('League table shows a newly saved score after the overview reloads, never cached rows', async () => {
+  let current = perfOverview();
+  await TestBed.configureTestingModule({ imports: [InventoryDomTestModule], providers: [
+    provideZonelessChangeDetection(), { provide: AuthService, useValue: auth() },
+    { provide: PerformanceApiService, useValue: { ...emptyPerformance, overview: () => of(current),
+      saveScores: (round: number, entries: ScoreWrite[]) => {
+        // The server now holds the saved score: the next overview is a new object, as from the real API.
+        current = { ...current, members: current.members.map((m) => {
+          const entry = entries.find((e) => e.memberId === m.memberId);
+          return entry && entry.kind === 'SCORE' ? { ...m, scores: [...m.scores, { roundNo: round, kind: 'SCORE' as const, score: entry.score! }] } : m;
+        }) };
+        return of(undefined);
+      } } }
+  ] }).compileComponents();
+  const fixture = TestBed.createComponent(GuildLeagueScoresPageComponent);
+  fixture.autoDetectChanges(); await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  assert.match(root.querySelector('.meta')!.textContent!, /คะแนนล่าสุด = รอบ 6/);
+  assert.doesNotMatch(root.querySelector('app-league-member-standings')!.textContent!, /4,321/);
+  root.querySelector<HTMLButtonElement>('#league-tab-record')!.click(); await fixture.whenStable();
+  const admin = root.querySelector('app-league-score-management') as HTMLElement;
+  input(admin, '#score-m1', '4321'); await fixture.whenStable();
+  [...admin.querySelectorAll<HTMLButtonElement>('button.primary')].find((b) => b.textContent!.includes('บันทึกคะแนนรอบ 7'))!.click();
+  await fixture.whenStable();
+  root.querySelector<HTMLButtonElement>('#league-tab-overview')!.click(); await fixture.whenStable();
+  const table = root.querySelector('app-league-member-standings')!;
+  assert.match(table.querySelector('.meta')!.textContent!, /คะแนนล่าสุด = รอบ 7/, 'the latest round moves to the saved round');
+  const domPlayer = [...table.querySelectorAll('tbody tr')].find((tr) => tr.textContent!.includes('DOM Player'))!;
+  assert.match(domPlayer.querySelector('.latest-col')!.textContent!, /4,321/, 'the new score is shown, not the cached row');
+});
 
 test('ADMIN pastes names and scores: preview shows old/new and problems, saves only chosen changed rows', async () => {
   const saves: { round: number; entries: ScoreWrite[] }[] = [];

@@ -18,7 +18,8 @@ export function apiBaseUrl(configured: string): string {
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)
       throw new Error();
     return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
-  } catch {
+  } catch (error) {
+    console.warn('Invalid API base URL configuration', error instanceof Error ? error.name : typeof error);
     throw new ApiError('BACKEND_NOT_CONFIGURED');
   }
 }
@@ -34,7 +35,8 @@ export function isApiUrl(requestUrl: string, configured: string): boolean {
       request.origin === base.origin &&
       (request.pathname === base.pathname || request.pathname.startsWith(`${base.pathname}/`))
     );
-  } catch {
+  } catch (error) {
+    console.debug('Could not parse request URL for API matching', error instanceof Error ? error.name : typeof error);
     return false;
   }
 }

@@ -21,7 +21,14 @@ import type {
   RoundStandings,
   StandingEntry,
 } from '../../../../core/api/api.models';
-import { hasAnyResult, leagueSummaryText, noRankReason, rankLine } from '../../../../shared/performance/league-standings-and-history-formatters';
+import {
+  displayName,
+  hasAnyResult,
+  isProvisional,
+  leagueSummaryText,
+  provisionalSuffix,
+  rankLine,
+} from '../../../../shared/performance/league-standings-and-history-formatters';
 import {
   STATE_LABEL,
   ScoreCell,
@@ -30,8 +37,19 @@ import {
   formatNumber,
   latestRecordedRound,
   newestDonationsFirst,
+  RECENT_ROUND_COUNT,
+  scoreOrBlank,
   thaiDate,
 } from '../../../../shared/performance/league-score-and-donation-display';
+import { searchKey } from '../../../../shared/utils/search-text';
+import { translate } from '../../../../core/i18n/translate';
+import { Memo } from '../../../../shared/utils/memo';
+
+/** ข้อความคงที่ในช่องตาราง แปลครั้งเดียวตอนโหลดไฟล์ (ตารางเรียกทุกช่องทุกรอบ change detection) */
+const NO_SCORE_CELL_TEXT = translate('common.noScore');
+const PENDING_CELL_TEXT = translate('common.pendingShort');
+const NO_SCORE_YET_TEXT = translate('roster.noScoreYet');
+const NO_ROUND_YET_TEXT = translate('roster.noRoundYet');
 
 export type RosterFilter = 'all' | 'fail' | 'noScore' | 'pending';
 export type RosterSort = 'latest' | 'name' | 'donation';
@@ -39,6 +57,8 @@ export type RosterSort = 'latest' | 'name' | 'donation';
 export interface RosterRow {
   member: MemberPerformance;
   name: string;
+  /** ยอดบริจาคสะสมที่แปลแล้ว (แสดงใต้ชื่อตอนเรียงตามยอดบริจาค) */
+  donationText: string;
   cells: ScoreCell[];
   latest: ScoreCell | null;
 }
@@ -49,7 +69,9 @@ export interface RosterRow {
   selector: 'app-league-member-standings',
   templateUrl: './league-member-standings.component.html',
   styleUrls: ['./league-member-standings.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  // OnPush: the table is skipped while the admin works in the other tabs. Every async result calls markForCheck(),
+  // and load() marks itself too because the page also calls it (retry, after a save).
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   overview: PerformanceOverview | null = null;
@@ -84,11 +106,15 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   });
 
   readonly label = STATE_LABEL;
-  readonly rankLine = rankLine;
-  readonly noRankReason = noRankReason;
-  readonly hasAnyResult = hasAnyResult;
+  // Derived lists, rebuilt only when what they are computed from changes (see Memo).
+  private readonly windowRoundsMemo = new Memo<CompetitionRound[]>();
+  private readonly latestRoundMemo = new Memo<CompetitionRound | null>();
+  private readonly allRowsMemo = new Memo<RosterRow[]>();
+  private readonly rowsMemo = new Memo<RosterRow[]>();
+  private readonly roundsNewestFirstMemo = new Memo<CompetitionRound[]>();
   readonly thaiDate = thaiDate;
   readonly formatNumber = formatNumber;
+  readonly scoreOrBlank = scoreOrBlank;
   readonly filters: { key: RosterFilter; text: string }[] = [
     { key: 'all', text: 'ทั้งหมด' },
     { key: 'fail', text: 'ไม่ผ่านเกณฑ์' },
@@ -145,14 +171,18 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
 
   /** Rounds shown as columns, oldest first (sorted by roundNo: the API does not promise an order). */
   get windowRounds(): CompetitionRound[] {
-    if (!this.overview) return [];
-    const wanted = new Set(this.overview.scoreRounds);
-    return this.overview.rounds.filter((round) => wanted.has(round.roundNo)).sort((a, b) => a.roundNo - b.roundNo);
+    const overview = this.overview;
+    if (!overview) return [];
+    return this.windowRoundsMemo.get([overview], () => {
+      const wanted = new Set(overview.scoreRounds);
+      return overview.rounds.filter((round) => wanted.has(round.roundNo)).sort((a, b) => a.roundNo - b.roundNo);
+    });
   }
 
   /** Newest round with any recorded entry: what "latest score" means across the guild. */
   get latestRound(): CompetitionRound | null {
-    return this.overview ? latestRecordedRound(this.overview.rounds, this.overview.members) : null;
+    const overview = this.overview;
+    return overview ? this.latestRoundMemo.get([overview], () => latestRecordedRound(overview.rounds, overview.members)) : null;
   }
 
   /** Newest round that exists but has no entry for anyone yet (e.g. a round created ahead of the race). */
@@ -165,16 +195,24 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
 
   /** แปลงสมาชิกทุกคนเป็นแถวตาราง (ชื่อ, คะแนนแต่ละรอบใน window, คะแนนรอบล่าสุด) ยังไม่กรองหรือเรียง */
   get allRows(): RosterRow[] {
-    if (!this.overview) return [];
-    const { passThreshold: threshold } = this.overview;
+    const overview = this.overview;
+    if (!overview) return [];
+    // overview is replaced as a whole on every load (never edited in place), so the rows only change with it.
+    return this.allRowsMemo.get([overview], () => this.buildRows(overview));
+  }
+
+  /** สร้างแถวตารางจาก overview (เรียกผ่าน allRows ซึ่งจำผลไว้จนกว่า overview จะเปลี่ยน) */
+  private buildRows(overview: PerformanceOverview): RosterRow[] {
+    const { passThreshold: threshold } = overview;
     const latestRound = this.latestRound;
     const windowRounds = this.windowRounds;
-    return this.overview.members.map((member) => {
-      const name = member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName;
+    return overview.members.map((member) => {
+      const name = displayName(member);
       const scores = new Map(member.scores.map((score) => [score.roundNo, score]));
       return {
         member,
         name,
+        donationText: translate('common.donationTotalValue', { total: formatNumber(member.donation?.total) }),
         cells: windowRounds.map((round) => cellFor(round, scores.get(round.roundNo), threshold)),
         latest: latestRound ? cellFor(latestRound, scores.get(latestRound.roundNo), threshold) : null,
       };
@@ -183,12 +221,17 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
 
   /** แถวที่แสดงจริง: กรองด้วยคำค้นกับสถานะรอบล่าสุด แล้วเรียงตามที่เลือก (คะแนนว่างอยู่ท้ายสุด) */
   get rows(): RosterRow[] {
+    return this.rowsMemo.get([this.allRows, this.query.value, this.filter, this.sort.value], () => this.filterAndSortRows());
+  }
+
+  /** กรองและเรียงแถว (เรียกผ่าน rows ซึ่งจำผลไว้จนกว่าแถว คำค้น ตัวกรอง หรือการเรียงจะเปลี่ยน) */
+  private filterAndSortRows(): RosterRow[] {
     // Spaces are ignored on both sides: "เสี่ยว ฮวา" finds "เสี่ยวฮวา" (the same rule as the flower searches and the seeds page member box).
-    const term = this.normalize(this.query.value).replace(/\s/gu, '');
+    const term = searchKey(this.query.value);
     // Rounds exist but none has any entry yet: everyone is waiting to be recorded, so "รอบันทึก" matches every row.
     const noneRecorded = this.noneRecorded;
     const rows = this.allRows.filter((row) => {
-      if (term && !this.normalize(row.name).replace(/\s/gu, '').includes(term)) return false;
+      if (term && !searchKey(row.name).includes(term)) return false;
       const state = row.latest?.state;
       if (this.filter === 'fail') return state === 'fail';
       if (this.filter === 'noScore') return state === 'noScore';
@@ -223,7 +266,8 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
     this.request.unsubscribe();
     this.loading = true;
     this.errorMessage = '';
-    const windowSize = this.showAllRounds ? Math.max(1, this.overview?.rounds.length ?? 6) : undefined;
+    this.changeDetector.markForCheck();
+    const windowSize = this.showAllRounds ? Math.max(1, this.overview?.rounds.length ?? RECENT_ROUND_COUNT) : undefined;
     this.request = this.api.overview(windowSize).subscribe({
       next: (overview) => {
         // A round added since the last load can widen "all rounds"; ask once more for the full set.
@@ -263,9 +307,164 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** โหลดภาพรวมครั้งแรก (ยังไม่มีข้อมูลเดิมให้แสดง) */
+  get showInitialLoading(): boolean {
+    return this.loading && !this.overview;
+  }
+  /** หัวช่องสถิติ "ไม่ผ่าน" บอกเลขรอบล่าสุดถ้ามี */
+  get failStatLabel(): string {
+    return this.latestRound ? translate('roster.failInRound', { round: this.latestRound.roundNo }) : translate('roster.fail');
+  }
+  /** หัวช่องสถิติ "ไม่มีคะแนน" บอกเลขรอบล่าสุดถ้ามี */
+  get noScoreStatLabel(): string {
+    return this.latestRound ? translate('roster.noScoreInRound', { round: this.latestRound.roundNo }) : translate('roster.noScore');
+  }
+  /** สรุปผลของรอบที่เลือกอยู่ เมื่อโหลดเสร็จแล้ว (ระหว่างโหลดหรือยังเป็นรอบเก่าคืน null) */
+  get shownSummary(): RoundStandings | null {
+    return this.summary && this.summary.roundNo === this.summaryRoundNo && !this.summaryLoading ? this.summary : null;
+  }
+  /** รอบนี้ยังไม่มีผลบันทึกเลย */
+  isSummaryEmpty(summary: RoundStandings): boolean {
+    return !hasAnyResult(summary);
+  }
+  /** มีผลบางส่วนแต่ยังบันทึกไม่ครบทุกคน (อันดับชั่วคราว) */
+  isSummaryProvisional(summary: RoundStandings): boolean {
+    return hasAnyResult(summary) && !summary.complete;
+  }
+  /** ข้อความรอบใหม่ที่ยังไม่ได้บันทึก */
+  get pendingRoundText(): string {
+    const round = this.pendingRound;
+    return round ? translate('roster.pendingRound', { round: round.roundNo, date: thaiDate(round.date) }) : '';
+  }
+  /** ปุ่มกรองนี้กำลังเลือกอยู่ */
+  isFilterOn(filter: RosterFilter): boolean {
+    return this.filter === filter;
+  }
+  /** หมายเหตุรอบล่าสุดต่อท้ายจำนวนที่แสดง (ไม่มีรอบได้ข้อความว่าง) */
+  get latestRoundNoteText(): string {
+    const round = this.latestRound;
+    return round ? translate('roster.latestRoundNote', { round: round.roundNo, date: thaiDate(round.date) }) : '';
+  }
+  /** มีมากกว่า 6 รอบ (หรือเปิดดูทุกรอบอยู่) จึงมีปุ่มสลับ */
+  get canToggleAllRounds(): boolean {
+    return this.showAllRounds || (this.overview?.rounds.length ?? 0) > RECENT_ROUND_COUNT;
+  }
+  /** ข้อความปุ่มสลับ 6 รอบล่าสุด/ทุกรอบ */
+  get allRoundsToggleText(): string {
+    return this.showAllRounds
+      ? translate('roster.showLatest6')
+      : translate('roster.showAllRounds', { count: this.overview?.rounds.length ?? 0 });
+  }
+  /** ไม่มีสมาชิก Active เลย */
+  get hasNoMembers(): boolean {
+    return !this.overview?.members.length;
+  }
+  /** มีสมาชิกแต่ยังไม่มีรอบแข่ง */
+  get showNoRounds(): boolean {
+    return !!this.overview?.members.length && !this.overview.rounds.length;
+  }
+  /** มีสมาชิกแต่ไม่มีใครตรงกับคำค้นหรือตัวกรอง */
+  get showNoMatch(): boolean {
+    return !!this.overview?.members.length && !this.rows.length;
+  }
+  /** หัวคอลัมน์ของรอบล่าสุดที่มีผล (ไฮไลต์) */
+  isLatestRound(round: CompetitionRound): boolean {
+    return this.latestRound?.roundNo === round.roundNo;
+  }
+  /** แถวของสมาชิกที่เปิดรายละเอียดอยู่ */
+  isSelectedRow(row: RosterRow): boolean {
+    return row.member.memberId === this.selectedId;
+  }
+  /** รอบล่าสุดของสมาชิกนี้ไม่ผ่านเกณฑ์ (ไฮไลต์แถว) */
+  isFailingLatest(row: RosterRow): boolean {
+    return row.latest?.state === 'fail';
+  }
+  /** เรียงตามยอดบริจาค จึงแสดงยอดบริจาคใต้ชื่อบนจอเล็ก */
+  get sortedByDonation(): boolean {
+    return this.sort.value === 'donation';
+  }
+  /** ยอดบริจาคสะสมของสมาชิก */
+  donationTotalText(row: RosterRow): string {
+    return row.donationText;
+  }
+  /** ค่าในช่องคะแนนรายรอบ: คะแนน, "ไม่มี", "รอ" หรือ "-" */
+  cellText(cell: ScoreCell): string {
+    if (cell.score !== null) return formatNumber(cell.score);
+    if (cell.state === 'noScore') return NO_SCORE_CELL_TEXT;
+    if (cell.state === 'pending') return PENDING_CELL_TEXT;
+    return '-';
+  }
+  /** class สีของช่องล่าสุด (ยังไม่มีรอบที่บันทึกใช้สี pending) */
+  latestStateClass(row: RosterRow): string {
+    return row.latest?.state || 'pending';
+  }
+  /** คะแนนล่าสุด หรือ "-" */
+  latestScoreText(row: RosterRow): string {
+    return row.latest?.score !== null && row.latest?.score !== undefined ? formatNumber(row.latest?.score) : '-';
+  }
+  /** สถานะล่าสุด หรือบอกว่ายังไม่มีคะแนน/ยังไม่มีรอบ */
+  latestStateText(row: RosterRow): string {
+    if (row.latest) return this.label[row.latest.state];
+    return this.noneRecorded ? NO_SCORE_YET_TEXT : NO_ROUND_YET_TEXT;
+  }
+  /** บรรทัดอันดับของสมาชิก (ไม่มีผลอันดับได้ข้อความว่าง ซึ่งจะไม่แสดง) */
+  rankLineFor(row: RosterRow): string {
+    return this.rankStandings ? rankLine(this.standingFor(row.member.memberId)) : '';
+  }
+  /** อันดับยังเป็นแบบชั่วคราว เพราะบันทึกรอบไม่ครบ */
+  get isRankProvisional(): boolean {
+    return isProvisional(this.rankStandings);
+  }
+  /** tooltip ของอันดับชั่วคราว */
+  get provisionalRankTitle(): string {
+    return this.isRankProvisional ? translate('roster.provisionalRank') : '';
+  }
+  /** ต่อท้าย "(ชั่วคราว)" หลังอันดับชั่วคราว */
+  get rankProvisionalSuffix(): string {
+    return provisionalSuffix(this.rankStandings);
+  }
+  /** จอกว้าง: แสดงรายละเอียดเป็นแผงข้างตาราง */
+  get sidePanelRow(): RosterRow | null {
+    return this.wide ? this.selected : null;
+  }
+  /** จอแคบ: แสดงรายละเอียดใน dialog */
+  get dialogRow(): RosterRow | null {
+    return this.wide ? null : this.selected;
+  }
+  /** เปิด dialog เมื่อเลือกสมาชิกบนจอแคบ */
+  get dialogOpen(): boolean {
+    return !!this.selectedId && !this.wide;
+  }
+  /** หัว dialog เป็นชื่อสมาชิกที่เลือก */
+  get dialogHeading(): string {
+    return this.selected?.name || '';
+  }
+  /** จำนวนรอบที่มีคะแนนของสมาชิกที่เปิดอยู่ */
+  get detailScoredCount(): number {
+    return this.scoredCount(this.detailCells);
+  }
+  /** สรุปจำนวนรอบที่ไม่ผ่านจากรอบที่มีคะแนน */
+  get detailFailSummaryText(): string {
+    return translate('roster.failSummary', { fail: this.failCount(this.detailCells), scored: this.detailScoredCount });
+  }
+  /** โหลดประวัติของสมาชิกเสร็จและไม่มี error */
+  get showDetailHistory(): boolean {
+    return !this.detailLoading && !this.detailError;
+  }
+  /** วันที่อัปเดตยอดบริจาคล่าสุดของสมาชิกที่เปิดอยู่ */
+  get detailDonationUpdatedText(): string {
+    return translate('common.lastUpdated', { date: thaiDate(this.detailDonations?.latest?.recordedOn || '') });
+  }
+  /** มียอดบริจาคมากกว่าหนึ่งครั้ง จึงแสดงประวัติ */
+  get hasDetailDonationHistory(): boolean {
+    return (this.detailDonations?.updates?.length || 0) > 1;
+  }
+
   /** รอบทั้งหมดเรียงใหม่ไปเก่า สำหรับตัวเลือกรอบของสรุปผล */
   get roundsNewestFirst(): CompetitionRound[] {
-    return [...(this.overview?.rounds ?? [])].sort((a, b) => b.roundNo - a.roundNo);
+    return this.roundsNewestFirstMemo.get([this.overview], () =>
+      [...(this.overview?.rounds ?? [])].sort((a, b) => b.roundNo - a.roundNo),
+    );
   }
 
   /** ข้อความสรุปของรอบที่เลือก หรือ '' ถ้ายังโหลดไม่เสร็จหรือรอบนั้นยังไม่มีผลเลย */
@@ -360,7 +559,8 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
     try {
       await navigator.clipboard.writeText(text);
       copied = true;
-    } catch {
+    } catch (error) {
+      console.debug('Clipboard copy failed; trying selection fallback', error instanceof Error ? error.name : typeof error);
       copied = copyWithSelection(text);
     }
     this.copyStatus = copied ? 'คัดลอกแล้ว วางในแชตกิลด์ได้เลย' : 'คัดลอกอัตโนมัติไม่ได้ เลือกข้อความในกล่องด้านล่างแล้วคัดลอกเอง';
@@ -466,11 +666,6 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
     this.load();
     if (this.selected) this.open(this.selected, false);
   }
-
-  /** ทำข้อความให้เทียบกันได้: NFC, ตัดช่องว่างซ้ำ, ตัวพิมพ์เล็ก ใช้กับช่องค้นหา */
-  private normalize(value: string): string {
-    return value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
-  }
 }
 
 /** วิธีสำรองเมื่อไม่มี Clipboard API (เช่นหน้าไม่ใช่ https): ใช้ textarea ชั่วคราวกับ execCommand('copy') */
@@ -484,7 +679,8 @@ function copyWithSelection(text: string): boolean {
   area.select();
   try {
     return document.execCommand('copy');
-  } catch {
+  } catch (error) {
+    console.warn('Selection clipboard copy failed', error instanceof Error ? error.name : typeof error);
     return false;
   } finally {
     area.remove();

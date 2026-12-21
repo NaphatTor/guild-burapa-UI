@@ -18,7 +18,12 @@ try {
   const snapshots = [];
   for (const file of browserFiles) {
     let value;
-    try { value = JSON.parse(await readFile(file, 'utf8')); } catch { throw new Error('Cannot parse a browser snapshot; source is unchanged'); }
+    try {
+      value = JSON.parse(await readFile(file, 'utf8'));
+    } catch (error) {
+      console.error('Browser snapshot could not be read or parsed', error instanceof Error ? error.name : typeof error);
+      throw new Error('Cannot parse a browser snapshot; source is unchanged');
+    }
     snapshots.push(value);
   }
   const data = prepareExport(starter.MEMBERS, starter.STARTER_FLOWERS, snapshots);

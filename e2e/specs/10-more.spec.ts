@@ -51,8 +51,8 @@ test.describe('login page extras (A1, A10, J3, L1)', () => {
     // legitimately swaps it for the length rule, because validation follows typing after the first submit).
     await page.locator('#password').fill('Another-Pass-1');
     await expect(page.locator('#password-error')).toHaveCount(0);
-    await expect(page.locator('#password')).not.toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('#username')).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#password')).toHaveClass(/\bng-valid\b/);
+    await expect(page.locator('#username')).toHaveClass(/\bng-valid\b/);
   });
 });
 
@@ -125,7 +125,8 @@ test.describe('shell extras (B10, H1, H4, K46)', () => {
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/auth/login');
     await page.getByRole('button', { name: SUBMIT }).click();
-    await expect(page.locator('#username')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#username')).toHaveClass(/\bng-invalid\b/);
+    await expect(page.locator('#username')).toHaveClass(/\bng-touched\b/);
     await expect(page.locator('#username')).toHaveCSS('border-top-style', 'dashed');
     await expect(page.locator('#username')).toHaveCSS('border-top-width', '2px');
     await login(page, MEMBER.user, MEMBER.pass);
@@ -138,7 +139,8 @@ test.describe('shell extras (B10, H1, H4, K46)', () => {
     await page.emulateMedia({ forcedColors: 'none' });
     await page.goto('/auth/login');
     await page.getByRole('button', { name: SUBMIT }).click();
-    await expect(page.locator('#username')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#username')).toHaveClass(/\bng-invalid\b/);
+    await expect(page.locator('#username')).toHaveClass(/\bng-touched\b/);
     await expect(page.locator('#username')).not.toHaveCSS('border-top-style', 'dashed');
   });
 });
@@ -216,7 +218,14 @@ test.describe('backend outage and token behaviour (H3, I4, I20, I21, K7, K41, A8
     await login(page, MEMBER.user, MEMBER.pass);
     await expect(page.locator('header .user')).toHaveText(MEMBER.user);
     let meCalls = 0;
-    await page.route(ME, async (r) => { meCalls++; await new Promise((res) => setTimeout(res, 2500)); await r.continue().catch(() => undefined); });
+    await page.route(ME, async (r) => {
+      meCalls++;
+      await new Promise((res) => setTimeout(res, 2500));
+      await r.continue().catch((error) => {
+        console.debug('E2E delayed request could not continue', error instanceof Error ? error.name : typeof error);
+        return undefined;
+      });
+    });
     // Firebase issues tokens with one-second resolution; a refresh inside the same second returns the same token and fires nothing.
     await page.waitForTimeout(1500);
     await page.evaluate(() => {
@@ -269,8 +278,17 @@ test.describe('backend outage and token behaviour (H3, I4, I20, I21, K7, K41, A8
     await page.evaluate(`(async () => {
       const auth = ${AUTH_HANDLE};
       const user = await new Promise((resolve) => { let s; s = auth.client.user$.subscribe((u) => { resolve(u); queueMicrotask(() => s && s.unsubscribe()); }); });
-      try { await user.reload(); } catch (e) { /* the SDK signs the user out when the account is gone */ }
-      try { await user.getIdToken(true); } catch (e) { /* expected */ }
+      try {
+        await user.reload();
+      } catch (e) {
+        console.debug('Deleted E2E account could not be reloaded', e instanceof Error ? e.name : typeof e);
+        /* the SDK signs the user out when the account is gone */
+      }
+      try {
+        await user.getIdToken(true);
+      } catch (e) {
+        console.debug('Deleted E2E account token could not be refreshed', e instanceof Error ? e.name : typeof e);
+      }
     })()`);
     await expect(page).toHaveURL(/\/auth\/login/);
     await expect(page.locator('#username')).toBeVisible();

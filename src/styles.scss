@@ -93,11 +93,9 @@
   --muted: #b9b0c9;
   --gold: #cfb78e;
   --success: #a6c5b3;
-  --attention: #dba6ab;
   --error: #e88f8f;
 
   /* Surfaces and lines */
-  --paper: var(--bg);
   --surface: var(--secondary);
   --surface-soft: #1a1324;
   --field: #120e1d;
@@ -126,13 +124,6 @@
   --radius-xl: 20px;
   --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
   --tap: 44px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --t-press: 120ms;
@@ -142,7 +133,6 @@
 
   /* Theme channels: rgba(var(--rgb-*), a) lets one rule serve both themes. */
   --rgb-raised: 48, 32, 68;
-  --rgb-bg: 15, 11, 23;
   --rgb-gold: 207, 183, 142;
   --rgb-petal: 176, 145, 165;
   --rgb-rose: 143, 108, 134;
@@ -160,27 +150,9 @@
   --rgb-on-accent: 255, 255, 255;
   --shadow-k: 1;
   --backdrop-k: 1;
-  --em-accent: #b99baf;
-  --side-top: #201729;
-  --side-bottom: #130e1c;
   --bar-pass: #a98ba3;
   --bar-fail: #d7868f;
   --bar-noscore: #cfb78e;
-  --art-image: url('/assets/brand/moonlit-garden.webp');
-  --art-overlay: linear-gradient(0deg, rgba(15, 11, 23, 0.91), transparent 65%);
-  --art-position: right center;
-  --art-size: auto 210%;
-  --art-mobile-position: right top;
-  --art-mobile-size: auto 150%;
-  --art-caption: var(--text);
-  --art-caption-muted: var(--muted);
-  --art-caption-small: var(--gold);
-
-  /* Legacy names still used by older component styles. */
-  --brand: var(--accent);
-  --brand-strong: var(--accent-strong);
-  --brand-soft: var(--accent-soft);
-  --border: var(--line);
 
   font-family: var(--font-body);
   color: var(--text);
@@ -202,7 +174,6 @@
   --muted: #54456a;
   --gold: #7a5514;
   --success: #2f6e4a;
-  --attention: #a8505a;
   --error: #b03a4a;
   --surface-soft: #fdf6fa;
   --field: #ffffff;
@@ -222,7 +193,6 @@
   --warn-soft: rgba(138, 100, 32, 0.08);
   --shadow: 0 12px 30px rgba(110, 70, 130, 0.12);
   --rgb-raised: 243, 230, 243;
-  --rgb-bg: 251, 241, 246;
   --rgb-gold: 138, 100, 32;
   --rgb-petal: 214, 170, 205;
   --rgb-rose: 167, 127, 196;
@@ -239,21 +209,9 @@
   --rgb-success: 47, 110, 74;
   --shadow-k: 0.3;
   --backdrop-k: 0.55;
-  --em-accent: #9a6cc0;
-  --side-top: rgba(255, 255, 255, 0.9);
-  --side-bottom: #fbf1f7;
   --bar-pass: #a77fc4;
   --bar-fail: #d0707f;
   --bar-noscore: #d9b66f;
-  --art-image: url('/assets/brand/sunlit-garden.webp');
-  --art-overlay: linear-gradient(0deg, rgba(62, 36, 78, 0.62), transparent 45%);
-  --art-position: center;
-  --art-size: cover;
-  --art-mobile-position: center top;
-  --art-mobile-size: cover;
-  --art-caption: #ffffff;
-  --art-caption-muted: rgba(255, 255, 255, 0.9);
-  --art-caption-small: #fde7c4;
 }
 * {
   box-sizing: border-box;
@@ -271,8 +229,6 @@ body {
 }
 /* Text floor: nothing renders below 14px on any screen (browser default <small> would be ~11.6px). */
 small,
-sub,
-sup,
 .small {
   font-size: 14px;
 }
@@ -355,16 +311,7 @@ a {
   padding: 23px;
   min-width: 0;
 }
-.two-col {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
-}
 @media (max-width: 900px) {
-  .two-col {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
   .card {
     padding: 18px;
     border-radius: var(--radius-m);
@@ -400,33 +347,12 @@ a {
   border-radius: var(--radius-m);
   padding: 20px;
 }
-.stat small {
-  display: block;
-  font-size: 14px;
-  color: var(--muted);
-}
 .stat strong {
   display: block;
   font: 400 31px/1.5 var(--font-body);
   font-variant-numeric: lining-nums tabular-nums;
   margin-top: 5px;
   color: var(--text);
-}
-.stat strong.fail {
-  color: var(--danger);
-}
-.stat strong.warn {
-  color: var(--gold);
-}
-.stat .stat-meta {
-  display: block;
-  font-size: 14px;
-  color: var(--muted);
-}
-.stat .symbol {
-  float: right;
-  font: 25px var(--font-display);
-  color: var(--rose);
 }
 @media (max-width: 600px) {
   .stats {
@@ -443,12 +369,8 @@ a {
   .stat strong {
     font-size: 28px;
   }
-  .stat .symbol {
-    display: none;
-  }
 }
 
-.badge,
 .tag {
   display: inline-block;
   padding: 3px 8px;
@@ -458,18 +380,6 @@ a {
   background: rgba(var(--rgb-purple), 0.13);
   border: 1px solid rgba(var(--rgb-purple), 0.31);
   color: var(--ink-2);
-}
-.badge.good,
-.tag.pass {
-  color: var(--success);
-}
-.badge.warn,
-.tag.noScore {
-  color: var(--gold);
-}
-.tag.fail,
-.badge.bad {
-  color: var(--danger);
 }
 
 // หน้าตาร่วมของช่องกรอก ตัวเลือก และช่องวันที่
@@ -527,51 +437,19 @@ select:hover:not(:disabled),
 select:focus-visible {
   background-position: right 18px top calc(50% + 2px);
 }
-select[multiple],
-select[size] {
-  background-image: none;
-  padding-right: 13px;
-}
 input[type='checkbox'] {
   width: 20px;
   height: 20px;
   accent-color: var(--rose);
 }
-/* The native calendar icon follows the active theme (a fixed dark scheme hid it on the light field). */
-input[type='date'] {
-  color-scheme: dark;
-}
-:root[data-theme='light'] input[type='date'] {
-  color-scheme: light;
-}
-.check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: var(--tap);
-  font-weight: 400;
-  font-size: 14px;
-  color: var(--text);
-}
-.field-gap {
-  margin-top: 18px;
-}
-.is-invalid,
-input[aria-invalid='true'],
-select[aria-invalid='true'] {
+input.ng-invalid.ng-touched,
+select.ng-invalid.ng-touched,
+textarea.ng-invalid.ng-touched {
   border-color: var(--error) !important;
   background-color: rgba(var(--rgb-error), 0.04) !important;
 }
-.is-invalid:focus-visible,
-[aria-invalid='true']:focus-visible {
+.ng-invalid.ng-touched:focus-visible {
   outline-color: var(--error);
-}
-.field-error {
-  display: block;
-  color: var(--error);
-  font-size: 14px;
-  line-height: 1.6;
-  margin: 7px 0 0;
 }
 @media (max-width: 600px) {
   select,
@@ -626,14 +504,12 @@ button.primary,
   background: var(--accent-fill-hover);
   border-color: rgba(var(--rgb-muted), 0.4);
 }
-.outline,
-button.secondary {
+.outline {
   background: transparent;
   border-color: var(--line-strong);
   color: var(--ink-2);
 }
-.outline:hover:not(:disabled),
-button.secondary:hover:not(:disabled) {
+.outline:hover:not(:disabled) {
   background: var(--accent-soft);
 }
 button:disabled,
@@ -663,11 +539,6 @@ input:disabled {
   color: var(--muted);
   border-color: rgba(var(--rgb-purple), 0.25);
 }
-.notice.warn {
-  background: var(--warn-soft);
-  color: var(--gold);
-  border-color: rgba(var(--rgb-gold), 0.25);
-}
 .error {
   background: var(--danger-soft);
   color: var(--danger);
@@ -679,7 +550,6 @@ input:disabled {
   border-color: rgba(var(--rgb-success), 0.3);
 }
 .notice button,
-.message button,
 .error button {
   margin-left: 8px;
 }
@@ -729,57 +599,6 @@ input:disabled {
 .tabs button[aria-selected='true'] {
   background: rgba(var(--rgb-purple), 0.16);
   color: var(--text);
-}
-.filter-row {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 12px 0 18px;
-}
-.filter {
-  min-height: 40px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 14px;
-  white-space: nowrap;
-}
-.filter.on {
-  background: rgba(var(--rgb-purple), 0.25);
-  border-color: var(--muted-purple);
-}
-
-/* ---------- Chips ---------- */
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin: 14px 0;
-}
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  background: rgba(var(--rgb-raised), 0.5);
-  color: var(--text);
-  border: 1px solid rgba(var(--rgb-rose), 0.25);
-  padding: 2px 2px 2px 12px;
-  border-radius: 999px;
-  font-size: 14px;
-  animation: chip-in 380ms var(--ease) both;
-}
-.chip button {
-  min-width: 36px;
-  min-height: 36px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  border-radius: 999px;
-  font-size: 18px;
-  line-height: 1;
-}
-.chip button:hover:not(:disabled) {
-  transform: none;
-  background: rgba(var(--rgb-white), 0.08);
 }
 
 // ตารางส่วนกลางและกรอบที่เลื่อนแนวนอนได้
@@ -839,20 +658,13 @@ td {
   gap: 10px;
 }
 
-/* ---------- Brand wordmark: the logo has no solid background, so it blends into the page. ---------- */
-.guild-wordmark {
-  display: block;
-  object-fit: contain;
-  mix-blend-mode: screen;
-  -webkit-mask-image:
-    linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent),
-    linear-gradient(0deg, transparent, #000 12%, #000 88%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent),
-    linear-gradient(0deg, transparent, #000 12%, #000 88%, transparent);
-  mask-composite: intersect;
+// Firebase inserts this banner outside Angular's component templates.
+body:has(.login-scene) .firebase-emulator-warning {
+  font: 11px/11px Arial, sans-serif;
+  min-height: 24px;
+  align-content: center;
 }
+
 
 // ชุดการเคลื่อนไหวที่ใช้ร่วมกันเมื่อส่วนต่าง ๆ ปรากฏ
 /* ---------- Motion ---------- */
@@ -870,19 +682,6 @@ td {
     transform: none;
   }
 }
-@keyframes chip-in {
-  from {
-    opacity: 0;
-    transform: scale(0.7);
-  }
-  60% {
-    transform: scale(1.04);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
 @keyframes shimmer {
   to {
     background-position: -200% 0;
@@ -897,44 +696,6 @@ td {
 @keyframes spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@keyframes draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes shake {
-  20%,
-  60% {
-    transform: translateX(-8px);
-  }
-  40%,
-  80% {
-    transform: translateX(8px);
-  }
-}
-@keyframes drift {
-  0% {
-    transform: translate3d(0, -10vh, 0) rotate(0deg);
-    opacity: 0.5;
-  }
-  100% {
-    transform: translate3d(var(--dx, 6vw), 110vh, 0) rotate(160deg);
-    opacity: 0;
-  }
-}
-@keyframes moon {
-  50% {
-    opacity: 0.25;
-  }
-}
-@keyframes sheet-up {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: none;
   }
 }
 
@@ -968,123 +729,6 @@ html.theme-fade *::after {
     stroke 500ms var(--ease) !important;
 }
 
-/* ---------- Ambient motion (both themes) ---------- */
-/* Dark: fireflies rise and flicker. Light: soft petals fall and sway. Decorative only, never catches clicks. */
-.ambient {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
-  pointer-events: none;
-}
-.mote {
-  position: absolute;
-  bottom: -24px;
-  border-radius: 50%;
-  opacity: 0;
-  will-change: transform, opacity;
-  background: radial-gradient(
-    circle,
-    rgba(var(--rgb-gold), 0.95) 0 22%,
-    rgba(var(--rgb-gold), 0.35) 45%,
-    transparent 70%
-  );
-  animation: firefly linear infinite;
-}
-:root[data-theme='light'] .mote {
-  top: -30px;
-  bottom: auto;
-  border-radius: 80% 0 80% 0;
-  filter: blur(0.6px);
-  background: linear-gradient(135deg, rgba(var(--rgb-petal), 0.85), rgba(var(--rgb-rose), 0.45));
-  animation-name: petal-fall;
-}
-@keyframes firefly {
-  0% {
-    transform: translate3d(0, 0, 0) scale(0.6);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.9;
-  }
-  30% {
-    opacity: 0.35;
-  }
-  45% {
-    opacity: 0.85;
-  }
-  70% {
-    opacity: 0.4;
-  }
-  100% {
-    transform: translate3d(var(--dx, 4vw), -105vh, 0) scale(1);
-    opacity: 0;
-  }
-}
-@keyframes petal-fall {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.75;
-  }
-  50% {
-    transform: translate3d(calc(var(--dx, 6vw) * -0.5), 55vh, 0) rotate(calc(var(--spin, 200deg) * 0.5));
-  }
-  90% {
-    opacity: 0.55;
-  }
-  100% {
-    transform: translate3d(var(--dx, 6vw), 108vh, 0) rotate(var(--spin, 200deg));
-    opacity: 0;
-  }
-}
-
-/* Light theme details: a halo-free emblem, filled active pills and a lilac avatar, as in the approved light mock. */
-:root[data-theme='light'] .guild-wordmark {
-  content: url('/assets/brand/guild-full-emblem-light.webp');
-  mix-blend-mode: normal;
-}
-:root[data-theme='light'] body .filters button.active,
-:root[data-theme='light'] body .filter.on {
-  background: var(--accent-fill);
-  color: var(--on-accent);
-  border-color: transparent;
-}
-:root[data-theme='light'] .avatar {
-  background: var(--accent-fill);
-  color: var(--on-accent);
-  border-color: transparent;
-}
-:root[data-theme='light'] .flower-card.on {
-  background:
-    radial-gradient(ellipse at 50% 15%, rgba(255, 255, 255, 0.9), transparent 70%),
-    linear-gradient(160deg, #f4e9f8, #ead9f3);
-  border-color: rgba(167, 127, 196, 0.55);
-}
-
-/* Light navigation stays nearly solid so it reads apart from the sunlit art behind the page. */
-:root[data-theme='light'] body .side {
-  border-right: 1px solid rgba(167, 127, 196, 0.3);
-  box-shadow: 4px 0 24px rgba(110, 70, 130, 0.07);
-}
-:root[data-theme='light'] body .topbar {
-  background: rgba(255, 255, 255, 0.97);
-  border-bottom: 1px solid rgba(167, 127, 196, 0.28);
-  box-shadow: 0 4px 20px rgba(110, 70, 130, 0.06);
-}
-@media (min-width: 601px) {
-  :root[data-theme='light'] body .topbar {
-    position: relative;
-    z-index: 2;
-  }
-}
-:root[data-theme='light'] body .mobile-nav {
-  background: rgba(255, 255, 255, 0.98);
-  border-top-color: rgba(167, 127, 196, 0.3);
-}
-
 /* Light readability: heavier Mali strokes, near-solid surfaces over the art, no faded labels. */
 :root[data-theme='light'] body {
   font-weight: 500;
@@ -1092,12 +736,6 @@ html.theme-fade *::after {
 :root[data-theme='light'] body .card,
 :root[data-theme='light'] body .stat {
   background: rgba(255, 255, 255, 0.95);
-}
-:root[data-theme='light'] body .nav-group {
-  color: var(--muted);
-}
-:root[data-theme='light'] body .flower-card:not(.on) {
-  background: radial-gradient(ellipse at 50% 15%, rgba(157, 112, 189, 0.1), transparent 75%), rgba(255, 255, 255, 0.93);
 }
 :root[data-theme='light'] body input::placeholder {
   color: rgba(var(--rgb-muted), 0.85);
@@ -1108,22 +746,14 @@ html.theme-fade *::after {
 :root {
   --side-art-left: url('/assets/brand/moonlit-side-left.webp');
   --side-art-right: url('/assets/brand/moonlit-side-right.webp');
-  --side-solid: #140f1d;
-  --plant-opacity: 0.7;
   --art-glow: 1.14;
   --art-soft: 0.45;
 }
 :root[data-theme='light'] {
   --side-art-left: url('/assets/brand/sunlit-side-left.webp');
   --side-art-right: url('/assets/brand/sunlit-side-right.webp');
-  --side-solid: linear-gradient(180deg, #ffffff, #f7eef7);
-  --plant-opacity: 0.9;
   --art-glow: 1.05;
   --art-soft: 0.55;
-}
-.app-shell {
-  position: relative;
-  z-index: 1;
 }
 /* The art fills only the gutters beside the 1180px content column and fades into it, so it never sits under a card.
    Gutter = (viewport - sidebar - content) / 2 + the content side padding (36px). Too narrow (laptops) = hidden. */
@@ -1203,62 +833,6 @@ body::after {
   }
 }
 
-/* The sidebar is solid in both themes, with the same hand-drawn plant at its foot swaying gently. */
-:root body .side {
-  z-index: 2;
-  background: var(--side-solid);
-}
-:root body .topbar {
-  position: relative;
-  z-index: 2;
-  background: var(--side-solid);
-}
-@media (max-width: 600px) {
-  :root body .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-  }
-  /* The phone drawer must sit above its scrim (z-index 39), or taps on its links hit the scrim. */
-  :root body .side {
-    z-index: 40;
-  }
-}
-:root:not([data-theme='light']) body .side {
-  border-right: 1px solid rgba(143, 108, 134, 0.28);
-  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
-}
-body .side-foot {
-  position: relative;
-}
-body .side-foot::before {
-  content: '';
-  position: absolute;
-  left: -14px;
-  bottom: calc(100% + 4px);
-  width: 118px;
-  height: 292px;
-  pointer-events: none;
-  background: url('/assets/brand/side-plant.webp') left bottom / contain no-repeat;
-  opacity: var(--plant-opacity);
-  transform-origin: 10% 100%;
-  animation: plant-sway 7s ease-in-out infinite alternate;
-  z-index: -1;
-}
-@keyframes plant-sway {
-  from {
-    transform: rotate(-1.6deg);
-  }
-  to {
-    transform: rotate(1.8deg) translateY(-2px);
-  }
-}
-@media (max-height: 860px) {
-  body .side-foot::before {
-    display: none;
-  }
-}
-
 // ลดการเคลื่อนไหวตามการตั้งค่าของผู้ใช้
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1279,12 +853,8 @@ body .side-foot::before {
     animation: none !important;
     background: rgba(var(--rgb-purple), 0.2);
   }
-  .ambient {
-    display: none;
-  }
   body::before,
-  body::after,
-  body .side-foot::before {
+  body::after {
     animation: none !important;
   }
 }
@@ -1292,18 +862,15 @@ body .side-foot::before {
 /* Windows High Contrast (forced colors) drops backgrounds and custom colors, so invalid and selected states get a shape too. */
 // ปรับการแสดงผลเมื่อระบบเปิดโหมดคอนทราสต์สูง
 @media (forced-colors: active) {
-  .is-invalid,
-  input[aria-invalid='true'],
-  select[aria-invalid='true'],
-  textarea[aria-invalid='true'] {
+  input.ng-invalid.ng-touched,
+  select.ng-invalid.ng-touched,
+  textarea.ng-invalid.ng-touched {
     border: 2px dashed CanvasText !important;
   }
   [aria-pressed='true'],
   [aria-selected='true'],
   [aria-current='page'],
-  .nav-link.active,
-  .tabs button.on,
-  tbody tr.selected {
+  .tabs button.on {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }

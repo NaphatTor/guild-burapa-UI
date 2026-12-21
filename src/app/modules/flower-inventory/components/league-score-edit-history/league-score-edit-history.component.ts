@@ -54,6 +54,19 @@ export class LeagueScoreEditHistoryComponent implements OnChanges, OnDestroy {
     return [...(this.overview?.rounds ?? [])].sort((a, b) => b.roundNo - a.roundNo);
   }
 
+  /** ปิดปุ่มโหลดใหม่ระหว่างโหลด หรือเมื่อยังไม่มีรอบให้เลือก */
+  get reloadDisabled(): boolean {
+    return this.loading || this.roundControl.value === null;
+  }
+  /** ได้ภาพรวมแล้วแต่ยังไม่มีรอบแข่งเลย */
+  get showNoRounds(): boolean {
+    return !!this.overview && !this.rounds.length;
+  }
+  /** โหลดประวัติของรอบนี้เสร็จแล้วแต่ไม่มีรายการแก้ */
+  get showEmptyHistory(): boolean {
+    return this.loaded && !this.entries.length;
+  }
+
   /** เลือกรอบเริ่มต้น (รอบใหม่สุด) เมื่อได้ overview และโหลดใหม่ทุกครั้งที่แท็บถูกเปิด */
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['overview']) {

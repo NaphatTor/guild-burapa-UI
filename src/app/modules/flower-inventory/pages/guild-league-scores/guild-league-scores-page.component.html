@@ -10,26 +10,26 @@
     type="button"
     role="tab"
     *ngFor="let item of tabs"
-    [id]="'league-tab-' + item.key"
-    [attr.aria-controls]="'league-panel-' + item.key"
-    [attr.aria-selected]="tab === item.key"
-    [attr.tabindex]="tab === item.key ? 0 : -1"
-    [class.on]="tab === item.key"
+    [id]="item.tabId"
+    [attr.aria-controls]="item.panelId"
+    [attr.aria-selected]="isSelected(item.key)"
+    [attr.tabindex]="tabIndexFor(item.key)"
+    [class.on]="isSelected(item.key)"
     (click)="select(item.key)"
   >
     {{ item.text }}
   </button>
 </div>
 <!-- แท็บภาพรวม แสดงรายชื่อสมาชิกและส่งข้อมูลภาพรวมให้หน้าหลัก -->
-<div id="league-panel-overview" role="tabpanel" aria-labelledby="league-tab-overview" [hidden]="tab !== 'overview'">
-  <app-league-member-standings #roster (overviewChange)="overview = $event"></app-league-member-standings>
+<div id="league-panel-overview" role="tabpanel" aria-labelledby="league-tab-overview" [hidden]="isPanelHidden('overview')">
+  <app-league-member-standings #roster (overviewChange)="onOverviewChange($event)"></app-league-member-standings>
 </div>
 <!-- แท็บบันทึกผล รอให้ภาพรวมพร้อมก่อนเปิดเครื่องมือบันทึกของแอดมิน -->
-<div id="league-panel-record" role="tabpanel" aria-labelledby="league-tab-record" [hidden]="tab !== 'record'">
-  <div class="message loading-line" role="status" *ngIf="!overview && !roster.errorMessage">
+<div id="league-panel-record" role="tabpanel" aria-labelledby="league-tab-record" [hidden]="isPanelHidden('record')">
+  <div class="message loading-line" role="status" *ngIf="showWaitingForOverview">
     <span class="spinner" aria-hidden="true"></span>{{ 'league.waiting' | translate }}
   </div>
-  <div class="error" role="alert" *ngIf="!overview && roster.errorMessage">
+  <div class="error" role="alert" *ngIf="showOverviewError">
     {{ roster.errorMessage }}
     <button class="outline" type="button" (click)="roster.load()">{{ 'common.retryLoad' | translate }}</button>
   </div>
@@ -40,6 +40,6 @@
   ></app-league-score-management>
 </div>
 <!-- แท็บประวัติ ส่งข้อมูลรอบและบอกส่วนประวัติว่าแท็บกำลังเปิดอยู่ -->
-<div id="league-panel-history" role="tabpanel" aria-labelledby="league-tab-history" [hidden]="tab !== 'history'">
-  <app-league-score-edit-history [overview]="overview" [active]="tab === 'history'"></app-league-score-edit-history>
+<div id="league-panel-history" role="tabpanel" aria-labelledby="league-tab-history" [hidden]="isPanelHidden('history')">
+  <app-league-score-edit-history [overview]="overview" [active]="isSelected('history')"></app-league-score-edit-history>
 </div>

@@ -1,5 +1,6 @@
 import type { RoundStandings, ScoreChangeAction, ScoreValue, StandingEntry } from '../../core/api/api.models';
 import { formatNumber, thaiDate } from './league-score-and-donation-display';
+import { translate } from '../../core/i18n/translate';
 
 /**
  * Pure text helpers for the league summary, rank lines and edit history. Ranks and movement come from the API
@@ -7,8 +8,18 @@ import { formatNumber, thaiDate } from './league-score-and-donation-display';
  */
 
 /** ชื่อที่แสดง: ชื่อในเกม (ชื่อเล่น) */
-export function displayName(entry: { gameName: string; nickname: string | null }): string {
+export function displayName(entry: { gameName: string; nickname?: string | null }): string {
   return entry.nickname ? `${entry.gameName} (${entry.nickname})` : entry.gameName;
+}
+
+/** อันดับของรอบนี้ยังเป็นแบบชั่วคราว เพราะยังบันทึกผลไม่ครบทุกคน */
+export function isProvisional(standings: RoundStandings | null): boolean {
+  return !!standings && !standings.complete;
+}
+
+/** ต่อท้าย "(ชั่วคราว)" หลังอันดับชั่วคราว (อันดับที่ครบแล้วได้ข้อความว่าง) */
+export function provisionalSuffix(standings: RoundStandings | null): string {
+  return isProvisional(standings) ? translate('common.provisionalSuffix') : '';
 }
 
 /** รอบที่ยังไม่มีผลบันทึกเลย: ไม่ให้คัดลอกสรุป */

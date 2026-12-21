@@ -9,21 +9,21 @@
         {{ 'common.roundWithDate' | translate: { round: round.roundNo, date: thaiDate(round.date) } }}
       </option>
     </select>
-    <button type="button" class="outline small" (click)="load()" [disabled]="loading || roundControl.value === null">
+    <button type="button" class="outline small" (click)="load()" [disabled]="reloadDisabled">
       {{ 'scoreHistory.reload' | translate }}
     </button>
   </div>
   <p class="hint">{{ 'scoreHistory.hint' | translate }}</p>
 
   <!-- ข้อความตามสถานะ เช่น ไม่มีรอบ กำลังโหลด หรือโหลดไม่สำเร็จ -->
-  <div class="empty" *ngIf="overview && !rounds.length">{{ 'common.noRoundsYet' | translate }}</div>
+  <div class="empty" *ngIf="showNoRounds">{{ 'common.noRoundsYet' | translate }}</div>
   <div class="message loading-line" role="status" *ngIf="loading">
     <span class="spinner" aria-hidden="true"></span>{{ 'scoreHistory.loading' | translate: { round: roundControl.value } }}
   </div>
   <div class="error" role="alert" *ngIf="errorMessage">
     {{ errorMessage }} <button class="outline" type="button" (click)="load()">{{ 'common.tryAgain' | translate }}</button>
   </div>
-  <div class="empty" *ngIf="loaded && !entries.length">{{ 'scoreHistory.empty' | translate: { round: roundControl.value } }}</div>
+  <div class="empty" *ngIf="showEmptyHistory">{{ 'scoreHistory.empty' | translate: { round: roundControl.value } }}</div>
 
   <!-- ตารางรายการแก้คะแนนที่ได้จากรอบที่เลือก -->
   <div class="table-wrap" *ngIf="entries.length">

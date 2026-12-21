@@ -1,0 +1,123 @@
+<!-- แผงวางรายชื่อและคะแนน: ช่องวางข้อความ ปุ่มตรวจ และตัวอย่างก่อนบันทึก -->
+<div class="paste" role="region" aria-labelledby="paste-title">
+  <h3 id="paste-title">{{ 'perfAdmin.pasteTitle' | translate: { round: roundNo } }}</h3>
+  <label for="paste-text">{{ 'perfAdmin.pasteSource' | translate }}</label>
+  <p class="hint">
+    {{ 'perfAdmin.pasteFormatIntro' | translate }} <code>{{ 'perfAdmin.pasteFormatTab' | translate }}</code>
+    {{ 'perfAdmin.pasteFormatCopied' | translate }} <code>{{ 'perfAdmin.pasteFormatComma' | translate }}</code>
+    {{ 'perfAdmin.pasteFormatOrTable' | translate }} <code>{{ 'perfAdmin.pasteFormatTable' | translate }}</code>
+    {{ 'perfAdmin.pasteFormatRules' | translate }}
+  </p>
+  <textarea
+    id="paste-text"
+    rows="8"
+    autocomplete="off"
+    [formControl]="draft.text"
+    [placeholder]="'perfAdmin.pastePlaceholder' | translate"
+  ></textarea>
+  <div class="actions">
+    <button type="button" class="outline" [disabled]="busy" (click)="closed.emit()">
+      {{ 'perfAdmin.backToSingles' | translate }}
+    </button>
+    <button
+      type="button"
+      class="outline"
+      [disabled]="clearDisabled"
+      (click)="clear()"
+    >
+      {{ 'perfAdmin.clearText' | translate }}
+    </button>
+    <button type="button" class="primary" [disabled]="checkDisabled" (click)="check()">
+      {{ checkLabelKey | translate }}
+    </button>
+  </div>
+  <p class="hint" role="status" *ngIf="draft.note">{{ draft.note }}</p>
+  <div class="notice warn" role="status" *ngIf="showStaleNotice">
+    {{ 'perfAdmin.textChanged' | translate }}
+  </div>
+
+  <!-- ตัวอย่างข้อมูลที่แปะมา ตรวจชื่อที่จับคู่และแก้แถวที่มีปัญหาก่อนบันทึก -->
+  <ng-container *ngIf="draft.rows.length">
+    <p class="hint paste-summary" role="status">
+      {{ summaryText }}
+    </p>
+    <div class="table-wrap">
+      <table class="paste-table">
+        <caption class="sr-only">
+          {{
+            'perfAdmin.previewCaption' | translate: { round: roundNo }
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'common.save' | translate }}</th>
+            <th scope="col">{{ 'perfAdmin.colLine' | translate }}</th>
+            <th scope="col">{{ 'perfAdmin.colPastedName' | translate }}</th>
+            <th scope="col">{{ 'common.member' | translate }}</th>
+            <th scope="col" class="num">{{ 'perfAdmin.colOldScore' | translate }}</th>
+            <th scope="col" class="num">{{ 'perfAdmin.colNewScore' | translate }}</th>
+            <th scope="col">{{ 'common.status' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of draft.rows; trackBy: trackLine" [class]="rowClass(row)">
+            <td>
+              <input
+                type="checkbox"
+                [id]="includeId(row)"
+                [attr.aria-label]="'perfAdmin.saveLine' | translate: { line: row.lineNo }"
+                [checked]="isIncluded(row)"
+                [disabled]="includeDisabled(row)"
+                (change)="onIncludeChange(row, $event)"
+              />
+            </td>
+            <td>{{ row.lineNo }}</td>
+            <td class="pasted">{{ pastedText(row) }}</td>
+            <td>
+              <ng-container *ngIf="isMatchedAutomatically(row)"
+                ><span>{{ matchedMemberName(row) }}</span></ng-container
+              >
+              <ng-container *ngIf="needsMemberChoice(row)">
+                <label class="sr-only" [for]="memberSelectId(row)">{{
+                  'perfAdmin.chooseMemberForLine' | translate: { line: row.lineNo }
+                }}</label>
+                <select
+                  [id]="memberSelectId(row)"
+                  #pasteMember
+                  (change)="chooseMember(row, pasteMember.value)"
+                  [disabled]="editingLocked"
+                  required
+                >
+                  <option value="" [selected]="hasNoMemberChosen(row)">
+                    — {{ choosePlaceholderKey(row) | translate }} —
+                  </option>
+                  <option *ngFor="let choice of row.choices" [value]="choice.memberId" [selected]="isChosenMember(row, choice)">{{ choice.name }}</option>
+                </select>
+              </ng-container>
+              <span *ngIf="hasNoNameToMatch(row)">—</span>
+            </td>
+            <td class="num">{{ draft.oldScoreText(row) }}</td>
+            <td class="num">{{ newScoreText(row) }}</td>
+            <td class="status">
+              <span *ngIf="statusLabelKey(row) as statusKey">{{ statusKey | translate }}</span>
+              <ul class="problems" *ngIf="draft.problems(row).length">
+                <li *ngFor="let problem of draft.problems(row)">{{ problem }}</li>
+              </ul>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button
+        type="button"
+        class="primary"
+        [disabled]="confirmDisabled"
+        (click)="confirmed.emit()"
+      >
+        <span class="spinner" *ngIf="busy" aria-hidden="true"></span
+        >{{ 'perfAdmin.confirmPasteSave' | translate: { round: roundNo, count: draft.toSave.length } }}
+      </button>
+    </div>
+  </ng-container>
+</div>

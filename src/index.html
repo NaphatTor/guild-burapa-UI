@@ -16,7 +16,9 @@
       try {
         var t = localStorage.getItem('gb-theme');
         if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
-      } catch (e) {}
+      } catch (e) {
+        console.debug('Could not restore initial theme', e instanceof Error ? e.name : typeof e);
+      }
     </script>
   </head>
   <!-- Angular จะวาดแอปทั้งหมดลงใน app-root ตรงนี้ -->

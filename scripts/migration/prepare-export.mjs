@@ -16,7 +16,12 @@ export function prepareExport(starterMembers, starterFlowers, snapshots = [], no
       if (raw === null) { warnings.push(`MISSING_${target.toUpperCase()}:file#${index + 1}`); continue; }
       if (typeof raw !== 'string') throw new Error(`INVALID_RAW_STORAGE:file#${index + 1}/${target}`);
       let value;
-      try { value = JSON.parse(raw); } catch { throw new Error(`MALFORMED_JSON:file#${index + 1}/${target}`); }
+      try {
+        value = JSON.parse(raw);
+      } catch (error) {
+        console.error('Migration snapshot JSON could not be parsed', error instanceof Error ? error.name : typeof error);
+        throw new Error(`MALFORMED_JSON:file#${index + 1}/${target}`);
+      }
       if (!Array.isArray(value)) throw new Error(`EXPECTED_ARRAY:file#${index + 1}/${target}`);
       if (target === 'members') value.forEach((record, row) => add(record, `file#${index + 1}/members/${row}`));
       else flowers.push(...value);

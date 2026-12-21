@@ -1,0 +1,33 @@
+<section class="card">
+  <div class="section-bar">
+    <h2>{{ 'registrations.title' | translate }}</h2>
+    <button type="button" class="outline" [disabled]="actionsDisabled" (click)="load()">
+      {{ 'registrations.reload' | translate }}
+    </button>
+  </div>
+  <p class="hint">{{ 'registrations.hint' | translate }}</p>
+  <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="notice" *ngIf="message" role="status">{{ message }}</p>
+  <p *ngIf="busy" role="status">{{ 'registrations.busy' | translate }}</p>
+  <p class="hint" *ngIf="showEmptyState">{{ 'registrations.empty' | translate }}</p>
+  <form *ngFor="let row of rows; trackBy: trackRegistration" [formGroup]="approvalForms[row.uid]" (ngSubmit)="approve(row)">
+    <fieldset [disabled]="actionsDisabled">
+      <legend>{{ row.gameName }} · {{ row.email }}</legend>
+      <label [for]="usernameInputId(row)">{{ 'registrations.username' | translate }}</label>
+      <input
+        [id]="usernameInputId(row)"
+        formControlName="username"
+        [readOnly]="hasRequestedUsername(row)"
+        [maxlength]="limits.usernameMax"
+      />
+      <label [for]="memberInputId(row)">{{ 'registrations.memberId' | translate }}</label>
+      <input
+        [id]="memberInputId(row)"
+        formControlName="memberId"
+        list="admin-member-ids"
+      />
+      <button class="primary" type="submit">{{ 'registrations.approve' | translate }}</button>
+      <button class="outline" type="button" (click)="reject(row)">{{ 'registrations.reject' | translate }}</button>
+    </fieldset>
+  </form>
+</section>

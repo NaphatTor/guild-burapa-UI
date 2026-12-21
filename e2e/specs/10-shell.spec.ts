@@ -91,7 +91,13 @@ test.describe('shell: theme toggle (B9, K49)', () => {
   });
 
   test('I22 the saved theme is applied before the app boots (no flash)', async ({ page }) => {
-    await page.addInitScript(() => { try { localStorage.setItem('gb-theme', 'light'); } catch { /* ignore */ } });
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem('gb-theme', 'light');
+      } catch (error) {
+        console.debug('Could not set E2E theme', error instanceof Error ? error.name : typeof error);
+      }
+    });
     await page.goto('/auth/login');
     const atDomReady = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     expect(atDomReady).toBe('light');

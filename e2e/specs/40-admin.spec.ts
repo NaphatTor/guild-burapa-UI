@@ -23,12 +23,6 @@ async function uiCreateAccount(page: Page, username: string, password: string, r
   await c.getByRole('button', { name: 'สร้างบัญชี', exact: true }).click();
 }
 
-/** Memberid out of the success text "(memberId: xxx)". */
-const memberIdFrom = async (page: Page) => {
-  const t = (await card(page, 'สร้างสมาชิก').locator('.success').innerText());
-  return /memberId: (\S+)\)/.exec(t)![1];
-};
-
 test.describe('admin page', () => {
   let token: string;
   test.beforeAll(async () => { token = await adminToken(); });

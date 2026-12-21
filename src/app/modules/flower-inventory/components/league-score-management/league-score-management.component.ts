@@ -8,7 +8,7 @@ import {
   OnDestroy,
   Output,
 } from '@angular/core';
-import { FormBuilder, FormControl } from '@angular/forms';
+import { FormBuilder, FormControl, Validators } from '@angular/forms';
 import { Observable, Subscription, concat, tap, toArray } from 'rxjs';
 import { PerformanceApiService } from '../../../../core/api/performance-api.service';
 import { toApiError } from '../../../../core/api/api-error';
@@ -20,11 +20,15 @@ import type {
   ScoreWrite,
 } from '../../../../core/api/api.models';
 import { formatNumber, thaiDate, todayIso } from '../../../../shared/performance/league-score-and-donation-display';
-import { stripDigitGrouping } from '../../../../shared/validation/integer-range.directive';
-import { matchByGameName, parsePastedScores, type PasteParseIssue } from '../../../../shared/performance/pasted-league-score-parser';
+import { integerRange, stripDigitGrouping } from '../../../../shared/validation/integer-range.directive';
+import { MAX_SCORE, type EntryKind } from '../../../../shared/performance/league-score-entry';
+import { PastedScoresDraft } from './league-score-paste/pasted-scores-draft';
+import { searchKey } from '../../../../shared/utils/search-text';
+import { nextTabIndex, rovingTabIndex } from '../../../../shared/utils/tab-keys';
+import { displayName } from '../../../../shared/performance/league-standings-and-history-formatters';
+import { translate, type I18nKey } from '../../../../core/i18n/translate';
 
 export type AdminTab = 'scores' | 'round' | 'donation' | 'threshold';
-type EntryKind = ScoreKind | '';
 
 export interface ScoreFormRow {
   memberId: string;
@@ -32,35 +36,24 @@ export interface ScoreFormRow {
   /** ชื่อในเกมล้วน ใช้จับคู่ตอนวางรายชื่อและคะแนน */
   gameName: string;
   kind: EntryKind;
-  score: string;
+  scoreControl: FormControl<string>;
   originalKind: EntryKind;
   originalScore: string;
 }
 
-/** หนึ่งบรรทัดในตัวอย่างก่อนบันทึกของ “วางรายชื่อและคะแนน” */
-export interface PastePreviewRow {
-  lineNo: number;
-  text: string;
-  name: string;
-  scoreText: string;
-  score: number | null;
-  parseIssue: PasteParseIssue | null;
-  /** จำนวนสมาชิกที่ชื่อในเกมตรงกับชื่อที่วาง (0 = ไม่พบ, >1 = ชื่อซ้ำกันหลายคน) */
-  matchCount: number;
-  /** สมาชิกที่ให้แอดมินเลือกเองเมื่อจับคู่อัตโนมัติไม่ได้ (คนที่ชื่อตรง หรือทุกคนถ้าไม่พบ) */
-  choices: { memberId: string; name: string }[];
-  /** สมาชิกที่จะบันทึก ('' = ยังไม่ได้เลือก) */
-  memberId: string;
-  /** แอดมินเลือกให้บันทึกแถวนี้ (ติ๊กออก = ข้าม) */
-  include: boolean;
-}
-
 const MAX_BATCH = 200;
 /** Limits the API enforces (PerformanceRequests): a score or threshold up to 10,000,000 and a round number up to 100,000. */
-const MAX_SCORE = 10_000_000;
 const MAX_ROUND_NO = 100_000;
 /** Donation totals: up to 12 digits (999,999,999,999), well inside the exact integer range of a JS number. */
 const MAX_DONATION_DIGITS = 12;
+const dateValidators = [Validators.required, Validators.pattern(/^\d{4}-\d{2}-\d{2}$/)];
+/** ช่องคะแนนและเลขรอบรับได้ไม่เกิน 8 หลัก (ไม่นับคอมมา) */
+const NUMBER_INPUT_MAX_DIGITS = 8;
+/** รอบแข่งจัดทุกสัปดาห์ รอบใหม่จึงตั้งวันที่ล่วงหน้า 7 วันจากรอบล่าสุด */
+const DAYS_BETWEEN_ROUNDS = 7;
+/** ข้อความเตือนคะแนนผิดบอกชื่อไม่เกินเท่านี้ ที่เหลือบอกเป็นจำนวน */
+const INVALID_NAMES_SHOWN = 3;
+const scoreValidators = [Validators.required, Validators.pattern(/\S/), integerRange(0, MAX_SCORE, NUMBER_INPUT_MAX_DIGITS)];
 
 /** ADMIN tools. Every write goes to the API, which checks the ADMIN role again. */
 @Component({
@@ -85,45 +78,52 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   rowsLoading = false;
   /** Loading the rows of the chosen round failed; shown inside the sheet with a retry button. */
   rowsError = '';
-  /** Set after a save was blocked by invalid scores, so only then are the bad inputs marked aria-invalid. */
-  scoresChecked = false;
   private readonly formBuilder = new FormBuilder().nonNullable;
   readonly newRoundForm = this.formBuilder.group(
-    { roundNo: this.formBuilder.control('1', { updateOn: 'change' }), date: '' },
+    {
+      roundNo: this.formBuilder.control('1', {
+        updateOn: 'change',
+        validators: [Validators.required, Validators.pattern(/\S/), integerRange(1, MAX_ROUND_NO, NUMBER_INPUT_MAX_DIGITS)],
+      }),
+      date: ['', dateValidators],
+    },
     { updateOn: 'submit' },
   );
   readonly editRoundForm = this.formBuilder.group(
-    { roundNo: this.formBuilder.control(0, { updateOn: 'change' }), date: '' },
+    {
+      roundNo: this.formBuilder.control(0, { updateOn: 'change', validators: [Validators.required, Validators.min(1)] }),
+      date: ['', dateValidators],
+    },
     { updateOn: 'submit' },
   );
   readonly donationForm = this.formBuilder.group(
-    { memberId: this.formBuilder.control('', { updateOn: 'change' }), total: '', date: todayIso() },
+    {
+      memberId: this.formBuilder.control('', { updateOn: 'change', validators: Validators.required }),
+      total: ['', [Validators.required, Validators.pattern(/\S/), integerRange(0, 10 ** MAX_DONATION_DIGITS - 1, MAX_DONATION_DIGITS)]],
+      date: [todayIso(), dateValidators],
+    },
     { updateOn: 'submit' },
   );
-  readonly thresholdForm = this.formBuilder.group({ threshold: '' }, { updateOn: 'submit' });
+  readonly thresholdForm = this.formBuilder.group(
+    { threshold: ['', scoreValidators] },
+    { updateOn: 'submit' },
+  );
   /** The admin picked a date by hand; until then the date follows today each time the donation tab opens. */
   donationDateEdited = false;
   confirmLowerTotal = false;
   // Paste names and scores
   /** แผง “วางรายชื่อและคะแนน” เปิดอยู่ (ซ่อนรายการกรอกทีละคนชั่วคราว ข้อความที่วางไม่หายเมื่อปิด) */
   pasteOpen = false;
-  readonly pasteText = new FormControl('', { nonNullable: true });
-  /** ข้อความที่ใช้สร้างตัวอย่างล่าสุด null = ยังไม่ได้ตรวจ ถ้าต่างจาก pasteText ต้องตรวจใหม่ก่อนบันทึก */
-  pasteCheckedText: string | null = null;
-  /** รอบที่ตัวอย่างนี้ตรวจไว้ ถ้ารอบเปลี่ยนตัวอย่างใช้ไม่ได้แล้ว */
-  pasteRound = 0;
-  pasteRows: PastePreviewRow[] = [];
-  pasteNote = '';
-  /** คะแนนที่เก็บไว้ของแต่ละสมาชิก ณ ตอนตรวจ (ใช้แสดงคะแนนเดิมและตัดคนที่คะแนนเท่าเดิมออก) */
-  private pasteBaseline = new Map<string, { kind: EntryKind; score: string }>();
+  /** ข้อความที่วางและตัวอย่างที่ตรวจแล้ว ถือไว้ที่นี่เพื่อไม่ให้หายเมื่อปิดแผงหรือสลับแท็บ (แผงเป็น component ลูกที่ถูกสร้างใหม่) */
+  readonly pasteDraft = new PastedScoresDraft();
 
   readonly thaiDate = thaiDate;
-  readonly formatNumber = formatNumber;
-  readonly tabs: { key: AdminTab; text: string }[] = [
-    { key: 'scores', text: 'คะแนนรายรอบ' },
-    { key: 'round', text: 'สร้างรอบใหม่' },
-    { key: 'donation', text: 'ยอดบริจาค' },
-    { key: 'threshold', text: 'เกณฑ์ผ่าน' },
+  /** ปุ่มแท็บ พร้อม id ของปุ่มและ panel ที่ผูกกัน (aria-controls / aria-labelledby) */
+  readonly tabs: { key: AdminTab; text: string; tabId: string; panelId: string }[] = [
+    { key: 'scores', text: 'คะแนนรายรอบ', tabId: 'admin-tab-scores', panelId: 'admin-panel-scores' },
+    { key: 'round', text: 'สร้างรอบใหม่', tabId: 'admin-tab-round', panelId: 'admin-panel-round' },
+    { key: 'donation', text: 'ยอดบริจาค', tabId: 'admin-tab-donation', panelId: 'admin-panel-donation' },
+    { key: 'threshold', text: 'เกณฑ์ผ่าน', tabId: 'admin-tab-threshold', panelId: 'admin-panel-threshold' },
   ];
   readonly kinds: { key: ScoreKind; text: string }[] = [
     { key: 'SCORE', text: 'คะแนน' },
@@ -159,7 +159,7 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     const nextRoundNo = newest ? newest.roundNo + 1 : 1;
     if (nextRoundNo !== this.seededRoundNo) {
       this.seededRoundNo = nextRoundNo;
-      this.newRoundForm.setValue({ roundNo: String(nextRoundNo), date: newest ? this.addDays(newest.date, 7) : todayIso() });
+      this.newRoundForm.setValue({ roundNo: String(nextRoundNo), date: newest ? this.addDays(newest.date, DAYS_BETWEEN_ROUNDS) : todayIso() });
     }
     if (overview.passThreshold !== this.seededThreshold) {
       this.seededThreshold = overview.passThreshold;
@@ -196,20 +196,19 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   }
   /** เลขรอบใหม่ที่กรอก ถ้าเป็นจำนวนเต็มตั้งแต่ 1 (ไม่เกิน 8 หลัก) หรือ null ถ้ายังว่างหรือไม่ถูกต้อง */
   get newRoundNoValue(): number | null {
-    // Same parsing as the live field check (appIntegerRange): "1,000" is a valid round number, not an empty one.
-    const text = stripDigitGrouping(this.newRoundForm.controls.roundNo.value);
-    return /^\d{1,8}$/.test(text) && Number(text) >= 1 && Number(text) <= MAX_ROUND_NO ? Number(text) : null;
+    const roundNo = this.newRoundForm.controls.roundNo;
+    return roundNo.valid ? Number(stripDigitGrouping(roundNo.value)) : null;
   }
   /** ชื่อที่แสดง: ชื่อในเกม และชื่อเล่นในวงเล็บถ้ามี */
   memberName(member: MemberPerformance): string {
-    return member.nickname ? `${member.gameName} (${member.nickname})` : member.gameName;
+    return displayName(member);
   }
 
   /** แถวที่ผู้ดูแลแก้แล้วต่างจากค่าที่เก็บไว้ (ประเภทเปลี่ยน หรือคะแนนเปลี่ยน) ส่งเฉพาะแถวเหล่านี้ตอนบันทึก */
   get dirtyRows(): ScoreFormRow[] {
     return this.rows.filter(
       (row) =>
-        row.kind !== row.originalKind || (row.kind === 'SCORE' && stripDigitGrouping(row.score) !== row.originalScore),
+        row.kind !== row.originalKind || (row.kind === 'SCORE' && stripDigitGrouping(row.scoreControl.value) !== row.originalScore),
     );
   }
   /** จำนวนแถวที่แก้ค้างอยู่ ใช้เปิดปุ่มบันทึกและกันการโหลดทับ */
@@ -222,36 +221,156 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   }
   /** แถวที่เลือกประเภทคะแนนแต่กรอกตัวเลขไม่ถูกต้อง ใช้บล็อกการบันทึก */
   get invalidRows(): ScoreFormRow[] {
-    return this.rows.filter((row) => row.kind === 'SCORE' && !this.validScore(row.score));
-  }
-  /** แถวนี้ถูกบล็อกการบันทึกเพราะคะแนนไม่ถูกต้อง (แสดงหลังกดบันทึกแล้วเท่านั้น) ใช้ตั้ง aria-invalid */
-  isInvalid(row: ScoreFormRow): boolean {
-    return this.scoresChecked && row.kind === 'SCORE' && !this.validScore(row.score);
+    return this.rows.filter((row) => this.hasBadScore(row));
   }
   /** ข้อความที่พิมพ์ค้นหาชื่อสมาชิกเหนือรายการคะแนน (กรองเฉพาะการแสดงผล ไม่กระทบการบันทึก) */
   readonly memberQuery = new FormControl('', { nonNullable: true });
   /** แถวที่ตรงกับคำค้น (ไม่สนตัวพิมพ์เล็กใหญ่) ถ้าไม่พิมพ์อะไรแสดงทุกแถว แถวที่ซ่อนยังอยู่ใน rows จึงยังนับและบันทึกตามปกติ */
   get visibleRows(): ScoreFormRow[] {
     /** NFC + ตัดช่องว่างทั้งหมด + ตัวพิมพ์เล็ก ให้ตรงกับช่องค้นหาในแท็บภาพรวมและหน้าคลังดอกไม้ ("เสี่ยว ฮวา" เจอ "เสี่ยวฮวา") */
-    const normalize = (value: string) => value.normalize('NFC').replace(/\s/gu, '').toLocaleLowerCase();
-    const query = normalize(this.memberQuery.value);
-    return query ? this.rows.filter((row) => normalize(row.name).includes(query)) : this.rows;
+    const query = searchKey(this.memberQuery.value);
+    return query ? this.rows.filter((row) => searchKey(row.name).includes(query)) : this.rows;
   }
-  /** Limits handed to appIntegerRange so the live check uses the same bounds as the save-time check. */
+  /** Maximum score shown in the validation message. */
   readonly maxScore = MAX_SCORE;
-  readonly maxRoundNo = MAX_ROUND_NO;
-  readonly maxDonation = 10 ** MAX_DONATION_DIGITS - 1;
   /** คะแนนที่พิมพ์อยู่ไม่ใช่จำนวนเต็ม 0..MAX_SCORE: ใช้เตือนทันทีใต้ช่อง (ไม่ผูกกับการกดบันทึก) */
   hasBadScore(row: ScoreFormRow): boolean {
-    return row.kind === 'SCORE' && !this.validScore(row.score);
+    return row.kind === 'SCORE' && row.scoreControl.invalid;
   }
   /** คะแนนที่กรอกต่ำกว่าเกณฑ์ผ่านหรือไม่ (เฉพาะคะแนนที่กรอกถูกต้อง) ใช้เตือนในฟอร์ม */
   isBelow(row: ScoreFormRow): boolean {
     return (
       row.kind === 'SCORE' &&
-      this.validScore(row.score) &&
-      Number(stripDigitGrouping(row.score)) < (this.overview?.passThreshold ?? 0)
+      row.scoreControl.valid &&
+      Number(stripDigitGrouping(row.scoreControl.value)) < (this.overview?.passThreshold ?? 0)
     );
+  }
+
+  /** แท็บนี้คือแท็บที่เลือกอยู่ */
+  isTabSelected(tab: AdminTab): boolean {
+    return this.tab === tab;
+  }
+  /** เฉพาะแท็บที่เลือกอยู่กด Tab เข้าถึงได้ แท็บอื่นใช้ลูกศรแทน (WAI-ARIA tabs pattern) */
+  tabIndexFor(tab: AdminTab): number {
+    return rovingTabIndex(this.isTabSelected(tab));
+  }
+  /** ซ่อน panel ของแท็บที่ไม่ได้เลือก (ยัง mount ไว้ ฟอร์มที่กรอกค้างจึงไม่หาย) */
+  isPanelHidden(tab: AdminTab): boolean {
+    return !this.isTabSelected(tab);
+  }
+  /** มีรอบแข่งอย่างน้อยหนึ่งรอบ */
+  get hasRounds(): boolean {
+    return !!this.overview?.rounds?.length;
+  }
+  /** มีคะแนนที่แก้ไว้แต่ยังไม่ได้บันทึก */
+  get hasUnsavedEdits(): boolean {
+    return this.dirtyCount > 0;
+  }
+  /** ห้ามเปลี่ยนรอบระหว่างบันทึก มีคะแนนค้าง หรือเปิดโหมดวางอยู่ */
+  get roundSelectDisabled(): boolean {
+    return this.busy || this.hasUnsavedEdits || this.pasteOpen;
+  }
+  /** รอบนี้คือรอบที่กำลังกรอกคะแนน */
+  isRecordingRound(round: CompetitionRound): boolean {
+    return round.roundNo === this.roundNo;
+  }
+  /** ความคืบหน้าการบันทึกของรอบและเกณฑ์ผ่าน */
+  get progressText(): string {
+    return translate('perfAdmin.progress', {
+      recorded: this.recordedCount,
+      total: this.rows.length,
+      threshold: formatNumber(this.overview?.passThreshold),
+    });
+  }
+  /** โหลดแถวของรอบเสร็จและไม่มี error */
+  get rowsReady(): boolean {
+    return !this.rowsLoading && !this.rowsError;
+  }
+  /** โหลดแถวเสร็จและมีสมาชิกให้กรอกคะแนน */
+  get hasLoadedRows(): boolean {
+    return this.rowsReady && this.rows.length > 0;
+  }
+  /** ปุ่มเปิดโหมดวางรายชื่อและคะแนน (ซ่อนเมื่อเปิดอยู่แล้ว) */
+  get showPasteOpener(): boolean {
+    return !this.pasteOpen && this.hasLoadedRows;
+  }
+  /** มีข้อความที่วางค้างไว้ และไม่มีคะแนนที่แก้ค้าง */
+  get showPasteDraftHint(): boolean {
+    return !this.dirtyCount && !!this.pasteDraft.text.value.trim();
+  }
+  /** พิมพ์ค้นหาชื่อสมาชิกอยู่ */
+  get hasMemberQuery(): boolean {
+    return !!this.memberQuery.value.trim();
+  }
+  /** จำนวนที่แสดงจากทั้งหมด และเตือนว่าคะแนนที่แก้ในแถวที่ซ่อนยังอยู่ */
+  get memberFilterSummaryText(): string {
+    return (
+      translate('perfAdmin.showingOf', { shown: this.visibleRows.length, total: this.rows.length }) +
+      (this.dirtyCount ? translate('perfAdmin.hiddenEditsKept') : '')
+    );
+  }
+  /** ค้นหาแล้วไม่พบสมาชิก */
+  get showMemberNotFound(): boolean {
+    return this.rowsReady && this.hasMemberQuery && !this.visibleRows.length;
+  }
+  /** ข้อความไม่พบสมาชิกตามคำค้น */
+  get memberNotFoundText(): string {
+    return translate('common.memberNotFoundQuery', { query: this.memberQuery.value.trim() });
+  }
+  /** id ของช่องคะแนนของสมาชิก (saveScores ใช้ย้าย focus ไปช่องที่ผิด) */
+  scoreInputId(row: ScoreFormRow): string {
+    return 'score-' + row.memberId;
+  }
+  /** ประเภทผลนี้คือที่เลือกไว้ในแถว */
+  isKindSelected(row: ScoreFormRow, kind: ScoreKind): boolean {
+    return row.kind === kind;
+  }
+  /** กติกาคะแนนที่กรอกได้ */
+  get scoreRuleText(): string {
+    return translate('perfAdmin.scoreRule', { max: formatNumber(this.maxScore) });
+  }
+  /** เตือนต่ำกว่าเกณฑ์ (คะแนน 0 ใช้ข้อความเฉพาะ) */
+  belowThresholdNoteKey(row: ScoreFormRow): I18nKey {
+    return row.scoreControl.value.trim() === '0' ? 'perfAdmin.zeroBelowThreshold' : 'perfAdmin.belowThreshold';
+  }
+  /** แถวเคยบันทึกไว้แต่ตอนนี้เลือกเป็นว่าง บันทึกแล้วจะล้างผลเดิม */
+  willClear(row: ScoreFormRow): boolean {
+    return row.kind === '' && row.originalKind !== '';
+  }
+  /** ปุ่มยกเลิก/บันทึก: ไม่มีอะไรแก้ หรือกำลังบันทึก */
+  get editActionsDisabled(): boolean {
+    return this.busy || !this.dirtyCount;
+  }
+  /** ข้อความปุ่มบันทึกคะแนน บอกจำนวนคนที่แก้ถ้ามี */
+  get saveScoresLabelText(): string {
+    return this.dirtyCount
+      ? translate('perfAdmin.saveRoundScoresCount', { round: this.roundNo, count: this.dirtyCount })
+      : translate('perfAdmin.saveRoundScores', { round: this.roundNo });
+  }
+  /** ข้อความปุ่มสร้างรอบ บอกเลขรอบเมื่อกรอกถูกต้อง */
+  get createRoundLabelText(): string {
+    const roundNo = this.newRoundNoValue;
+    return roundNo !== null ? translate('perfAdmin.createRoundNo', { round: roundNo }) : translate('perfAdmin.createRound');
+  }
+  /** สมาชิกที่เลือกเคยมียอดบริจาค */
+  get hasCurrentDonation(): boolean {
+    return this.currentDonation !== null;
+  }
+  /** ยอดบริจาคปัจจุบันของสมาชิกที่เลือก */
+  get currentDonationText(): string {
+    return translate('perfAdmin.currentDonation', { total: formatNumber(this.currentDonation) });
+  }
+  /** เตือนว่ายอดใหม่น้อยกว่ายอดเดิม */
+  get donationLowerText(): string {
+    return translate('perfAdmin.donationLower', { total: formatNumber(this.currentDonation) });
+  }
+  /** แก้ยอดบริจาคแล้ว ต้องยืนยันยอดที่ต่ำกว่าใหม่อีกครั้ง */
+  onDonationTotalInput(): void {
+    this.confirmLowerTotal = false;
+  }
+  /** แอดมินแก้วันที่เอง จึงไม่ตั้งเป็นวันนี้ให้อีกตอนเปิดแท็บ */
+  onDonationDateInput(): void {
+    this.donationDateEdited = true;
   }
 
   /** ยอดบริจาคสะสมปัจจุบันของสมาชิกที่เลือก หรือ null ถ้ายังไม่เคยบันทึก */
@@ -277,16 +396,12 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
 
   /** Arrow keys, Home and End move between the four tabs (WAI-ARIA tabs pattern); only the selected tab is in the Tab order. */
   onTabKey(event: KeyboardEvent): void {
-    const index = this.tabs.findIndex((item) => item.key === this.tab);
-    let next = index;
-    if (event.key === 'ArrowRight') next = (index + 1) % this.tabs.length;
-    else if (event.key === 'ArrowLeft') next = (index - 1 + this.tabs.length) % this.tabs.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = this.tabs.length - 1;
-    else return;
+    const next = nextTabIndex(event.key, this.tabs.findIndex((item) => item.key === this.tab), this.tabs.length);
+    if (next === null) return;
     event.preventDefault();
-    this.selectTab(this.tabs[next].key);
-    queueMicrotask(() => document.getElementById('admin-tab-' + this.tab)?.focus());
+    const nextTab = this.tabs[next];
+    this.selectTab(nextTab.key);
+    queueMicrotask(() => document.getElementById(nextTab.tabId)?.focus());
   }
 
   /** เปลี่ยนรอบที่แก้คะแนน แล้วโหลดฟอร์มของรอบนั้น */
@@ -301,8 +416,7 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     this.rowsRequest.unsubscribe();
     this.rowsLoading = false;
     this.rowsError = '';
-    this.scoresChecked = false;
-    if (this.pasteRound !== this.roundNo) this.resetPastePreview();
+    if (this.pasteDraft.round !== this.roundNo) this.pasteDraft.resetPreview(this.roundNo);
     if (!overview || !this.roundNo) {
       this.rows = [];
       return;
@@ -341,7 +455,8 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   cancelEdits(): void {
     this.rows.forEach((row) => {
       row.kind = row.originalKind;
-      row.score = row.originalScore;
+      row.scoreControl.reset(row.originalScore);
+      this.syncScoreControl(row);
     });
     this.errorMessage = '';
     this.loadRound();
@@ -362,13 +477,15 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   setKind(row: ScoreFormRow, kind: ScoreKind): void {
     if (kind === 'SCORE' && row.kind === 'SCORE') return;
     row.kind = row.kind === kind ? '' : kind;
-    if (kind !== 'SCORE') row.score = '';
+    if (kind !== 'SCORE') row.scoreControl.reset('');
+    this.syncScoreControl(row);
   }
 
   updateScore(row: ScoreFormRow, score: string): void {
-    row.score = score;
-    if (score.trim()) row.kind = 'SCORE';
-    else if (row.kind === 'SCORE') row.kind = '';
+    const kind = score.trim() ? 'SCORE' : row.kind === 'SCORE' ? '' : row.kind;
+    if (kind === row.kind) return;
+    row.kind = kind;
+    this.syncScoreControl(row);
   }
 
   /** บันทึกเฉพาะแถวที่แก้ แบ่งส่งทีละไม่เกิน 200 รายการ (MAX_BATCH) ประเภทว่างส่งเป็น CLEAR สำเร็จแล้วตั้งค่า original ให้ตรงกับที่เก็บ */
@@ -379,53 +496,40 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
       // Name the rows (first three, then a count) and put the keyboard on the first one, so a long sheet stays usable.
       const names =
         invalid
-          .slice(0, 3)
+          .slice(0, INVALID_NAMES_SHOWN)
           .map((row) => row.name)
-          .join(', ') + (invalid.length > 3 ? ` และอีก ${invalid.length - 3} คน` : '');
+          .join(', ') + (invalid.length > INVALID_NAMES_SHOWN ? ` และอีก ${invalid.length - INVALID_NAMES_SHOWN} คน` : '');
       this.errorMessage = `กรอกคะแนนเป็นจำนวนเต็มตั้งแต่ 0 ถึง ${formatNumber(MAX_SCORE)} (${invalid.length} คน): ${names}`;
-      this.scoresChecked = true;
+      invalid.forEach((row) => row.scoreControl.markAsTouched());
       this.changeDetector.detectChanges();
-      document.getElementById('score-' + invalid[0].memberId)?.focus();
+      document.getElementById(this.scoreInputId(invalid[0]))?.focus();
       return;
     }
     const dirty = this.dirtyRows;
     const entries: ScoreWrite[] = dirty.map((row) =>
       row.kind === 'SCORE'
-        ? { memberId: row.memberId, kind: 'SCORE', score: Number(stripDigitGrouping(row.score)) }
+        ? { memberId: row.memberId, kind: 'SCORE', score: Number(stripDigitGrouping(row.scoreControl.value)) }
         : { memberId: row.memberId, kind: row.kind === '' ? 'CLEAR' : row.kind },
     );
-    const batches: Observable<void>[] = [];
-    let savedCount = 0;
-    for (let start = 0; start < entries.length; start += MAX_BATCH) {
-      const chunk = entries.slice(start, start + MAX_BATCH);
-      batches.push(
-        this.api.saveScores(this.roundNo, chunk).pipe(
-          tap({
-            complete: () => {
-              savedCount += chunk.length;
-            },
-          }),
-        ),
-      );
-    }
+    const batch = this.saveInBatches(this.roundNo, entries);
     /** ทำให้แถวตรงกับค่าที่เก็บแล้ว (ประเภทและคะแนนปัจจุบันกลายเป็นค่าเดิม) */
     const markSaved = (row: ScoreFormRow) => {
       row.originalKind = row.kind;
-      row.originalScore = row.kind === 'SCORE' ? stripDigitGrouping(row.score) : '';
+      row.originalScore = row.kind === 'SCORE' ? stripDigitGrouping(row.scoreControl.value) : '';
     };
     this.run(
-      concat(...batches).pipe(toArray()),
+      batch.request,
       () => {
         this.rows.forEach(markSaved);
         return `บันทึกคะแนนรอบ ${this.roundNo} แล้ว ${entries.length} คน`;
       },
       undefined,
       (message) => {
-        if (!savedCount) return message;
+        if (!batch.savedCount()) return message;
         // A later batch failed after earlier ones were stored: keep only the unsaved rows dirty and refresh the overview.
-        dirty.slice(0, savedCount).forEach(markSaved);
+        dirty.slice(0, batch.savedCount()).forEach(markSaved);
         this.changed.emit();
-        return `บันทึกคะแนนรอบ ${this.roundNo} แล้ว ${savedCount} คน แต่อีก ${entries.length - savedCount} คนยังไม่ได้บันทึก (${message}) กดบันทึกอีกครั้งเพื่อส่งส่วนที่เหลือ`;
+        return `บันทึกคะแนนรอบ ${this.roundNo} แล้ว ${batch.savedCount()} คน แต่อีก ${entries.length - batch.savedCount()} คนยังไม่ได้บันทึก (${message}) กดบันทึกอีกครั้งเพื่อส่งส่วนที่เหลือ`;
       },
     );
   }
@@ -433,9 +537,10 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   /** สร้างรอบใหม่หลังตรวจเลขรอบและรูปแบบวันที่ ถ้าเลขรอบซ้ำ API ตอบ CONFLICT แล้วแสดงข้อความให้เลือกเลขอื่น */
   createRound(): void {
     if (this.busy) return;
+    this.newRoundForm.markAllAsTouched();
     const roundNo = this.newRoundNoValue;
     const date = this.newRoundForm.controls.date.value;
-    if (roundNo === null || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (roundNo === null || this.newRoundForm.invalid) {
       this.errorMessage = `กรอกเลขรอบเป็นจำนวนเต็มตั้งแต่ 1 ถึง ${formatNumber(MAX_ROUND_NO)} และเลือกวันที่แข่ง`;
       return;
     }
@@ -469,9 +574,10 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   /** แก้วันที่ของรอบที่มีอยู่ (PATCH) สำเร็จแล้วส่ง changed ให้หน้าแม่โหลดภาพรวมใหม่ */
   saveRoundDate(): void {
     if (this.busy) return;
+    this.editRoundForm.markAllAsTouched();
     const { roundNo, date } = this.editRoundForm.getRawValue();
     const round = this.overview?.rounds.find((item) => item.roundNo === roundNo);
-    if (!round || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (!round || this.editRoundForm.invalid) {
       this.errorMessage = 'เลือกรอบและวันที่แข่งใหม่ให้ครบ';
       return;
     }
@@ -485,12 +591,13 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   /** เพิ่มยอดบริจาคสะสมเป็น snapshot ใหม่ (ไม่ใช่ยอดที่บวกเพิ่ม) ถ้ายอดต่ำกว่าเดิมต้องกดยืนยันอีกครั้งก่อนบันทึก */
   addDonation(): void {
     if (this.busy) return;
+    this.donationForm.markAllAsTouched();
     const { memberId, total: rawTotal, date } = this.donationForm.getRawValue();
-    if (!memberId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (this.donationForm.controls.memberId.invalid || this.donationForm.controls.date.invalid) {
       this.errorMessage = 'เลือกสมาชิก กรอกยอดสะสมเป็นจำนวนเต็ม และเลือกวันที่';
       return;
     }
-    if (!new RegExp(`^\\d{1,${MAX_DONATION_DIGITS}}$`).test(stripDigitGrouping(rawTotal))) {
+    if (this.donationForm.controls.total.invalid) {
       this.errorMessage = `กรอกยอดสะสมเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป ไม่เกิน ${MAX_DONATION_DIGITS} หลัก`;
       return;
     }
@@ -511,9 +618,10 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   /** บันทึกเกณฑ์ผ่านเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป */
   saveThreshold(): void {
     if (this.busy) return;
+    this.thresholdForm.markAllAsTouched();
     // Same cap as a score: a threshold above the highest possible score would fail everyone.
     const threshold = this.thresholdForm.controls.threshold.value;
-    if (!this.validScore(threshold)) {
+    if (this.thresholdForm.invalid) {
       this.errorMessage = `กรอกเกณฑ์เป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป ไม่เกิน ${formatNumber(MAX_SCORE)}`;
       return;
     }
@@ -538,6 +646,12 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     document.getElementById('paste-text')?.focus();
   }
 
+  /** ล้างข้อความแจ้งผลเดิมเมื่อแอดมินกดตรวจรายการที่วาง */
+  clearMessages(): void {
+    this.message = '';
+    this.errorMessage = '';
+  }
+
   /** ปิดแผงกลับไปกรอกทีละคน ข้อความที่วางยังเก็บไว้ (ล้างเองด้วยปุ่มล้างข้อความ) */
   closePaste(): void {
     this.pasteOpen = false;
@@ -546,175 +660,37 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
     document.getElementById('paste-open')?.focus();
   }
 
-  /** ล้างข้อความและตัวอย่าง */
-  clearPaste(): void {
-    this.pasteText.reset();
-    this.resetPastePreview();
-  }
-
-  /** อ่านข้อความ จับคู่ชื่อในเกมกับสมาชิกที่ยังอยู่ในกิลด์ แล้วสร้างตัวอย่างพร้อมปัญหาของแต่ละแถว */
-  checkPaste(): void {
-    this.errorMessage = '';
-    this.message = '';
-    const parsed = parsePastedScores(this.pasteText.value, MAX_SCORE);
-    this.pasteBaseline = new Map(
-      this.rows.map((row) => [row.memberId, { kind: row.originalKind, score: row.originalScore }]),
-    );
-    this.pasteRound = this.roundNo;
-    this.pasteCheckedText = this.pasteText.value;
-    const everyone = this.rows.map((row) => ({ memberId: row.memberId, name: row.name }));
-    this.pasteRows = parsed.map((line) => {
-      // An unreadable line has the whole text as its "name": do not try to match it to a member.
-      const matches = line.name && line.issue !== 'format' ? matchByGameName(line.name, this.rows) : [];
-      return {
-        lineNo: line.lineNo,
-        text: line.text,
-        name: line.name,
-        scoreText: line.scoreText,
-        score: line.score,
-        parseIssue: line.issue,
-        matchCount: matches.length,
-        choices: matches.length > 1 ? matches.map((row) => ({ memberId: row.memberId, name: row.name })) : everyone,
-        memberId: matches.length === 1 ? matches[0].memberId : '',
-        include: false,
-      };
-    });
-    // ติ๊กให้อัตโนมัติเฉพาะแถวที่ไม่มีปัญหาเลย แถวที่สมาชิกซ้ำกันปล่อยให้แอดมินเลือกเองว่าจะเก็บบรรทัดไหน
-    this.pasteRows.forEach((row) => {
-      row.include = this.pasteUsable(row) && !this.pasteSameMember(row).length;
-    });
-    this.pasteNote = this.pasteRows.length ? '' : 'ไม่พบรายชื่อและคะแนนในข้อความ วางข้อความก่อนแล้วกดตรวจ';
-  }
-
-  /** แอดมินเลือกสมาชิกเองให้แถวที่ชื่อไม่ตรงหรือตรงหลายคน ถ้าชนกับแถวอื่นที่ติ๊กไว้แล้วจะไม่ติ๊กให้ */
-  choosePasteMember(row: PastePreviewRow, memberId: string): void {
-    row.memberId = memberId ?? '';
-    row.include = this.pasteUsable(row) && !this.pasteConflicts(row);
-  }
-
-  /** ติ๊ก/ไม่ติ๊กบันทึกแถวนี้ */
-  togglePaste(row: PastePreviewRow, include: boolean): void {
-    row.include = include && this.canIncludePaste(row);
-  }
-
-  /** ข้อความถูกแก้หลังตรวจแล้ว ต้องกดตรวจใหม่ก่อนบันทึก */
-  get pasteStale(): boolean {
-    return this.pasteCheckedText !== null && this.pasteText.value !== this.pasteCheckedText;
-  }
-
-  /** แถวมีสมาชิก และคะแนนถูกต้อง (ยังไม่ดูเรื่องซ้ำ) */
-  pasteUsable(row: PastePreviewRow): boolean {
-    return !row.parseIssue && row.score !== null && row.memberId !== '';
-  }
-  /** บรรทัดอื่นที่ชี้ไปสมาชิกคนเดียวกัน */
-  pasteSameMember(row: PastePreviewRow): PastePreviewRow[] {
-    return row.memberId ? this.pasteRows.filter((other) => other !== row && other.memberId === row.memberId) : [];
-  }
-  /** มีบรรทัดอื่นของสมาชิกคนเดียวกันที่ติ๊กบันทึกอยู่ */
-  private pasteConflicts(row: PastePreviewRow): boolean {
-    return this.pasteSameMember(row).some((other) => other.include);
-  }
-  /** ติ๊กบันทึกได้: ข้อมูลครบ และไม่มีบรรทัดอื่นของคนเดียวกันที่ติ๊กไว้ */
-  canIncludePaste(row: PastePreviewRow): boolean {
-    return this.pasteUsable(row) && !this.pasteConflicts(row);
-  }
-
-  /** ชื่อที่แสดงของสมาชิกที่จับคู่ได้ในแถวนี้ */
-  pasteMemberName(row: PastePreviewRow): string {
-    return this.rows.find((item) => item.memberId === row.memberId)?.name ?? row.name;
-  }
-
-  /** คะแนนเดิมของสมาชิกในแถวนี้ (ข้อความสำหรับแสดง) */
-  pasteOld(row: PastePreviewRow): string {
-    if (!row.memberId) return '—';
-    const old = this.pasteBaseline.get(row.memberId);
-    if (!old || old.kind === '') return 'ยังไม่บันทึก';
-    if (old.kind === 'SCORE') return formatNumber(Number(old.score));
-    return old.kind === 'NO_SCORE' ? 'ไม่มีคะแนน' : 'ไม่อยู่';
-  }
-  /** คะแนนใหม่ต่างจากที่เก็บไว้ (ต่างประเภท หรือคนละตัวเลข 0 กับยังไม่บันทึกถือว่าต่างกัน) */
-  pasteChanged(row: PastePreviewRow): boolean {
-    if (row.score === null || !row.memberId) return false;
-    const old = this.pasteBaseline.get(row.memberId);
-    return !old || old.kind !== 'SCORE' || old.score !== String(row.score);
-  }
-  /** ปัญหาของแถวที่ต้องให้แอดมินดู (ว่าง = ใช้ได้) */
-  pasteProblems(row: PastePreviewRow): string[] {
-    const problems: string[] = [];
-    if (row.parseIssue === 'format') problems.push('อ่านบรรทัดนี้ไม่ได้ ใช้ ชื่อ⇥คะแนน, ชื่อ,คะแนน หรือ | อันดับ | ชื่อ | คะแนน |');
-    if (row.parseIssue === 'missingName') problems.push('ไม่มีชื่อ');
-    if (row.parseIssue === 'missingScore') problems.push('ไม่มีข้อมูลคะแนน');
-    if (row.parseIssue === 'badScore')
-      problems.push(`คะแนนไม่ถูกต้อง “${row.scoreText}” ต้องเป็นจำนวนเต็ม 0 ถึง ${formatNumber(MAX_SCORE)}`);
-    // A line that could not be read gets only the format message: "name not found" would point at the wrong fix.
-    if (row.name && !row.memberId && row.parseIssue !== 'format') {
-      problems.push(
-        row.matchCount > 1
-          ? `ชื่อนี้ตรงกับสมาชิก ${row.matchCount} คน เลือกให้ถูกคน`
-          : 'ไม่พบชื่อนี้ในสมาชิกที่ยังอยู่ในกิลด์ เลือกสมาชิกเองหรือข้ามแถวนี้',
-      );
-    }
-    const same = this.pasteSameMember(row);
-    if (same.length) problems.push(`ชื่อซ้ำกับบรรทัดที่ ${same.map((other) => other.lineNo).join(', ')} เลือกบันทึกได้บรรทัดเดียว`);
-    return problems;
-  }
-  /** สถานะสั้น ๆ ของแถว */
-  pasteStatus(row: PastePreviewRow): 'save' | 'same' | 'skip' | 'problem' {
-    if (row.include && this.canIncludePaste(row)) return this.pasteChanged(row) ? 'save' : 'same';
-    return this.pasteProblems(row).length ? 'problem' : 'skip';
-  }
-  /** แถวที่จะส่งจริง: ติ๊กไว้ ข้อมูลครบ ไม่ชนกับแถวอื่น และคะแนนต่างจากเดิม */
-  get pasteToSave(): PastePreviewRow[] {
-    return this.pasteRows.filter((row) => this.pasteStatus(row) === 'save');
-  }
-  /** จำนวนแถวตามสถานะ สำหรับบรรทัดสรุปเหนือตาราง */
-  pasteCount(status: 'save' | 'same' | 'skip' | 'problem'): number {
-    return this.pasteRows.filter((row) => this.pasteStatus(row) === status).length;
-  }
-
   /**
    * ส่งเฉพาะแถวที่เลือกและคะแนนเปลี่ยนผ่าน API บันทึกคะแนนรายรอบเดิม (PUT .../rounds/{roundNo}/scores) ทีละไม่เกิน 200 คน
    * สมาชิกที่ไม่อยู่ในข้อความไม่ถูกส่งไป คะแนนเดิมจึงคงอยู่ ถ้าไม่สำเร็จข้อความและตัวอย่างยังอยู่ให้ลองใหม่
    */
   confirmPaste(): void {
-    if (this.busy || this.pasteStale || this.pasteRound !== this.roundNo) return;
-    const rows = this.pasteToSave;
-    if (!rows.length) return;
+    const draft = this.pasteDraft;
+    if (draft.isLocked(this.busy) || draft.round !== this.roundNo) return;
+    const entries = draft.entriesToSave;
+    if (!entries.length) return;
     const roundNo = this.roundNo;
-    const entries: ScoreWrite[] = rows.map((row) => ({ memberId: row.memberId, kind: 'SCORE', score: row.score! }));
-    const batches: Observable<void>[] = [];
-    let savedCount = 0;
-    for (let start = 0; start < entries.length; start += MAX_BATCH) {
-      const chunk = entries.slice(start, start + MAX_BATCH);
-      batches.push(
-        this.api.saveScores(roundNo, chunk).pipe(
-          tap({
-            complete: () => {
-              savedCount += chunk.length;
-            },
-          }),
-        ),
-      );
-    }
+    const batch = this.saveInBatches(roundNo, entries);
     /** ทำให้ฟอร์มกรอกทีละคนและค่าเดิมในตัวอย่างตรงกับที่บันทึกแล้ว */
     const markSaved = (entry: ScoreWrite) => {
       const score = entry.kind === 'SCORE' ? String(entry.score) : '';
-      this.pasteBaseline.set(entry.memberId, { kind: 'SCORE', score });
+      draft.markSaved(entry.memberId, score);
       const formRow = this.rows.find((row) => row.memberId === entry.memberId);
       if (formRow) {
         formRow.kind = 'SCORE';
-        formRow.score = score;
+        formRow.scoreControl.reset(score);
+        this.syncScoreControl(formRow);
         formRow.originalKind = 'SCORE';
         formRow.originalScore = score;
       }
     };
-    const skipped = this.pasteRows.length - rows.length;
+    const skipped = draft.rows.length - entries.length;
     this.run(
-      concat(...batches).pipe(toArray()),
+      batch.request,
       () => {
         entries.forEach(markSaved);
         this.pasteOpen = false;
-        this.clearPaste();
+        draft.clear(this.roundNo);
         return (
           `วางคะแนนรอบ ${roundNo}: บันทึกสำเร็จ ${entries.length} คน` +
           (skipped ? ` (ไม่ได้บันทึก ${skipped} บรรทัดที่ข้าม คะแนนเท่าเดิม หรือมีปัญหา)` : '')
@@ -722,26 +698,26 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
       },
       undefined,
       (message) => {
-        if (!savedCount) return `บันทึกคะแนนที่วางไม่สำเร็จ (${message}) ข้อความและตัวอย่างยังอยู่ กดยืนยันอีกครั้งเพื่อลองใหม่`;
-        entries.slice(0, savedCount).forEach(markSaved);
+        if (!batch.savedCount()) return `บันทึกคะแนนที่วางไม่สำเร็จ (${message}) ข้อความและตัวอย่างยังอยู่ กดยืนยันอีกครั้งเพื่อลองใหม่`;
+        entries.slice(0, batch.savedCount()).forEach(markSaved);
         this.changed.emit();
-        return `วางคะแนนรอบ ${roundNo}: บันทึกสำเร็จ ${savedCount} คน แต่อีก ${entries.length - savedCount} คนยังไม่ได้บันทึก (${message}) กดยืนยันอีกครั้งเพื่อส่งส่วนที่เหลือ`;
+        return `วางคะแนนรอบ ${roundNo}: บันทึกสำเร็จ ${batch.savedCount()} คน แต่อีก ${entries.length - batch.savedCount()} คนยังไม่ได้บันทึก (${message}) กดยืนยันอีกครั้งเพื่อส่งส่วนที่เหลือ`;
       },
     );
   }
 
-  /** trackBy ของตัวอย่างการวาง ใช้เลขบรรทัด */
-  trackPaste(_: number, row: PastePreviewRow): number {
-    return row.lineNo;
-  }
-
-  /** ล้างตัวอย่าง (ข้อความยังอยู่) */
-  private resetPastePreview(): void {
-    this.pasteRows = [];
-    this.pasteCheckedText = null;
-    this.pasteNote = '';
-    this.pasteBaseline = new Map();
-    this.pasteRound = this.roundNo;
+  /**
+   * แบ่ง entries ส่งทีละไม่เกิน MAX_BATCH รายการต่อกันตามลำดับ
+   * savedCount() บอกจำนวนที่บันทึกสำเร็จแล้ว ใช้ตอนชุดหลังล้มเหลวเพื่อเก็บเฉพาะแถวที่ยังไม่ได้บันทึก
+   */
+  private saveInBatches(roundNo: number, entries: ScoreWrite[]): { request: Observable<void[]>; savedCount: () => number } {
+    let saved = 0;
+    const batches: Observable<void>[] = [];
+    for (let start = 0; start < entries.length; start += MAX_BATCH) {
+      const chunk = entries.slice(start, start + MAX_BATCH);
+      batches.push(this.api.saveScores(roundNo, chunk).pipe(tap({ complete: () => (saved += chunk.length) })));
+    }
+    return { request: concat(...batches).pipe(toArray()), savedCount: () => saved };
   }
 
   /** trackBy ของแถวฟอร์มคะแนน ใช้ memberId */
@@ -779,10 +755,17 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
 
   private setBusy(busy: boolean): void {
     this.busy = busy;
-    for (const control of [this.newRoundForm, this.editRoundForm, this.donationForm, this.thresholdForm, this.pasteText]) {
+    for (const control of [this.newRoundForm, this.editRoundForm, this.donationForm, this.thresholdForm, this.pasteDraft.text]) {
       if (busy) control.disable({ emitEvent: false });
       else control.enable({ emitEvent: false });
     }
+    this.rows.forEach((row) => this.syncScoreControl(row));
+  }
+
+  private syncScoreControl(row: ScoreFormRow): void {
+    row.scoreControl.setValidators(row.kind === 'SCORE' ? scoreValidators : null);
+    if (this.busy || (row.kind !== '' && row.kind !== 'SCORE')) row.scoreControl.disable({ emitEvent: false });
+    else row.scoreControl.enable({ emitEvent: false });
   }
 
   /** สร้างแถวฟอร์มของรอบที่เลือกจากค่าที่เก็บไว้ เรียงตามชื่อ (ยังไม่บันทึก = ประเภทว่าง) */
@@ -797,18 +780,15 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
           name: this.memberName(member),
           gameName: member.gameName,
           kind,
-          score,
+          scoreControl: this.formBuilder.control(
+            { value: score, disabled: this.busy || (kind !== '' && kind !== 'SCORE') },
+            kind === 'SCORE' ? scoreValidators : null,
+          ),
           originalKind: kind,
           originalScore: score,
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name, 'th'));
-  }
-
-  /** ตรวจว่าเป็นเลขจำนวนเต็มตั้งแต่ 0 ถึง MAX_SCORE (ขอบเขตเดียวกับ API ไม่ให้ส่งค่าที่เซิร์ฟเวอร์ปฏิเสธเป็น "Request is invalid") */
-  private validScore(value: string): boolean {
-    const text = stripDigitGrouping(value);
-    return /^\d{1,8}$/.test(text) && Number(text) <= MAX_SCORE;
   }
 
   /** ตั้งรอบที่จะแก้วันที่ และเติมวันที่ที่เก็บไว้ของรอบนั้น (ไม่มีรอบ = ล้างค่า) */

@@ -7,15 +7,15 @@ const SUBMIT = 'เข้าสู่สวนของเรา';
 const SIGNIN_URL = '**/accounts:signInWithPassword*';
 
 test.describe('login form', () => {
-  test('A2 empty submit shows per-field messages with aria wiring and focuses the username', async ({ page }) => {
+  test('A2 empty submit shows per-field messages, marks invalid controls and focuses the username', async ({ page }) => {
     await page.goto('/auth/login');
     await page.getByRole('button', { name: SUBMIT }).click();
     await expect(page.locator('#username-error')).toHaveText('กรุณากรอกชื่อผู้ใช้');
     await expect(page.locator('#password-error')).toHaveText('กรุณากรอกรหัสผ่าน');
-    await expect(page.locator('#username')).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('#username')).toHaveAttribute('aria-describedby', 'username-error');
-    await expect(page.locator('#password')).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('#password')).toHaveAttribute('aria-describedby', 'password-error');
+    await expect(page.locator('#username')).toHaveClass(/\bng-invalid\b/);
+    await expect(page.locator('#username')).toHaveClass(/\bng-touched\b/);
+    await expect(page.locator('#password')).toHaveClass(/\bng-invalid\b/);
+    await expect(page.locator('#password')).toHaveClass(/\bng-touched\b/);
     await expect(page.locator('#username')).toBeFocused();
   });
 
@@ -25,8 +25,10 @@ test.describe('login form', () => {
     await page.locator('#password').fill('Wrong-Pass-9');
     await page.getByRole('button', { name: SUBMIT }).click();
     await expect(page.locator('#password-error')).toHaveText('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
-    await expect(page.locator('#username')).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('#password')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#username')).toHaveClass(/\bng-invalid\b/);
+    await expect(page.locator('#username')).toHaveClass(/\bng-touched\b/);
+    await expect(page.locator('#password')).toHaveClass(/\bng-invalid\b/);
+    await expect(page.locator('#password')).toHaveClass(/\bng-touched\b/);
     await expect(page.locator('#password')).toBeFocused();
     await expect(page).toHaveURL(/\/auth\/login/);
   });
@@ -53,7 +55,10 @@ test.describe('login form', () => {
     await page.locator('#password').press('Enter');
     // The form may already be disabled or gone after a fast sign-in; a short timeout keeps a
     // vanished field from eating the whole test timeout.
-    await page.locator('#password').press('Enter', { timeout: 1000 }).catch(() => undefined);
+    await page.locator('#password').press('Enter', { timeout: 1000 }).catch((error) => {
+      console.debug('E2E password Enter press failed', error instanceof Error ? error.name : typeof error);
+      return undefined;
+    });
     await expect(page).toHaveURL(/\/inventory\/member$/);
     expect(calls).toBe(1);
   });

@@ -7,7 +7,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../auth/auth.service';
 import { authErrorMessage } from '../../auth/firebase-auth-error-messages';
 import { AuthProfile, AuthState } from '../../auth/auth.models';
-import { translate } from '../../i18n/translate';
+import { translate, type I18nKey } from '../../i18n/translate';
 
 /** Routes that only an ADMIN may open. The guards decide; this list only keeps a rejected session off them. */
 const ADMIN_ONLY_PATHS = ['/admin', '/inventory/league'];
@@ -38,6 +38,7 @@ export class AppShellComponent {
       await this.auth.linkGoogle();
       this.googleMessage = 'ผูก Google สำเร็จ ครั้งต่อไปเข้าสู่ระบบด้วย Google นี้ได้เลย';
     } catch (error) {
+      console.warn('Could not link Google account', error instanceof Error ? error.name : typeof error);
       this.googleMessage = authErrorMessage(error);
     } finally {
       this.googleBusy = false;
@@ -105,6 +106,41 @@ export class AppShellComponent {
       wide.addEventListener('change', onWide);
       inject(DestroyRef).onDestroy(() => wide.removeEventListener('change', onWide));
     }
+  }
+
+  /** อยู่ในหน้า /auth/ (ล็อกอิน, ไม่มีสิทธิ์) ซึ่งใช้เลย์เอาต์ไม่มีเมนู */
+  get onAuthPage(): boolean {
+    return this.router.url.startsWith('/auth/');
+  }
+
+  /** ล็อกอิน Firebase แล้ว (มี uid) จึงจองที่ให้เมนูข้าง */
+  isSignedIn(state: AuthState): boolean {
+    return !!state.uid;
+  }
+
+  /** ตอนเปิดเมนูบนมือถือ ส่วนอื่นของหน้าใส่ inert ให้กดหรือ Tab ไม่ได้ ปิดเมนูแล้วเอา attribute ออก */
+  get inertWhileMenuOpen(): '' | null {
+    return this.menuOpen ? '' : null;
+  }
+
+  /** ตัวอักษรแรกของชื่อผู้ใช้ (ตัวพิมพ์ใหญ่) สำหรับวงกลมรูปโปรไฟล์ */
+  avatarInitial(profile: AuthProfile): string {
+    return profile.username.slice(0, 1).toUpperCase();
+  }
+
+  /** ชวนผูกบัญชี Google เมื่อยืนยันตัวตนแล้วแต่ยังไม่ได้ผูก */
+  showGoogleLinkPrompt(state: AuthState, googleLinked: boolean | null): boolean {
+    return state.status === 'authenticated' && !googleLinked;
+  }
+
+  /** ข้อความปุ่มผูก Google ระหว่างกำลังผูกและตอนปกติ */
+  get googleLinkButtonKey(): I18nKey {
+    return this.googleBusy ? 'shell.linkingGoogle' : 'shell.linkGoogle';
+  }
+
+  /** ข้อความ "กำลังเชื่อมต่อระบบ" ระหว่างตรวจโปรไฟล์ครั้งแรก (ไม่มีโปรไฟล์เดิมให้แสดง) นอกหน้า /auth/ */
+  showConnecting(state: AuthState): boolean {
+    return state.status === 'loadingProfile' && !this.shownProfile(state) && !this.onAuthPage;
   }
 
   /** true เมื่อเป็น ADMIN ที่ active และยืนยันแล้ว ใช้ซ่อนเมนูของ ADMIN (ไม่ใช่การตรวจสิทธิ์จริง) */
@@ -181,6 +217,11 @@ export class AppShellComponent {
     return this.currentPath === path;
   }
 
+  /** ลิงก์ของหน้าปัจจุบันใส่ aria-current="page" ลิงก์อื่นไม่มี attribute นี้ */
+  ariaCurrentFor(path: string): 'page' | null {
+    return this.isSidebarPage(path) ? 'page' : null;
+  }
+
   /** These sidebar links load a document. Keep drafts when the user clicks the current page. */
   onSidebarLinkClick(event: MouseEvent, path: string): void {
     if (this.isSidebarPage(path) && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
@@ -218,6 +259,7 @@ export class AppShellComponent {
       if (!(await this.router.navigateByUrl('/auth/login'))) return;
       await this.auth.logout();
     } catch (error) {
+      console.warn('Sign out failed', error instanceof Error ? error.name : typeof error);
       this.logoutError = authErrorMessage(error);
     } finally {
       this.auth.logoutPending = false;

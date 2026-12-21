@@ -41,6 +41,21 @@ export function cellsFor(rounds: CompetitionRound[], scores: RoundScore[], thres
 }
 
 /** เอา count รอบล่าสุดจากท้ายรายการ (รายการเรียงเก่าไปใหม่) */
+/** จำนวนรอบล่าสุดที่แสดงโดยค่าเริ่มต้น (ตรงกับค่า default ของ API) */
+export const RECENT_ROUND_COUNT = 6;
+/** ปี พ.ศ. = ค.ศ. + 543 */
+const BUDDHIST_ERA_OFFSET = 543;
+
+/** คะแนนของรอบ หรือข้อความว่างถ้าไม่มีคะแนน */
+export function scoreOrBlank(cell: ScoreCell): string {
+  return cell.score !== null ? formatNumber(cell.score) : '';
+}
+
+/** คะแนนของรอบ หรือชื่อสถานะถ้าไม่มีคะแนน (เช่น "รอบันทึก") */
+export function scoreOrStateLabel(cell: ScoreCell): string {
+  return cell.score !== null ? formatNumber(cell.score) : STATE_LABEL[cell.state];
+}
+
 export function lastCells(cells: ScoreCell[], count: number): ScoreCell[] {
   return cells.slice(Math.max(0, cells.length - count));
 }
@@ -98,12 +113,15 @@ export function thaiDate(iso: string, withYear = true): string {
   const month = THAI_MONTHS[Number(match[2]) - 1];
   if (!month) return iso;
   const day = Number(match[3]);
-  return withYear ? `${day} ${month} ${String(Number(match[1]) + 543).slice(-2)}` : `${day} ${month}`;
+  return withYear ? `${day} ${month} ${String(Number(match[1]) + BUDDHIST_ERA_OFFSET).slice(-2)}` : `${day} ${month}`;
 }
 
 /** จัดรูปตัวเลขแบบมีจุลภาค ค่า null/undefined แสดงเป็น - */
+/** ตัวจัดรูปตัวเลขสร้างครั้งเดียวแล้วใช้ซ้ำ (toLocaleString('en-US') สร้างตัวใหม่ทุกครั้งที่เรียก และให้ผลเหมือนกัน) */
+const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
+
 export function formatNumber(value: number | null | undefined): string {
-  return value === null || value === undefined ? '-' : value.toLocaleString('en-US');
+  return value === null || value === undefined ? '-' : NUMBER_FORMAT.format(value);
 }
 
 /** Today in the user's local calendar as yyyy-MM-dd (not UTC, so an evening entry in Bangkok keeps its date). */

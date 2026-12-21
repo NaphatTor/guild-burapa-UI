@@ -1,0 +1,62 @@
+:host {
+  display: inline-flex;
+}
+
+.theme-toggle {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  color: var(--gold);
+  overflow: hidden;
+}
+
+.track {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.ico {
+  position: absolute;
+  inset: 0;
+  transition:
+    transform 520ms var(--ease),
+    opacity 320ms var(--ease);
+}
+
+.sun {
+  transform: rotate(-90deg) scale(0.4);
+  opacity: 0;
+}
+
+.is-light .moon {
+  transform: rotate(90deg) scale(0.4);
+  opacity: 0;
+}
+
+.is-light .sun {
+  transform: none;
+  opacity: 1;
+}
+
+.theme-toggle:hover:not(:disabled) .ico {
+  transition-duration: 260ms;
+}
+
+.theme-toggle:hover:not(:disabled) .sun {
+  // พระอาทิตย์มีแสงรอบๆ 0ซ้ายขวา 0บนล่าง ฟุ้ง6px
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+// media เหมือน if ใน ts
+@media (prefers-reduced-motion: reduce) {
+  .ico {
+    transition: none;
+  }
+}

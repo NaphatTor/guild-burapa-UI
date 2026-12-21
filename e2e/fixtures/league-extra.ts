@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 import { api, unique } from './api';
-import { getOverview, LeagueMember, LeagueOverview } from './league-helpers';
+import { getOverview } from './league-helpers';
 
 /** GET /performance and GET /performance?recentRounds=N (not /performance/rounds, not the admin endpoints). */
 export const OVERVIEW_URL = /\/api\/v1\/performance(\?.*)?$/;
@@ -43,7 +43,3 @@ export async function ensureMembers(token: string, target: number): Promise<numb
   }
   return (await getOverview(token)).members.length;
 }
-
-/** Newest round number that has at least one stored entry (what the table calls "latest"). */
-export const latestRecordedRound = (ov: LeagueOverview) =>
-  Math.max(0, ...ov.members.flatMap((m: LeagueMember) => m.scores.map((s) => s.roundNo)));

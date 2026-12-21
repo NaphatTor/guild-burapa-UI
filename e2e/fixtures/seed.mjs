@@ -3,7 +3,15 @@ const AUTH = 'http://127.0.0.1:9098', FS = 'http://127.0.0.1:8083', API = 'http:
 const PROJECT = 'burapa-ed6dd', DOMAIN = 'burapa-ed6dd.firebaseapp.com';
 const ADMIN = { user: 'simadmin', pass: 'Sim-Admin-1' };
 const MEMBERS = 34, INACTIVE = 2, FLOWERS = 300;
-const j = async (r) => { const t = await r.text(); try { return JSON.parse(t); } catch { return t; } };
+const j = async (r) => {
+  const t = await r.text();
+  try {
+    return JSON.parse(t);
+  } catch (error) {
+    console.debug('Seed response is not JSON', error instanceof Error ? error.name : typeof error);
+    return t;
+  }
+};
 async function authCall(path, body) {
   const r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/${path}?key=emulator`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const out = await j(r); if (!r.ok) throw new Error(`${path} ${r.status} ${JSON.stringify(out)}`); return out;
@@ -33,7 +41,7 @@ const flowers = [];
 for (let i = 1; i <= FLOWERS; i++) flowers.push(await api('POST', '/flowers', token, { name: `ดอกจำลอง ${String(i).padStart(3, '0')}` }));
 
 let links = 0;
-for (const [index, m] of members.entries()) {
+for (const m of members) {
   const count = 60 + Math.floor(rand() * 61);
   const pick = new Set(); while (pick.size < count) pick.add(flowers[Math.floor(rand() * FLOWERS)].flowerId);
   await api('PUT', `/members/${m.memberId}/seeds`, token, { expectedVersion: 0, flowerIds: [...pick] });
@@ -49,7 +57,7 @@ const dates = ['2026-09-20', '2026-09-27', '2026-10-04', '2026-10-11', '2026-10-
 await api('PUT', '/admin/performance/settings', token, { passThreshold: 230 });
 for (const [i, date] of dates.entries()) {
   await api('POST', '/admin/performance/rounds', token, { roundNo: i + 1, date });
-  const entries = active.map((m, k) => {
+  const entries = active.map((m) => {
     const r = rand();
     if (r < 0.06) return { memberId: m.memberId, kind: 'ABSENT' };
     if (r < 0.12) return { memberId: m.memberId, kind: 'NO_SCORE' };

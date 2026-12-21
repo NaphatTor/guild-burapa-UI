@@ -34,7 +34,13 @@ test.describe('profile check failures (K40, K43)', () => {
 
   test('K43 while /auth/me is slow the user sees the waiting notice and can still sign out', async ({ page }) => {
     // Deliberate delay of the mocked answer: the slow-server state is what is under test.
-    await page.route(ME, async (r) => { await new Promise((res) => setTimeout(res, 4000)); await r.continue().catch(() => undefined); });
+    await page.route(ME, async (r) => {
+      await new Promise((res) => setTimeout(res, 4000));
+      await r.continue().catch((error) => {
+        console.debug('E2E session request could not continue', error instanceof Error ? error.name : typeof error);
+        return undefined;
+      });
+    });
     await submit(page);
     await expect(page.getByRole('status').filter({ hasText: 'กำลังเชื่อมต่อระบบกลาง' })).toBeVisible();
     await page.getByRole('button', { name: 'ออกจากระบบ' }).click();

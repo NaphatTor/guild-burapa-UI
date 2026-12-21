@@ -1,3 +1,5 @@
+import { USERNAME_PATTERN } from '../../shared/validation/field-limits';
+
 export type UserRole = 'MEMBER' | 'ADMIN';
 
 // Contract for GET /api/v1/auth/me; the server derives these fields from users/{uid}.
@@ -41,7 +43,7 @@ export function readAuthProfile(value: unknown, uid: string): AuthProfile {
   if (
     data['uid'] !== uid ||
     typeof data['username'] !== 'string' ||
-    !/^[A-Za-z0-9._-]{3,50}$/.test(data['username']) ||
+    !USERNAME_PATTERN.test(data['username']) ||
     (data['role'] !== 'MEMBER' && data['role'] !== 'ADMIN') ||
     typeof data['active'] !== 'boolean' ||
     (data['memberId'] != null && typeof data['memberId'] !== 'string') ||

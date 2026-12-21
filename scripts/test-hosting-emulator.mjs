@@ -52,7 +52,8 @@ function findHostingBase(text) {
     if (!m) continue;
     try {
       return new URL(m[0].replace(/[.,;)]+$/, '')).origin;
-    } catch {
+    } catch (error) {
+      console.debug('Ignoring an invalid emulator URL', error instanceof Error ? error.name : typeof error);
       // URL ไม่ถูกรูปแบบ ลองบรรทัดถัดไป
     }
   }
@@ -152,7 +153,8 @@ async function main() {
           ready = true;
           break;
         }
-      } catch {
+      } catch (error) {
+        console.debug('Hosting emulator is not ready', error instanceof Error ? error.name : typeof error);
         // ยังไม่พร้อม ลองใหม่
       }
       await new Promise((r) => setTimeout(r, 1000));

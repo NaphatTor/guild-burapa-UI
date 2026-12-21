@@ -3,8 +3,8 @@ import { adminToken, api, unique } from '../fixtures/api';
 import { ADMIN, MEMBER } from '../fixtures/env';
 import { login } from '../fixtures/login';
 import {
-  clearRounds, createFreeRound, errorBox, findMember, getOverview, kindButton, LeagueMember, LeagueOverview, memberLabel,
-  openLeague, openRecord, overviewRow, pickRound, saveScoresButton, scoreInput, scoreRow, subTab, successBox, thaiDate,
+  clearRounds, createFreeRound, errorBox, findMember, getOverview, LeagueMember, LeagueOverview, memberLabel,
+  openLeague, openRecord, overviewRow, pickRound, saveScoresButton, scoreInput, subTab, successBox, thaiDate,
 } from '../fixtures/league-helpers';
 import { ensureMembers, failOverview, mockOverview, OVERVIEW_URL, SCORES_WRITE_URL, setScores } from '../fixtures/league-extra';
 
@@ -365,7 +365,8 @@ test.describe('score sheet', () => {
       await scoreInput(page, m[14]).fill(bad);
       await saveScoresButton(page).click();
       await expect(errorBox(page)).toContainText('กรอกคะแนนเป็นจำนวนเต็มตั้งแต่ 0 ถึง 10,000,000');
-      await expect(scoreInput(page, m[14])).toHaveAttribute('aria-invalid', 'true');
+      await expect(scoreInput(page, m[14])).toHaveClass(/\bng-invalid\b/);
+      await expect(scoreInput(page, m[14])).toHaveClass(/\bng-touched\b/);
     }
     await scoreInput(page, m[14]).fill('');
     await subTab(page, 'เกณฑ์ผ่าน').click();

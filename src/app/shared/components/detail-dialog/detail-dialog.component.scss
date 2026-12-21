@@ -1,0 +1,70 @@
+// กำหนดตำแหน่ง ขนาด และหน้าตาของหน้าต่างรายละเอียด
+.modal {
+  background: linear-gradient(135deg, var(--raised), var(--secondary) 70%);
+  border: 1px solid rgba(var(--rgb-rose), 0.44);
+  border-radius: var(--radius-xl);
+  padding: 28px;
+  color: var(--text);
+  width: 500px;
+  max-width: calc(100% - 32px);
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 30px 100px rgba(var(--rgb-shadow), calc(0.65 * var(--shadow-k)));
+}
+.modal[open] {
+  animation: rise var(--t-modal) var(--ease);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.modal::backdrop {
+  background: rgba(var(--rgb-backdrop), calc(0.74 * var(--backdrop-k)));
+  backdrop-filter: blur(5px);
+}
+// จัดหัวเรื่องกับปุ่มปิดให้อยู่คนละด้าน
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.close {
+  min-width: var(--tap);
+  padding: 0 10px;
+  font-size: 22px;
+  line-height: 1;
+}
+h2 {
+  margin: 6px 0 0;
+  font-size: 22px;
+}
+// บนมือถือเลื่อนหน้าต่างรายละเอียดลงมาอยู่ด้านล่าง
+@media (max-width: 600px) {
+  .modal {
+    position: fixed;
+    inset: auto 0 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 88vh;
+    border-radius: 22px 22px 0 0;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+  }
+  .modal[open] {
+    animation: sheet-up var(--t-modal) var(--ease);
+  }
+  .modal::before {
+    content: '';
+    display: block;
+    background: var(--muted-purple);
+    height: 3px;
+    width: 35px;
+    border-radius: 3px;
+    margin: -12px auto 14px;
+  }
+}

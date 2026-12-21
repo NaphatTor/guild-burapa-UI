@@ -1,0 +1,16 @@
+<dialog
+  #dialog
+  class="modal"
+  [attr.aria-labelledby]="titleId"
+  (cancel)="requestClose($event)"
+  (click)="onBackdropClick($event)"
+>
+  <div class="modal-head">
+    <span class="eyebrow">{{ eyebrow }}</span>
+    <button type="button" class="close" [attr.aria-label]="'common.closeDialog' | translate" (click)="requestClose()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <h2 [id]="titleId">{{ heading }}</h2>
+  <ng-container *ngIf="visible"><ng-content></ng-content></ng-container>
+</dialog>

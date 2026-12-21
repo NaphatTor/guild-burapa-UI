@@ -25,7 +25,10 @@ import { ApiError } from '../api/api-error';
 import { apiBaseUrl } from '../api/api-url-config';
 import { ApiAuthRejectionEvents } from '../api/api-auth-rejection-events';
 import { translate } from '../i18n/translate';
+import { isValidNormalizedUsername, isValidPasswordLength } from '../../shared/validation/field-limits';
 
+/** ตรวจโปรไฟล์ใหม่หลัง API ตอบ 401/403 ได้ไม่เกินครั้งละ 30 วินาที กันวนลูป */
+const PROFILE_RECHECK_THROTTLE_MS = 30_000;
 const initialState: AuthState = { status: 'initializing', uid: null, profile: null, message: '' };
 
 @Injectable({ providedIn: 'root' })
@@ -53,9 +56,9 @@ export class AuthService {
     if (state.status !== 'accessDenied' || !state.uid || !['NEW', 'SETUP'].includes(state.registration?.status ?? ''))
       throw new Error('REGISTRATION_UNAVAILABLE');
     const name = username.trim().toLowerCase();
-    if (!/^[a-z0-9._-]{3,50}$/.test(name))
+    if (!isValidNormalizedUsername(name))
       throw Object.assign(new Error('Invalid username'), { code: 'app/invalid-username' });
-    if (password.length < 6 || password.length > 20)
+    if (!isValidPasswordLength(password))
       throw Object.assign(new Error('Invalid password'), { code: 'app/invalid-password' });
     const body = { gameName: gameName.trim(), username: name };
     apiBaseUrl(environment.apiBaseUrl); // same address rule as the interceptor and loadProfile
@@ -103,14 +106,15 @@ export class AuthService {
             ),
           ),
         ),
-        catchError(() =>
-          of<AuthState>({
+        catchError((error: unknown) => {
+          console.error('Could not check authentication state', error instanceof Error ? error.name : typeof error);
+          return of<AuthState>({
             status: 'error',
             uid: null,
             profile: null,
             message: 'ตรวจสอบสถานะการเข้าสู่ระบบไม่ได้ กรุณาโหลดหน้าใหม่',
-          }),
-        ),
+          });
+        }),
       )
       .subscribe((state) => this.zone.run(() => this.stateSubject.next(state)));
     // A data request answered 401 or 403 mid-session (token rejected, account deactivated or role changed):
@@ -120,7 +124,7 @@ export class AuthService {
       inject(ApiAuthRejectionEvents)
         .unauthorized$.pipe(
           filter(() => this.stateSubject.value.status === 'authenticated'),
-          throttleTime(30_000),
+          throttleTime(PROFILE_RECHECK_THROTTLE_MS),
         )
         .subscribe(() => this.retryProfile()),
     );
@@ -130,10 +134,10 @@ export class AuthService {
   /** ตรวจรูปแบบชื่อผู้ใช้/รหัสผ่านฝั่งหน้าเว็บ แล้วส่งให้ Firebase Auth เท่านั้น (ไม่ส่ง credential ให้ API หรือเก็บไว้) */
   login(username: string, password: string): Promise<void> {
     const name = username.trim().toLowerCase();
-    if (!/^[a-z0-9._-]{3,50}$/.test(name)) {
+    if (!isValidNormalizedUsername(name)) {
       return Promise.reject(Object.assign(new Error('Invalid username'), { code: 'app/invalid-username' }));
     }
-    if (password.length < 6 || password.length > 20) {
+    if (!isValidPasswordLength(password)) {
       return Promise.reject(Object.assign(new Error('Invalid password'), { code: 'app/invalid-password' }));
     }
     // Credentials go only to Firebase Auth; never to the Spring API or application storage.
@@ -207,6 +211,7 @@ export class AuthService {
           : { status: 'accessDenied', uid: user.uid, profile: null, message: 'บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน' };
       }),
       catchError((error: unknown) => {
+        console.debug('Could not load authentication profile', error instanceof ApiError ? error.code : error instanceof Error ? error.name : typeof error);
         const denied =
           (error instanceof HttpErrorResponse || error instanceof ApiError) &&
           (error.status === 401 || error.status === 403);
@@ -233,14 +238,15 @@ export class AuthService {
                       : 'บัญชีนี้ยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแล',
               };
             }),
-            catchError(() =>
-              of<AuthState>({
+            catchError((error: unknown) => {
+              console.warn('Could not check registration status', error instanceof Error ? error.name : typeof error);
+              return of<AuthState>({
                 status: 'error',
                 uid: user.uid,
                 profile: null,
                 message: 'ตรวจสอบคำขอสมัครไม่ได้ กรุณาลองเชื่อมต่อใหม่',
-              }),
-            ),
+              });
+            }),
           );
         }
         const firebaseCode = error && typeof error === 'object' && 'code' in error ? error.code : null;
