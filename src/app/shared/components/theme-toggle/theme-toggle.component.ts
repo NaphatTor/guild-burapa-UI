@@ -26,8 +26,18 @@ export class ThemeToggleComponent {
 
   /** สลับธีม ส่งจุดกึ่งกลางปุ่มไปเป็นจุดเริ่มวงกลมของภาพเปลี่ยน */
   toggle(event: MouseEvent): void {
-    const target = event.currentTarget as HTMLElement | null;
-    const box = target?.getBoundingClientRect();
-    this.theme.toggle(box && box.width ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : undefined);
+    const button = event.currentTarget as HTMLElement | null;
+    const origin = button ? this.centerOf(button) : undefined;
+    this.theme.toggle(origin);
+  }
+
+  /** จุดกึ่งกลางของปุ่มบนจอ คืน undefined ถ้าปุ่มไม่มีขนาด (เช่น ถูกซ่อนอยู่) */
+  private centerOf(element: HTMLElement): { x: number; y: number } | undefined {
+    const box = element.getBoundingClientRect();
+    if (box.width === 0) return undefined;
+    return {
+      x: box.left + box.width / 2,
+      y: box.top + box.height / 2,
+    };
   }
 }
