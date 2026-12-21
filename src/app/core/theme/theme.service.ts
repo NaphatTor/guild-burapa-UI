@@ -21,6 +21,14 @@ export class ThemeService {
   private readonly state = new BehaviorSubject<Theme>(this.read());
   readonly theme$ = this.state.asObservable();
 
+  /** รูปของแต่ละธีม ต้องตรงกับ url ใน styles.scss และ login-page.component.scss */
+  private static readonly THEME_IMAGES: Record<Theme, string[]> = {
+    dark: ['/assets/brand/moonlit-side-left.webp', '/assets/brand/moonlit-side-right.webp', '/assets/burapa-login/garden.webp'],
+    light: ['/assets/brand/sunlit-side-left.webp', '/assets/brand/sunlit-side-right.webp', '/assets/burapa-login/day.webp'],
+  };
+  /** กันการกดซ้ำระหว่างรอรูปของธีมใหม่ */
+  private switching = false;
+
   /** ใส่ธีมที่อ่านได้ลงหน้าทันทีที่ service ถูกสร้าง และตามธีมที่เปลี่ยนจากแท็บอื่นของเบราว์เซอร์นี้ */
   constructor() {
     this.apply(this.state.value);
@@ -47,14 +55,23 @@ export class ThemeService {
 
   /** สลับ dark กับ light ส่งพิกัดปุ่มมาเพื่อให้ภาพเปลี่ยนแบบวงกลมขยายออกจากจุดที่กด */
   toggle(origin?: { x: number; y: number }): void {
-    this.set(this.theme === 'dark' ? 'light' : 'dark', origin);
+    void this.set(this.theme === 'dark' ? 'light' : 'dark', origin);
   }
 
   /**
-   * เปลี่ยนเป็นธีมที่ระบุ: ใช้ View Transition ถ้าเบราว์เซอร์รองรับ
-   * ถ้าไม่รองรับก็ค่อย ๆ เปลี่ยนสีด้วย transition
+   * เปลี่ยนเป็นธีมที่ระบุ: รอรูปของธีมใหม่โหลดเสร็จก่อน (ระหว่างรอหน้าจอยังเป็นธีมเดิม)
+   * แล้วใช้ View Transition ถ้าเบราว์เซอร์รองรับ ถ้าไม่รองรับก็ค่อย ๆ เปลี่ยนสีด้วย transition
    */
-  set(next: Theme, origin?: { x: number; y: number }): void {
+  async set(next: Theme, origin?: { x: number; y: number }): Promise<void> {
+    if (next === this.theme || this.switching) return;
+    this.switching = true;
+    try {
+      const loading = this.preload(next);
+      if (loading) await loading;
+    } finally {
+      this.switching = false;
+    }
+    // Another tab may have switched the theme while the images were loading.
     if (next === this.theme) return;
     const root = this.doc.documentElement;
     const win = this.doc.defaultView;
@@ -81,6 +98,22 @@ export class ThemeService {
       win.setTimeout(() => root.classList.remove('theme-fade'), 600);
     }
     commit();
+  }
+
+  /** โหลดและถอดรหัสรูปของธีมให้พร้อม รอไม่เกิน timeoutMs เพื่อให้ปุ่มยังใช้ได้ตอนเน็ตช้า */
+  private preload(theme: Theme, timeoutMs = 4000): Promise<void> | undefined {
+    const win = this.doc.defaultView;
+    if (!win || typeof win.Image.prototype.decode !== 'function') return;
+    const loads = ThemeService.THEME_IMAGES[theme].map((src) => {
+      const img = new win.Image();
+      img.src = src;
+      // A broken image must not block the switch.
+      return img.decode().catch((error: unknown) => {
+        console.debug('Could not decode theme image', error instanceof Error ? error.name : typeof error);
+      });
+    });
+    const timeout = new Promise<void>((resolve) => win.setTimeout(resolve, timeoutMs));
+    return Promise.race([Promise.all(loads).then(() => undefined), timeout]);
   }
 
   /** อ่านธีมจาก <html> (สคริปต์ใน index.html ตั้งไว้ก่อนแอปโหลด) แล้วค่อยดูที่เก็บ ไม่พบใช้ dark */
