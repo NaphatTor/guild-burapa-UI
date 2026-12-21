@@ -9,6 +9,7 @@ import {
   defer,
   filter,
   firstValueFrom,
+  fromEvent,
   map,
   of,
   startWith,
@@ -128,6 +129,18 @@ export class AuthService {
         )
         .subscribe(() => this.retryProfile()),
     );
+    // Mobile devices can change networks after Firebase signs in. Re-check the existing session
+    // when connectivity returns, without asking for credentials again or bypassing authorization.
+    if (typeof window !== 'undefined') {
+      subscription.add(
+        fromEvent(window, 'online')
+          .pipe(filter(() => {
+            const state = this.stateSubject.value;
+            return !this.logoutPending && state.status === 'error' && !!state.uid && state.profileUnavailable === true;
+          }))
+          .subscribe(() => this.retryProfile()),
+      );
+    }
     inject(DestroyRef).onDestroy(() => subscription.unsubscribe());
   }
 
@@ -192,6 +205,7 @@ export class AuthService {
           : previous.status === 'loadingProfile' && previous.lastVerifiedProfile?.uid === user.uid
             ? previous.lastVerifiedProfile
             : null;
+    let tokenReceived = false;
     return defer(() => {
       // Same address rule as the interceptor: an invalid value throws ApiError BACKEND_NOT_CONFIGURED.
       apiBaseUrl(environment.apiBaseUrl);
@@ -199,11 +213,12 @@ export class AuthService {
     }).pipe(
       // Bound Firebase token retrieval separately. The interceptor owns the backend cold-start/retry window.
       timeout(10000),
-      switchMap((token) =>
-        this.http.get<unknown>(`${environment.apiBaseUrl}/auth/me`, {
+      switchMap((token) => {
+        tokenReceived = true;
+        return this.http.get<unknown>(`${environment.apiBaseUrl}/auth/me`, {
           headers: { Authorization: `Bearer ${token}` },
-        }),
-      ),
+        });
+      }),
       map((value): AuthState => {
         const profile = readAuthProfile(value, user.uid);
         return profile.active
@@ -278,7 +293,9 @@ export class AuthService {
             : notConfigured
               ? 'ยังไม่ได้ตั้งค่าที่อยู่ระบบกลาง กรุณาติดต่อผู้ดูแล'
               : unavailable
-                ? 'เข้าสู่ Firebase แล้ว แต่ยังเชื่อมต่อระบบกลางไม่ได้ เซิร์ฟเวอร์อาจกำลังเริ่มทำงานหรือเครือข่ายขัดข้อง กรุณาลองเชื่อมต่อใหม่'
+                ? !tokenReceived
+                  ? 'เข้าสู่ระบบแล้ว แต่ยังยืนยันเซสชันกับ Firebase ไม่สำเร็จ กรุณาลองเชื่อมต่อใหม่ (AUTH-TOKEN)'
+                  : 'เข้าสู่ระบบแล้ว แต่เชื่อมต่อระบบกลางไม่ได้ กรุณาลองสลับ Wi-Fi กับเน็ตมือถือ แล้วลองเชื่อมต่อใหม่ (AUTH-API)'
                 : serverFault
                   ? 'เข้าสู่ Firebase แล้ว แต่ระบบกลางตอบกลับผิดพลาด กรุณาลองเชื่อมต่อใหม่ ถ้ายังไม่ได้ให้ติดต่อผู้ดูแล'
                   : 'เข้าสู่ Firebase แล้ว แต่ตรวจสอบสิทธิ์กับระบบกลางไม่สำเร็จ กรุณาลองเชื่อมต่อใหม่',

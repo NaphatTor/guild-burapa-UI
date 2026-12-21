@@ -478,14 +478,10 @@ form.shake {
   @media (max-height: 710px) {
     .sign-in .login-card { padding: 12px 16px 14px; }
     .sign-in .login-logo {
-      display: inline-block;
-      vertical-align: middle;
-      width: 40px;
-      margin: 0 8px 0 0;
+      width: 48px;
+      margin: 0 auto 3px;
     }
     .sign-in h1 {
-      display: inline-block;
-      vertical-align: middle;
       font-size: 23px;
     }
     .field label { margin-bottom: 3px; }

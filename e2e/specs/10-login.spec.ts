@@ -95,6 +95,20 @@ test.describe('login form', () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  test('mobile login keeps the guild emblem above the heading even on short screens', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 640 });
+    await page.goto('/auth/login');
+    const logo = page.locator('.login-logo');
+    const heading = page.locator('#auth-title');
+    await expect(heading).toBeVisible();
+    const logoBox = await logo.boundingBox();
+    const headingBox = await heading.boundingBox();
+    expect(logoBox).not.toBeNull();
+    expect(headingBox).not.toBeNull();
+    expect(logoBox!.y + logoBox!.height).toBeLessThanOrEqual(headingBox!.y);
+    await expect(page.getByRole('button', { name: SUBMIT })).toBeVisible();
+  });
+
   test('K50 a password longer than 20 characters is flagged at once and never sent', async ({ page }) => {
     let calls = 0;
     page.on('request', (r) => { if (r.url().includes('accounts:signInWithPassword')) calls++; });

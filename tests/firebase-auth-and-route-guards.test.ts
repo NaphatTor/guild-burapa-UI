@@ -293,9 +293,41 @@ test('cold-start network/timeout failures preserve the signed-in UID and allow p
       t.users.next(user('u1')); await tick(); t.requests[0].response.error(error);
       assert.equal(t.state.status, 'error'); assert.equal(t.state.uid, 'u1'); assert.equal(t.state.profile, null);
       assert.doesNotMatch(t.state.message, /ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง/);
+      assert.match(t.state.message, /AUTH-API/);
       t.auth.retryProfile(); await tick(); assert.equal(t.state.status, 'loadingProfile');
       t.respond(profile('u1')); assert.equal(t.state.status, 'authenticated'); assert.equal(t.signIns.length, 0);
     } finally { t.close(); }
+  }
+});
+
+test('restoring a mobile network retries only an unavailable signed-in profile', async () => {
+  const browser = new EventTarget();
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: browser });
+  const t = setup();
+  try {
+    browser.dispatchEvent(new Event('online'));
+    assert.equal(t.requests.length, 0);
+    t.users.next(user('mobile')); await tick();
+    t.requests[0].response.error(new ApiError('NETWORK_ERROR'));
+    browser.dispatchEvent(new Event('online')); await tick();
+    assert.equal(t.requests.length, 2);
+    browser.dispatchEvent(new Event('online')); await tick();
+    assert.equal(t.requests.length, 2);
+    t.respond(profile('mobile'));
+    assert.equal(t.state.status, 'authenticated');
+    browser.dispatchEvent(new Event('online')); await tick();
+    assert.equal(t.requests.length, 2);
+    assert.equal(t.signIns.length, 0);
+    t.users.next(user('denied')); await tick();
+    t.requests[2].response.error(new ApiError('ACCESS_DENIED', 403));
+    browser.dispatchEvent(new Event('online')); await tick();
+    assert.equal(t.requests.length, 3);
+    assert.equal(t.state.status, 'accessDenied');
+  } finally {
+    t.close();
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
   }
 });
 
@@ -341,6 +373,7 @@ test('Firebase token network failures preserve draft eligibility but rejected to
       t.users.next({ uid: 'u1', getIdToken: async () => { throw { code }; } } as unknown as User);
       await tick(); assert.equal(t.state.profileUnavailable === true, code !== 'auth/user-token-expired');
       assert.equal(t.requests.length, 0);
+      if (code !== 'auth/user-token-expired') assert.match(t.state.message, /AUTH-TOKEN/);
     } finally { t.close(); }
   }
 });
