@@ -99,6 +99,7 @@
               #scoreInput
               autocomplete="off"
               [formControl]="row.scoreControl"
+              [attr.aria-invalid]="hasBadScore(row) ? 'true' : null"
               (input)="updateScore(row, scoreInput.value)"
               [placeholder]="'perfAdmin.scorePlaceholder' | translate"
             />

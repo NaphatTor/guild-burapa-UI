@@ -620,6 +620,13 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
   get showExactExists(): boolean {
     return !this.canCreateFlower && !this.hiddenByFilter;
   }
+  /** ข้อความเมื่อชื่อตรงกับดอกไม้ที่มีอยู่: ถ้าดอกนั้นถูกเลือกไว้แล้ว การแตะการ์ดคือเอาออก ไม่ใช่เลือก */
+  get exactExistsKey(): I18nKey {
+    const index = this.flowerKeys.indexOf(searchKey(this.searchTerm));
+    return index >= 0 && this.isSelected(this.flowers[index].flowerId)
+      ? 'memberSeeds.exactSelected'
+      : 'memberSeeds.exactExists';
+  }
   /** ชื่อใหม่ยาวเกิน 100 ตัว */
   get showNameTooLong(): boolean {
     return this.canCreateFlower && !this.newNameFits;

@@ -43,6 +43,17 @@
   background: rgba(var(--rgb-purple), 0.28);
   color: var(--text);
 }
+// มือถือ: 4 แท็บเรียง 2x2 แทนการเลื่อนแนวนอน แท็บ "ยอดบริจาค" และ "เกณฑ์ผ่าน" จะไม่ถูกตัดหรือซ่อนอยู่นอกจอ
+@media (max-width: 480px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-x: visible;
+  }
+  .tabs button {
+    white-space: normal;
+  }
+}
 .pane {
   display: grid;
   gap: 8px;

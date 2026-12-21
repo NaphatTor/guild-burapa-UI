@@ -181,7 +181,8 @@
 }
 .mini {
   flex: none;
-  width: 56px;
+  // Same slot width as a flower picture (.has-art), so every name starts at the same x; the bloom icon stays centred inside.
+  width: 76px;
   height: 48px;
 }
 .mini.has-art {

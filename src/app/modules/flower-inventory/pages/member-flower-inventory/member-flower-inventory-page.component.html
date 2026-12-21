@@ -200,7 +200,7 @@
           <strong>{{ 'memberSeeds.addFlower' | translate }}</strong> {{ 'memberSeeds.partialMatchPressAfter' | translate }}</output
         >
         <output class="finder-status" *ngIf="showExactExists">{{
-          'memberSeeds.exactExists' | translate: { query: trimmedSearchTerm }
+          exactExistsKey | translate: { query: trimmedSearchTerm }
         }}</output>
         <output class="finder-status" *ngIf="showNameTooLong">{{
           'memberSeeds.nameTooLong' | translate: { length: newNameLength }

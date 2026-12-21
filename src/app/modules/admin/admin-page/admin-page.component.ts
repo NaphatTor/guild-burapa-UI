@@ -321,8 +321,10 @@ export class AdminPageComponent implements OnInit, OnDestroy {
       next: (members) => {
         // Writes that landed while this read was in flight win over the read's copy; new ones go to the end.
         const written = this.membersWrittenDuringLoad;
+        // Thai dictionary order like the other pages (the API sorts by code point, so เ แ โ ใ ไ names ended up last).
+        const byName = [...members].sort((a, b) => a.gameName.localeCompare(b.gameName, 'th'));
         const merged = [
-          ...members.map((item) => written.get(item.memberId) ?? item),
+          ...byName.map((item) => written.get(item.memberId) ?? item),
           ...[...written.values()].filter((item) => !members.some((loaded) => loaded.memberId === item.memberId)),
         ];
         // The API lists Active members only: keep inactive ones written this session so they do not vanish silently.
