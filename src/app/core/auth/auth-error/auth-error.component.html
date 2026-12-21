@@ -1,11 +1,11 @@
 @if (isUnauthorized()) {
-  <h1 id="auth-title">{{ 'authError.unauthorizedTitle' | translate }}</h1>
-  <p class="error" role="alert">{{ 'authError.unauthorizedMessage' | translate }}</p>
+  <h1 id="auth-title">{{ 'authErrorPage.unauthorizedTitle' | translate }}</h1>
+  <p class="error">{{ 'authErrorPage.unauthorizedMessage' | translate }}</p>
   <button type="button" class="primary" [disabled]="signingOut()" (click)="returnHome.emit()">
-    {{ 'authError.backHome' | translate }}
+    {{ 'authErrorPage.backHome' | translate }}
   </button>
 } @else {
-  <h1 id="auth-title">{{ 'login.deniedTitle' | translate }}</h1>
-  <p class="error" role="alert">{{ 'login.deniedMessage' | translate }}</p>
-  <a class="btn primary" routerLink="/">{{ 'authError.backHome' | translate }}</a>
+  <h1 id="auth-title">{{ 'loginPage.deniedTitle' | translate }}</h1>
+  <p class="error">{{ 'loginPage.deniedMessage' | translate }}</p>
+  <a class="btn primary" routerLink="/">{{ 'authErrorPage.backHome' | translate }}</a>
 }

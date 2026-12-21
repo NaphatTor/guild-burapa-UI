@@ -176,10 +176,6 @@ export class LoginPageComponent {
   isRegistrationMessage(state: AuthState): boolean {
     return !!state.registration;
   }
-  /** role ของข้อความสถานะ: status สำหรับเรื่องสมัคร alert สำหรับ error */
-  stateMessageRole(state: AuthState): 'status' | 'alert' {
-    return state.registration ? 'status' : 'alert';
-  }
   /** ปุ่มของบัญชีที่ล็อกอินแล้ว (ไม่แสดงในหน้า 401 ซึ่งมีปุ่มของตัวเอง) */
   showAccountActions(state: AuthState): boolean {
     return !!state.uid && !state.authenticationRequired;
@@ -194,23 +190,19 @@ export class LoginPageComponent {
   }
   /** ข้อความปุ่มลองใหม่: เชื่อมต่อใหม่ หรือตรวจสิทธิ์อีกครั้ง */
   retryProfileLabelKey(state: AuthState): I18nKey {
-    return state.status === 'error' ? 'login.retryConnect' : 'login.recheckAccess';
+    return state.status === 'error' ? 'loginPage.retryConnect' : 'loginPage.recheckAccess';
   }
   /** ช่องรหัสผ่านแสดงตัวอักษรเมื่อกดปุ่มรูปตา */
   get passwordInputType(): 'text' | 'password' {
     return this.showPassword ? 'text' : 'password';
   }
-  /** ชื่อปุ่มรูปตาสำหรับโปรแกรมอ่านหน้าจอ */
-  get passwordToggleLabelKey(): I18nKey {
-    return this.showPassword ? 'login.hidePassword' : 'login.showPassword';
-  }
   /** ข้อความปุ่มล็อกอินระหว่างส่งและตอนปกติ */
   get submitLabelKey(): I18nKey {
-    return this.submitting ? 'login.submitting' : 'login.submit';
+    return this.submitting ? 'loginPage.submitting' : 'loginPage.submit';
   }
   /** ข้อความปุ่มส่งคำขอสมัครระหว่างส่งและตอนปกติ */
   get registerLabelKey(): I18nKey {
-    return this.registrationBusy ? 'login.registering' : 'login.register';
+    return this.registrationBusy ? 'loginPage.registering' : 'loginPage.register';
   }
   /** สลับแสดง/ซ่อนรหัสผ่าน */
   togglePasswordVisibility(): void {

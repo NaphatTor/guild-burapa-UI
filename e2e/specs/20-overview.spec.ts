@@ -8,7 +8,7 @@ const INVENTORY_URL = /\/api\/v1\/inventory(\?|$)/;
 const searchBox = (page: Page) => page.locator('#overview-search');
 const rows = (page: Page) => page.locator('article.flower');
 const rowOf = (page: Page, name: string) => rows(page).filter({ hasText: name });
-const summary = (page: Page) => page.locator('p.sr-only[role="status"]');
+const summary = (page: Page) => page.locator('p.sr-only');
 
 async function openOverview(page: Page, g: Garden) {
   await login(page, g.user, g.pass);
@@ -42,7 +42,7 @@ test.describe('D: guild overview page', () => {
     await expect(page.getByRole('heading', { level: 2, name: /^ดอกไม้ทั้งหมดในกิลด์/ })).toBeVisible();
   });
 
-  test('D3 a row opens and closes with aria-expanded and lists the owner; closed owner lists are inert', async ({ page }) => {
+  test('D3 a row opens and closes (class open) and lists the owner; closed owner lists are inert', async ({ page }) => {
     const g = await makeGarden({ flowers: 2, selected: 1 });
     await openOverview(page, g);
     await searchBox(page).fill(`e2eflw${g.tag}x`);
@@ -53,22 +53,22 @@ test.describe('D: guild overview page', () => {
 
     const head = owned.getByRole('button').first();
     const wrap = owned.locator('.owners-wrap');
-    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await expect(owned).not.toHaveClass(/\bopen\b/);
     await expect(wrap).toHaveAttribute('inert', '');
     await head.click();
-    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await expect(owned).toHaveClass(/\bopen\b/);
     await expect(wrap).not.toHaveAttribute('inert', /.*/);
     await expect(owned.locator('.owner')).toHaveText(g.gameName);
 
     // only one row is open at a time
     const freeHead = free.getByRole('button').first();
     await freeHead.click();
-    await expect(freeHead).toHaveAttribute('aria-expanded', 'true');
-    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await expect(free).toHaveClass(/\bopen\b/);
+    await expect(owned).not.toHaveClass(/\bopen\b/);
     await expect(free.locator('.muted')).toHaveText('ไม่มีสมาชิก Active ที่แจ้งว่ามีเมล็ดนี้');
 
     await freeHead.click();
-    await expect(freeHead).toHaveAttribute('aria-expanded', 'false');
+    await expect(free).not.toHaveClass(/\bopen\b/);
   });
 
   test('D5 the refresh button reloads from the server, shows new owners, and returns focus to itself', async ({ page }) => {

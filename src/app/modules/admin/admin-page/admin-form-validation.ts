@@ -45,7 +45,7 @@ export function memberId(value: string, known: readonly string[] = []): string {
   const id = value.trim();
   // An id the API itself listed must stay editable even if it falls outside the format new ids use.
   if (id && known.includes(id)) return id;
-  requireValue(MEMBER_ID_PATTERN.test(id) && id !== '.' && id !== '..', 'memberId ไม่ถูกต้อง');
+  requireValue(MEMBER_ID_PATTERN.test(id) && id !== '.' && id !== '..', 'สมาชิกที่เลือกไม่ถูกต้อง');
   return id;
 }
 /** ตรวจ UID บัญชี (ไม่ว่าง ไม่เกิน 128 ไม่มี / หรืออักขระควบคุม) */
@@ -94,7 +94,7 @@ export function createAccountPayload(
   requireValue(isValidNormalizedUsername(username), 'ชื่อผู้ใช้ต้องยาว 3–50 ตัว ใช้เฉพาะ A–Z, 0–9, . - หรือ _');
   const selectedRole = role(form.role);
   const mapping = form.memberId.trim() ? memberId(form.memberId, knownMemberIds) : null;
-  requireValue(selectedRole !== 'MEMBER' || mapping !== null, 'บัญชี MEMBER ต้องระบุ memberId');
+  requireValue(selectedRole !== 'MEMBER' || mapping !== null, 'บัญชี MEMBER ต้องเลือกสมาชิก');
   const common = { username, temporaryPassword: password(form.password) };
   return selectedRole === 'MEMBER'
     ? { ...common, role: 'MEMBER', memberId: mapping! }
@@ -108,24 +108,24 @@ export function patchAccountPayload(
 ): PatchAccountRequest {
   const patch: { role?: UserRole; memberId?: string | null; active?: boolean } = {};
   if (form.role) patch.role = role(form.role);
-  requireValue(['keep', 'set', 'clear'].includes(form.mapping), 'กรุณาเลือกวิธีแก้ memberId');
+  requireValue(['keep', 'set', 'clear'].includes(form.mapping), 'กรุณาเลือกวิธีแก้การผูกสมาชิก');
   if (form.mapping === 'set') patch.memberId = memberId(form.memberId, knownMemberIds);
   if (form.mapping === 'clear') patch.memberId = null;
-  requireValue(!(patch.role === 'MEMBER' && patch.memberId === null), 'บัญชี MEMBER ต้องมี memberId');
+  requireValue(!(patch.role === 'MEMBER' && patch.memberId === null), 'บัญชี MEMBER ต้องผูกสมาชิก');
   if (form.active) patch.active = active(form.active);
   requireValue(Object.keys(patch).length > 0, 'กรุณาเลือกข้อมูลบัญชีที่ต้องการแก้ไขอย่างน้อยหนึ่งรายการ');
   // With no account-read endpoint the server validates the resulting role/mapping.
   return patch as PatchAccountRequest;
 }
 /** ข้อความเมื่อเซิร์ฟเวอร์ปฏิเสธ (400) การตั้ง role MEMBER โดยคง memberId เดิม ซึ่งฝั่ง client ตรวจล่วงหน้าไม่ได้ */
-export const memberMappingRequired = 'บัญชี MEMBER ต้องผูก memberId เลือก "เปลี่ยน memberId" แล้วระบุ';
+export const memberMappingRequired = 'บัญชี MEMBER ต้องผูกสมาชิก เลือก "เปลี่ยนสมาชิกที่ผูก" แล้วเลือกสมาชิก';
 /** true เมื่อ patch ตั้ง role MEMBER แต่ไม่ได้ส่ง memberId (คงค่าเดิมที่ client ไม่รู้) */
 export function setsMemberWithoutMapping(patch: PatchAccountRequest): boolean {
   return patch.role === 'MEMBER' && !('memberId' in patch);
 }
 /** ข้อความเมื่อเซิร์ฟเวอร์ปฏิเสธ (400) การล้าง memberId โดยคง role เดิม ซึ่งฝั่ง client ไม่รู้ว่าเป็น MEMBER หรือไม่ */
 export const clearMappingAdminOnly =
-  'ล้าง memberId ได้เฉพาะบัญชี ADMIN หากบัญชีนี้เป็น MEMBER ให้เลือก "เปลี่ยน memberId" หรือตั้งสิทธิ์เป็น ADMIN ในครั้งเดียวกัน';
+  'ยกเลิกการผูกสมาชิกได้เฉพาะบัญชี ADMIN หากบัญชีนี้เป็น MEMBER ให้เลือก "เปลี่ยนสมาชิกที่ผูก" หรือตั้งสิทธิ์เป็น ADMIN ในครั้งเดียวกัน';
 /** true เมื่อ patch ล้าง memberId แต่ไม่ได้ส่ง role (คง role เดิมที่ client ไม่รู้) */
 export function clearsMappingKeepingRole(patch: PatchAccountRequest): boolean {
   return 'memberId' in patch && patch.memberId === null && !('role' in patch);

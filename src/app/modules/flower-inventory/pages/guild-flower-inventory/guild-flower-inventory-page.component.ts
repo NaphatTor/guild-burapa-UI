@@ -121,19 +121,19 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
 
   /** หัวรายการ: ผลการค้นหา หรือดอกไม้ทั้งหมด */
   get listTitleKey(): I18nKey {
-    return this.appliedQuery ? 'overview.searchResults' : 'overview.allFlowers';
+    return this.appliedQuery ? 'guildFlowerInventory.searchResults' : 'guildFlowerInventory.allFlowers';
   }
 
   /** จำนวนชนิดในหัวรายการ บอกจำนวนที่แสดงอยู่ด้วยเมื่อยังวาดไม่ครบ */
   get kindCountText(): string {
     return this.hiddenRowCount > 0
-      ? translate('overview.kindCountShowing', { count: this.rows.length, shown: this.visibleRows.length })
-      : translate('overview.kindCount', { count: this.rows.length });
+      ? translate('guildFlowerInventory.kindCountShowing', { count: this.rows.length, shown: this.visibleRows.length })
+      : translate('guildFlowerInventory.kindCount', { count: this.rows.length });
   }
 
   /** ข้อความเมื่อไม่มีรายการ: ค้นไม่เจอ หรือยังไม่มีดอกไม้ */
   get emptyMessageKey(): I18nKey {
-    return this.appliedQuery ? 'overview.noMatch' : 'overview.noFlowers';
+    return this.appliedQuery ? 'guildFlowerInventory.noMatch' : 'guildFlowerInventory.noFlowers';
   }
 
   /** Offer the handoff only after the results reflect the current search. */
@@ -141,7 +141,7 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
     return this.appliedQuery && this.appliedQuery === normalizeSearchText(this.queryControl.value) ? this.queryControl.value.trim() : '';
   }
 
-  /** ข้อความสรุปผลค้นหาสำหรับ screen reader (role=status) อัปเดตตามคำค้นที่ผ่าน debounce แล้วเท่านั้น ใส่คำค้นไว้ด้วยเพื่อให้ประกาศซ้ำเมื่อคำค้นเปลี่ยน */
+  /** ข้อความสรุปผลค้นหาสำหรับ screen reader อัปเดตตามคำค้นที่ผ่าน debounce แล้วเท่านั้น ใส่คำค้นไว้ด้วยเพื่อให้ประกาศซ้ำเมื่อคำค้นเปลี่ยน */
   get resultSummary(): string {
     if (!this.loaded) return '';
     const count = this.rows.length;
@@ -174,7 +174,7 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
   flowerHeadId(row: GuildFlowerInventoryRow): string {
     return 'flower-head-' + row.flowerId;
   }
-  /** id ของกล่องรายชื่อเจ้าของ (ปุ่มหัวดอกไม้ชี้มาด้วย aria-controls) */
+  /** id ของกล่องรายชื่อเจ้าของ  */
   ownersPanelId(row: GuildFlowerInventoryRow): string {
     return 'owners-' + row.flowerId;
   }
@@ -190,11 +190,11 @@ export class GuildFlowerInventoryPageComponent implements OnInit, OnDestroy {
   ownerCountText(row: GuildFlowerInventoryRow): string {
     // Translated once per load for every flower, not for each visible row on every change detection.
     const texts = this.ownerCountTextsMemo.get([this.inventory], () => {
-      const noOwners = translate('overview.noOwners');
+      const noOwners = translate('guildFlowerInventory.noOwners');
       return new Map(
         this.inventory.map((item) => [
           item,
-          item.owners.length ? translate('overview.ownerCount', { count: item.owners.length }) : noOwners,
+          item.owners.length ? translate('guildFlowerInventory.ownerCount', { count: item.owners.length }) : noOwners,
         ]),
       );
     });

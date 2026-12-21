@@ -2,11 +2,10 @@
   type="button"
   class="theme-toggle"
   [class.is-light]="isLight()"
-  [attr.aria-label]="toggleLabelKey() | translate"
   [attr.title]="toggleTitleKey() | translate"
   (click)="toggle($event)"
 >
-  <span class="track" aria-hidden="true">
+  <span class="track">
     <svg class="ico moon" width="18" height="18">
       <use href="assets/icons/moon.svg#moon"></use>
     </svg>

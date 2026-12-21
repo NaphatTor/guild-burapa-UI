@@ -3,6 +3,7 @@ import { ADMIN, MEMBER } from '../fixtures/env';
 import { adminToken, idToken, unique } from '../fixtures/api';
 import { login } from '../fixtures/login';
 import { adminUid, apiAccount, apiMember, card, openAdmin } from '../fixtures/admin-helpers';
+import { alertBox, statusBox } from '../fixtures/locators';
 
 const row = (page: Page, text: string) => page.locator('ul.summaries li').filter({ hasText: text });
 
@@ -53,7 +54,7 @@ test.describe('admin page', () => {
 
   test('G3: an empty member name is rejected with an alert', async ({ page }) => {
     await card(page, 'สร้างสมาชิก').getByRole('button', { name: 'สร้างสมาชิก', exact: true }).click();
-    await expect(card(page, 'สร้างสมาชิก').getByRole('alert')).toHaveText('ชื่อในเกมต้องยาว 1–100 ตัวอักษร');
+    await expect(alertBox(card(page, 'สร้างสมาชิก'))).toHaveText('ชื่อในเกมต้องยาว 1–100 ตัวอักษร');
   });
 
   test('K33: an inactive member stays in the list after reload and can be reactivated', async ({ page }) => {
@@ -64,7 +65,7 @@ test.describe('admin page', () => {
     await expect(page.locator('#members-reload')).toBeEnabled();
     await expect(row(page, name)).toContainText('ปิดใช้งาน');
     // reactivate through the edit form
-    await page.getByRole('button', { name: `ใช้ memberId นี้แก้ไข ของ ${name}` }).click();
+    await row(page, name).getByRole('button', { name: 'ใช้ memberId นี้แก้ไข' }).click();
     const c = card(page, 'แก้ไขสมาชิก');
     await expect(c.locator('#edit-member-id')).not.toHaveValue('');
     await c.locator('#edit-member-active').selectOption('true');
@@ -81,7 +82,7 @@ test.describe('admin page', () => {
     await uiCreateMember(page, b, 'เล่นบี');
     await expect(row(page, b)).toHaveCount(1);
     const orderBefore = await page.locator('ul.summaries li strong').allInnerTexts();
-    await page.getByRole('button', { name: `ใช้ memberId นี้แก้ไข ของ ${a}` }).click();
+    await row(page, a).getByRole('button', { name: 'ใช้ memberId นี้แก้ไข' }).click();
     const c = card(page, 'แก้ไขสมาชิก');
     // rename only: nickname untouched
     await c.locator('#edit-game').fill(a + '-r');
@@ -103,7 +104,7 @@ test.describe('admin page', () => {
     const c = card(page, 'แก้ไขสมาชิก');
     await c.locator('#edit-member-id').fill(m.memberId);
     await c.getByRole('button', { name: 'บันทึกสมาชิก' }).click();
-    await expect(c.getByRole('alert')).toHaveText('กรุณาเลือกข้อมูลสมาชิกที่ต้องการแก้ไขอย่างน้อยหนึ่งรายการ');
+    await expect(alertBox(c)).toHaveText('กรุณาเลือกข้อมูลสมาชิกที่ต้องการแก้ไขอย่างน้อยหนึ่งรายการ');
   });
 
   test('K34: editing a missing memberId or UID gives a not-found message', async ({ page }) => {
@@ -111,12 +112,12 @@ test.describe('admin page', () => {
     await mc.locator('#edit-member-id').fill('e2e-adm-nope-' + Date.now());
     await mc.locator('#edit-game').fill('x');
     await mc.getByRole('button', { name: 'บันทึกสมาชิก' }).click();
-    await expect(mc.getByRole('alert')).toHaveText('ไม่พบสมาชิกที่มี memberId นี้ ตรวจ memberId อีกครั้ง');
+    await expect(alertBox(mc)).toHaveText('ไม่พบสมาชิกที่มี memberId นี้ ตรวจ memberId อีกครั้ง');
     const ac = card(page, 'แก้ไขบัญชี');
     await ac.locator('#edit-uid').fill('e2e-adm-nouid-' + Date.now());
     await ac.locator('#edit-role').selectOption('ADMIN');
     await ac.getByRole('button', { name: 'บันทึกบัญชี' }).click();
-    await expect(ac.getByRole('alert')).toHaveText('ไม่พบบัญชีที่มี UID นี้ ตรวจ UID อีกครั้ง');
+    await expect(alertBox(ac)).toHaveText('ไม่พบบัญชีที่มี UID นี้ ตรวจ UID อีกครั้ง');
   });
 
   test('K38: memberId and UID with special characters are rejected before any request', async ({ page }) => {
@@ -126,12 +127,12 @@ test.describe('admin page', () => {
     await mc.locator('#edit-member-id').fill('a/b');
     await mc.locator('#edit-game').fill('x');
     await mc.getByRole('button', { name: 'บันทึกสมาชิก' }).click();
-    await expect(mc.getByRole('alert')).toHaveText('memberId ไม่ถูกต้อง');
+    await expect(alertBox(mc)).toHaveText('memberId ไม่ถูกต้อง');
     const ac = card(page, 'แก้ไขบัญชี');
     await ac.locator('#edit-uid').fill('a/b');
     await ac.locator('#edit-role').selectOption('ADMIN');
     await ac.getByRole('button', { name: 'บันทึกบัญชี' }).click();
-    await expect(ac.getByRole('alert')).toHaveText('กรุณาระบุ UID บัญชีให้ถูกต้อง');
+    await expect(alertBox(ac)).toHaveText('กรุณาระบุ UID บัญชีให้ถูกต้อง');
     expect(sent).toEqual([]);
   });
 
@@ -155,7 +156,7 @@ test.describe('admin page', () => {
     const m2 = await apiMember(token);
     await uiCreateAccount(page, acc.username, 'Pw-123456', 'MEMBER', m2.memberId);
     const c = card(page, 'สร้างบัญชี');
-    await expect(c.getByRole('alert')).toHaveText('ชื่อผู้ใช้นี้ถูกใช้แล้ว เลือกชื่ออื่น กรุณากรอกรหัสผ่านอีกครั้ง');
+    await expect(alertBox(c)).toHaveText('ชื่อผู้ใช้นี้ถูกใช้แล้ว เลือกชื่ออื่น กรุณากรอกรหัสผ่านอีกครั้ง');
     await expect(c.locator('#create-password')).toHaveValue('');
     await expect(c.locator('#create-username')).toHaveValue(acc.username);
   });
@@ -167,16 +168,16 @@ test.describe('admin page', () => {
     const c = card(page, 'สร้างบัญชี');
     await expect(c.locator('.success')).toContainText(`สร้างบัญชี ${lower} สำเร็จ`);
     await uiCreateAccount(page, 'ชื่อไทย', 'Pw-123456', 'MEMBER', m.memberId);
-    await expect(c.getByRole('alert')).toContainText('ชื่อผู้ใช้ต้องยาว 3–50 ตัว ใช้เฉพาะ A–Z, 0–9, จุด, ขีดกลาง หรือขีดล่าง');
+    await expect(alertBox(c)).toContainText('ชื่อผู้ใช้ต้องยาว 3–50 ตัว ใช้เฉพาะ A–Z, 0–9, จุด, ขีดกลาง หรือขีดล่าง');
   });
 
   test('account form validation: MEMBER needs memberId, short password rejected, password cleared', async ({ page }) => {
     const c = card(page, 'สร้างบัญชี');
     await uiCreateAccount(page, unique('e2e-adm-u'), 'Pw-123456', 'MEMBER', '');
-    await expect(c.getByRole('alert')).toHaveText('บัญชี MEMBER ต้องระบุ memberId กรุณากรอกรหัสผ่านอีกครั้ง');
+    await expect(alertBox(c)).toHaveText('บัญชี MEMBER ต้องระบุ memberId กรุณากรอกรหัสผ่านอีกครั้ง');
     await expect(c.locator('#create-password')).toHaveValue('');
     await uiCreateAccount(page, unique('e2e-adm-u'), 'abc', 'ADMIN', '');
-    await expect(c.getByRole('alert')).toHaveText('รหัสผ่านต้องยาว 6–20 ตัวอักษร กรุณากรอกรหัสผ่านอีกครั้ง');
+    await expect(alertBox(c)).toHaveText('รหัสผ่านต้องยาว 6–20 ตัวอักษร กรุณากรอกรหัสผ่านอีกครั้ง');
     await expect(c.locator('#create-password')).toHaveValue('');
   });
 
@@ -217,7 +218,7 @@ test.describe('admin page', () => {
     await c.locator('#edit-uid').fill(acc.uid);
     await c.locator('#edit-role').selectOption('MEMBER');
     await c.getByRole('button', { name: 'บันทึกบัญชี' }).click();
-    await expect(c.getByRole('alert')).toHaveText('บัญชี MEMBER ต้องผูก memberId เลือก "เปลี่ยน memberId" แล้วระบุ');
+    await expect(alertBox(c)).toHaveText('บัญชี MEMBER ต้องผูก memberId เลือก "เปลี่ยน memberId" แล้วระบุ');
   });
 
   test('K36: clearing memberId of a MEMBER account while keeping the role is explained', async ({ page }) => {
@@ -227,11 +228,11 @@ test.describe('admin page', () => {
     await c.locator('#edit-uid').fill(acc.uid);
     await c.locator('#edit-mapping-mode').selectOption('clear');
     await c.getByRole('button', { name: 'บันทึกบัญชี' }).click();
-    await expect(c.getByRole('alert')).toContainText('ล้าง memberId ได้เฉพาะบัญชี ADMIN');
+    await expect(alertBox(c)).toContainText('ล้าง memberId ได้เฉพาะบัญชี ADMIN');
     // MEMBER + clear in one go is caught on the client
     await c.locator('#edit-role').selectOption('MEMBER');
     await c.getByRole('button', { name: 'บันทึกบัญชี' }).click();
-    await expect(c.getByRole('alert')).toHaveText('บัญชี MEMBER ต้องมี memberId');
+    await expect(alertBox(c)).toHaveText('บัญชี MEMBER ต้องมี memberId');
   });
 
   test('G9 + I17: reset password mismatch is rejected; a valid reset changes the login password', async ({ page }) => {
@@ -242,7 +243,7 @@ test.describe('admin page', () => {
     await c.locator('#reset-password').fill('New-Pass-22');
     await c.locator('#reset-confirmation').fill('Other-Pass-3');
     await c.getByRole('button', { name: 'ตั้งรหัสผ่านใหม่' }).click();
-    await expect(c.getByRole('alert')).toHaveText('รหัสผ่านยืนยันไม่ตรงกัน กรุณากรอกรหัสผ่านอีกครั้ง');
+    await expect(alertBox(c)).toHaveText('รหัสผ่านยืนยันไม่ตรงกัน กรุณากรอกรหัสผ่านอีกครั้ง');
     await c.locator('#reset-password').fill('New-Pass-22');
     await c.locator('#reset-confirmation').fill('New-Pass-22');
     await c.getByRole('button', { name: 'ตั้งรหัสผ่านใหม่' }).click();
@@ -289,7 +290,7 @@ test.describe('admin page', () => {
     await page.route('**/api/v1/members', (route) => route.fulfill({ status: 403, contentType: 'application/json',
       body: JSON.stringify({ code: 'ACCESS_DENIED', message: 'denied' }) }));
     await page.goto('/admin');
-    await expect(page.getByRole('alert').filter({ hasText: '403' }).first()).toBeVisible({ timeout: 20_000 });
+    await expect(alertBox(page).filter({ hasText: '403' }).first()).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('#members-reload')).toBeDisabled();
     await expect(page.getByRole('button', { name: 'สร้างสมาชิก', exact: true })).toBeDisabled();
   });
@@ -305,11 +306,11 @@ test.describe('admin page', () => {
     });
     await uiCreateAccount(page, username, 'Pw-123456', 'MEMBER', m.memberId);
     const c = card(page, 'สร้างบัญชี');
-    await expect(c.getByRole('alert')).toContainText(`ไม่ได้รับผลตอบกลับ บัญชี ${username} อาจถูกสร้างไปแล้ว`, { timeout: 30_000 });
-    await expect(c.getByRole('alert')).toContainText('Firebase Console');
+    await expect(alertBox(c)).toContainText(`ไม่ได้รับผลตอบกลับ บัญชี ${username} อาจถูกสร้างไปแล้ว`, { timeout: 30_000 });
+    await expect(alertBox(c)).toContainText('Firebase Console');
     await page.unroute('**/api/v1/admin/accounts');
     await uiCreateAccount(page, username, 'Pw-123456', 'MEMBER', m.memberId);
-    await expect(c.getByRole('alert')).toContainText(`ชื่อผู้ใช้ ${username} มีอยู่แล้ว น่าจะถูกสร้างจากครั้งก่อน`);
+    await expect(alertBox(c)).toContainText(`ชื่อผู้ใช้ ${username} มีอยู่แล้ว น่าจะถูกสร้างจากครั้งก่อน`);
   });
 
   test('K31: lost response on member creation locks the form until the list is rechecked', async ({ page }) => {
@@ -322,7 +323,7 @@ test.describe('admin page', () => {
     await uiCreateMember(page, name);
     const c = card(page, 'สร้างสมาชิก');
     // the list reload that follows finds the member (it was created) and says so
-    await expect(c.getByRole('alert')).toContainText(`พบสมาชิกชื่อ "${name}" ในรายการล่าสุดแล้ว น่าจะสร้างสำเร็จ`, { timeout: 30_000 });
+    await expect(alertBox(c)).toContainText(`พบสมาชิกชื่อ "${name}" ในรายการล่าสุดแล้ว น่าจะสร้างสำเร็จ`, { timeout: 30_000 });
     await expect(row(page, name)).toHaveCount(1);
   });
 });
@@ -335,11 +336,11 @@ test.describe('admin page: focus, reload, loading and authorization states', () 
     await openAdmin(page);
   });
 
-  test('G1: list buttons carry the row name and move focus to the form field', async ({ page }) => {
+  test('G1: the row button moves focus to the form field', async ({ page }) => {
     const name = unique('e2e-adm-m');
     await uiCreateMember(page, name);
     await expect(row(page, name)).toHaveCount(1);
-    const memberBtn = page.getByRole('button', { name: `ใช้ memberId นี้แก้ไข ของ ${name}` });
+    const memberBtn = row(page, name).getByRole('button', { name: 'ใช้ memberId นี้แก้ไข' });
     await expect(memberBtn).toHaveCount(1);
     await memberBtn.click();
     await expect(page.locator('#edit-game')).toBeFocused();
@@ -349,7 +350,7 @@ test.describe('admin page: focus, reload, loading and authorization states', () 
     const username = unique('e2e-adm-u');
     await uiCreateAccount(page, username, 'Pw-123456', 'MEMBER', m.memberId);
     await expect(row(page, username)).toHaveCount(1);
-    const accBtn = page.getByRole('button', { name: `ใช้ UID นี้แก้ไข / reset ของ ${username}` });
+    const accBtn = row(page, username).getByRole('button', { name: 'ใช้ UID นี้แก้ไข / reset' });
     await expect(accBtn).toHaveCount(1);
     await accBtn.click();
     await expect(page.locator('#edit-uid')).toBeFocused();
@@ -358,12 +359,12 @@ test.describe('admin page: focus, reload, loading and authorization states', () 
     await expect(page.locator('#reset-uid')).toHaveValue(uid);
   });
 
-  test('G3: every form shows a role=alert when submitted empty or invalid', async ({ page }) => {
+  test('G3: every form shows an error box when submitted empty or invalid', async ({ page }) => {
     const submitEmpty = async (title: string, button: string) => {
       const c = card(page, title);
       await c.getByRole('button', { name: button, exact: true }).click();
-      await expect(c.getByRole('alert')).toBeVisible();
-      await expect(c.getByRole('alert')).not.toHaveText('');
+      await expect(alertBox(c)).toBeVisible();
+      await expect(alertBox(c)).not.toHaveText('');
     };
     await submitEmpty('สร้างสมาชิก', 'สร้างสมาชิก');
     await submitEmpty('แก้ไขสมาชิก', 'บันทึกสมาชิก');
@@ -400,11 +401,11 @@ test.describe('admin page: focus, reload, loading and authorization states', () 
       ? route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'INVALID_REQUEST', message: 'boom-members' }) })
       : route.continue());
     await page.locator('#members-reload').click();
-    const err = page.getByRole('alert').filter({ hasText: 'ลองโหลดใหม่' });
+    const err = alertBox(page).filter({ hasText: 'ลองโหลดใหม่' });
     await expect(err).toBeVisible();
     await page.unroute(members);
     await err.getByRole('button', { name: 'ลองโหลดใหม่' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'ลองโหลดใหม่' })).toHaveCount(0);
+    await expect(alertBox(page).filter({ hasText: 'ลองโหลดใหม่' })).toHaveCount(0);
     await expect(page.locator('ul.summaries li').first()).toBeVisible();
     await expect(page.locator('#members-reload')).toBeFocused();
   });
@@ -434,7 +435,7 @@ test.describe('admin page: focus, reload, loading and authorization states', () 
     await page.route('**/api/v1/members', (route) => route.fulfill({ status: 403, contentType: 'application/json',
       body: JSON.stringify({ code: 'ACCESS_DENIED', message: 'denied' }) }));
     await page.locator('#members-reload').click();
-    await expect(page.getByRole('alert').filter({ hasText: '403' }).first()).toBeVisible();
+    await expect(alertBox(page).filter({ hasText: '403' }).first()).toBeVisible();
     await expect(page.getByText('ยังไม่มีสมาชิกในรายการนี้')).toHaveCount(0);
     await expect(page.locator('ul.summaries li')).toHaveCount(0);
   });
@@ -447,7 +448,7 @@ test.describe('admin page: focus, reload, loading and authorization states', () 
       ? route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ code: 'UNAUTHENTICATED', message: 'expired' }) })
       : route.continue());
     await page.locator('#members-reload').click();
-    const banner = page.getByRole('status').filter({ hasText: 'ยังยืนยันสิทธิ์ไม่ได้' });
+    const banner = statusBox(page).filter({ hasText: 'ยังยืนยันสิทธิ์ไม่ได้' });
     await expect(banner).toBeVisible({ timeout: 30_000 });
     await expect(banner).toContainText('แบบร่างยังอยู่ แต่ยังบันทึกไม่ได้');
     await expect(page.getByRole('button', { name: 'สร้างสมาชิก', exact: true })).toBeDisabled();
@@ -455,7 +456,7 @@ test.describe('admin page: focus, reload, loading and authorization states', () 
     await page.unroute(ME);
     await page.unroute('**/api/v1/members');
     await banner.getByRole('button', { name: 'ลองยืนยันสิทธิ์อีกครั้ง' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'ยังยืนยันสิทธิ์ไม่ได้' })).toHaveCount(0, { timeout: 30_000 });
+    await expect(statusBox(page).filter({ hasText: 'ยังยืนยันสิทธิ์ไม่ได้' })).toHaveCount(0, { timeout: 30_000 });
     await expect(page.getByRole('button', { name: 'สร้างสมาชิก', exact: true })).toBeEnabled();
   });
 });

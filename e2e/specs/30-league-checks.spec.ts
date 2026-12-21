@@ -7,6 +7,7 @@ import {
   openLeague, openRecord, overviewRow, pickRound, saveScoresButton, scoreInput, subTab, successBox, thaiDate,
 } from '../fixtures/league-helpers';
 import { ensureMembers, failOverview, mockOverview, OVERVIEW_URL, SCORES_WRITE_URL, setScores } from '../fixtures/league-extra';
+import { tabButton, ON } from '../fixtures/locators';
 
 // Second league spec: rounds X and Y belong to this file. Seeded rounds are only read.
 const DATE_X = '2027-02-07';
@@ -48,11 +49,11 @@ test.describe('roster filters, sort, badges', () => {
       { memberId: m[10].memberId, kind: 'SCORE', score: 300 }, { memberId: m[11].memberId, kind: 'SCORE', score: 100 },
       { memberId: m[12].memberId, kind: 'NO_SCORE' }, { memberId: m[13].memberId, kind: 'ABSENT' }]);
     await openLeague(page);
-    const chip = (text: string) => page.getByRole('group', { name: 'ตัวกรอง' }).getByRole('button', { name: text, exact: true });
+    const chip = (text: string) => page.locator('.chips-row').getByRole('button', { name: text, exact: true });
     const names = () => page.locator('table tbody .name-btn').allInnerTexts();
 
     await chip('ไม่ผ่านเกณฑ์').click();
-    await expect(chip('ไม่ผ่านเกณฑ์')).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip('ไม่ผ่านเกณฑ์')).toHaveClass(ON);
     await expect(page.locator('table tbody tr').first()).toBeVisible();
     await expect.poll(names).toContain(memberLabel(m[11]));
     await expect.poll(names).not.toContain(memberLabel(m[10]));
@@ -93,7 +94,7 @@ test.describe('roster filters, sort, badges', () => {
     await chip('ไม่ผ่านเกณฑ์').click();
     await page.locator('#roster-search').fill('ไม่มีชื่อนี้แน่นอน');
     await page.getByRole('button', { name: 'ล้างตัวกรอง' }).click();
-    await expect(chip('ทั้งหมด')).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip('ทั้งหมด')).toHaveClass(ON);
     await expect(page.locator('#roster-search')).toHaveValue('');
   });
 
@@ -528,7 +529,7 @@ test.describe('layout', () => {
     await page.locator('#member-select').selectOption({ label: memberLabel(m[14]) });
     const head = page.locator('.perf-head');
     await expect(head).toBeVisible();
-    if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+    if (!(await page.locator('.perf-body').isVisible())) await head.click();
     await expect(page.locator('.recent-chips li').filter({ hasText: `รอบ ${roundY}` })).toContainText('10,000,000');
     expect(await clipped(page.locator('.perf'), '.recent-chips li, .bars, .stat-box, .stat-box strong, .perf-main')).toEqual([]);
     await expectNoPageOverflow(page);
@@ -541,7 +542,7 @@ test.describe('member strip', () => {
     const head = page.locator('.perf-head');
     await expect(head).toBeVisible();
     await expect(head).toContainText(`รอบ ${roundY}`);
-    if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+    if (!(await page.locator('.perf-body').isVisible())) await head.click();
     await expect(page.locator('.perf-body')).toBeVisible();
   };
   /** The delta the strip should print, computed from the API data with the rule "against the newest earlier round that has a number". */
@@ -629,18 +630,18 @@ test.describe('overview states that real data cannot reach', () => {
     await adminOnLeague(page);
     await failOverview(page);
     await page.goto('/inventory/league');
-    const tableError = page.locator('#league-panel-overview [role=alert]');
+    const tableError = page.locator('#league-panel-overview .error');
     await expect(tableError).toBeVisible();
     await expect(tableError.getByRole('button', { name: 'ลองโหลดใหม่' })).toBeVisible();
-    await page.getByRole('tab', { name: 'บันทึกคะแนน', exact: true }).click();
-    const recordError = page.locator('#league-panel-record [role=alert]');
+    await tabButton(page, 'บันทึกคะแนน').click();
+    const recordError = page.locator('#league-panel-record .error');
     await expect(recordError).toBeVisible();
     await expect(page.getByText('กำลังรอข้อมูลรอบแข่ง')).toHaveCount(0);
     await page.unroute(OVERVIEW_URL);
     await recordError.getByRole('button', { name: 'ลองโหลดใหม่' }).click();
     await expect(page.locator('section.admin')).toBeVisible();
     await expect(page.locator('.score-rows li').first()).toBeVisible();
-    await page.getByRole('tab', { name: 'ภาพรวมคะแนน', exact: true }).click();
+    await tabButton(page, 'ภาพรวมคะแนน').click();
     await expect(page.locator('table tbody tr').first()).toBeVisible();
   });
 
@@ -649,10 +650,10 @@ test.describe('overview states that real data cannot reach', () => {
     await mockOverview(page, (ov) => { ov.rounds = []; ov.scoreRounds = []; ov.members.forEach((x: any) => { x.scores = []; }); });
     await page.goto('/inventory/league');
     await expect(page.getByText('ยังไม่มีรอบแข่ง เมื่อผู้ดูแลสร้างรอบแรก คะแนนจะแสดงที่นี่')).toBeVisible();
-    await page.getByRole('tab', { name: 'บันทึกคะแนน', exact: true }).click();
+    await tabButton(page, 'บันทึกคะแนน').click();
     await expect(page.getByText('ยังไม่มีรอบแข่ง สร้างรอบแรกก่อน')).toBeVisible();
     await page.locator('section.admin').getByRole('button', { name: 'สร้างรอบใหม่', exact: true }).click();
-    await expect(subTab(page, 'สร้างรอบใหม่')).toHaveAttribute('aria-selected', 'true');
+    await expect(subTab(page, 'สร้างรอบใหม่')).toHaveClass(ON);
     await expect(page.locator('#new-round-no')).toBeFocused();
     await expect(page.locator('#new-round-no')).toHaveValue('1');
   });
@@ -668,9 +669,9 @@ test.describe('overview states that real data cannot reach', () => {
     await expect(page.locator('td.latest-col small').first()).toHaveText('ยังไม่มีคะแนน');
     await expect(page.locator('.pending-note')).toContainText(`รอบ ${newest} (`);
     const rows = await page.locator('table tbody tr').count();
-    await page.getByRole('group', { name: 'ตัวกรอง' }).getByRole('button', { name: 'รอบันทึก', exact: true }).click();
+    await page.locator('.chips-row').getByRole('button', { name: 'รอบันทึก', exact: true }).click();
     await expect(page.locator('table tbody tr')).toHaveCount(rows);
-    await page.getByRole('group', { name: 'ตัวกรอง' }).getByRole('button', { name: 'ไม่ผ่านเกณฑ์', exact: true }).click();
+    await page.locator('.chips-row').getByRole('button', { name: 'ไม่ผ่านเกณฑ์', exact: true }).click();
     await expect(page.getByText('ไม่พบสมาชิกที่ตรงกับคำค้นหาหรือตัวกรอง')).toBeVisible();
   });
 
@@ -707,7 +708,7 @@ test.describe('overview states that real data cannot reach', () => {
     await failOverview(page);
     await page.getByRole('button', { name: new RegExp(`^สร้างรอบ ${no}$`) }).click();
     await expect(successBox(page)).toContainText(`สร้างรอบ ${no}`);
-    const rowsError = page.locator('section.admin [role=alert]').filter({ hasText: `โหลดคะแนนรอบ ${no} ไม่สำเร็จ` });
+    const rowsError = page.locator('section.admin .error').filter({ hasText: `โหลดคะแนนรอบ ${no} ไม่สำเร็จ` });
     await expect(rowsError).toBeVisible();
     await expect(page.locator('section.admin .loading-line')).toHaveCount(0);
     await page.unroute(OVERVIEW_URL);

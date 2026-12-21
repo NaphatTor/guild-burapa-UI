@@ -10,14 +10,14 @@
   <app-ambient-background></app-ambient-background>
   <!-- ลิงก์สำหรับคนใช้คีย์บอร์ด กดแล้วข้ามเมนูไปยังเนื้อหาหลัก -->
   <a class="skip-link" href="/" (click)="skipToMain($event, main)" [attr.inert]="inertWhileMenuOpen">{{
-    'shell.skipToMain' | translate
+    'appShell.skipToMain' | translate
   }}</a>
 
   <div class="layout">
     <!-- เมนูด้านข้าง class ใช้จัดหน้าตา id ใช้อ้างถึงเมนู และ *ngIf แสดงส่วนนี้เมื่อ state.uid มีค่า -->
     <aside class="side" id="app-menu" *ngIf="state.uid">
-      <!-- ลิงก์โลโก้ กดแล้วไปหน้าคลังดอกไม้สมาชิก และใช้ข้อความแปลเป็นชื่อสำหรับโปรแกรมอ่านหน้าจอ -->
-      <a class="brand" routerLink="/inventory/member" [attr.aria-label]="'shell.brandHome' | translate">
+      <!-- ลิงก์โลโก้ กดแล้วไปหน้าคลังดอกไม้สมาชิก -->
+      <a class="brand" routerLink="/inventory/member">
         <!-- ไฟล์รูปโลโก้ ขนาด 164 × 164 และ [alt] ให้ชื่อกิลด์เป็นข้อความแทนรูป -->
         <img
           class="guild-wordmark"
@@ -28,31 +28,29 @@
         />
       </a>
       <!-- กลุ่มลิงก์ไปยังหน้าต่าง ๆ ของแอป และเน้นลิงก์ของหน้าปัจจุบัน -->
-      <nav [attr.aria-label]="'shell.mainMenu' | translate">
-        <span class="nav-group" aria-hidden="true">{{ 'shell.navGroup' | translate }}</span>
+      <nav>
+        <span class="nav-group">{{ 'appShell.navGroup' | translate }}</span>
         <a
           class="nav-link"
           href="/inventory/member"
           [class.active]="isSidebarPage('/inventory/member')"
-          [attr.aria-current]="ariaCurrentFor('/inventory/member')"
           (click)="onSidebarLinkClick($event, '/inventory/member')"
         >
-          <svg width="20" height="20" aria-hidden="true">
+          <svg width="20" height="20">
             <use href="assets/icons/sprout.svg#sprout"></use>
           </svg>
-          <span>{{ 'nav.inventory' | translate }}</span>
+          <span>{{ 'sideMenu.inventory' | translate }}</span>
         </a>
         <a
           class="nav-link"
           routerLink="/inventory/overview"
           routerLinkActive="active"
-          ariaCurrentWhenActive="page"
           (click)="closeMenu()"
         >
-          <svg width="20" height="20" aria-hidden="true">
+          <svg width="20" height="20">
             <use href="assets/icons/flower.svg#flower"></use>
           </svg>
-          <span>{{ 'nav.guildFlowers' | translate }}</span>
+          <span>{{ 'sideMenu.guildFlowers' | translate }}</span>
         </a>
         <!-- ลิงก์หน้ากิลด์ลีก แสดงเมื่อสถานะผ่านเงื่อนไข isAdmin -->
         <a
@@ -60,13 +58,12 @@
           *ngIf="isAdmin(state)"
           routerLink="/inventory/league"
           routerLinkActive="active"
-          ariaCurrentWhenActive="page"
           (click)="closeMenu()"
         >
-          <svg width="20" height="20" aria-hidden="true">
+          <svg width="20" height="20">
             <use href="assets/icons/league.svg#league"></use>
           </svg>
-          <span>{{ 'nav.guildLeague' | translate }}</span>
+          <span>{{ 'sideMenu.guildLeague' | translate }}</span>
         </a>
         <!-- ลิงก์หน้าแอดมิน พร้อมส่งการคลิกไปให้ onSidebarLinkClick จัดการ -->
         <a
@@ -74,24 +71,22 @@
           *ngIf="isAdmin(state)"
           href="/admin"
           [class.active]="isSidebarPage('/admin')"
-          [attr.aria-current]="ariaCurrentFor('/admin')"
-          [attr.aria-label]="'nav.admin' | translate"
           (click)="onSidebarLinkClick($event, '/admin')"
         >
-          <svg width="20" height="20" aria-hidden="true">
+          <svg width="20" height="20">
             <use href="assets/icons/settings.svg#settings"></use>
           </svg>
-          <span>{{ 'nav.admin' | translate }}</span>
+          <span>{{ 'sideMenu.admin' | translate }}</span>
         </a>
       </nav>
       <!-- ข้อความและลายตกแต่งที่ท้ายเมนู -->
-      <div class="side-foot" aria-hidden="true">
+      <div class="side-foot">
         <div class="plant">❧</div>
-        {{ 'shell.tagline1' | translate }}<br />{{ 'shell.tagline2' | translate }}
+        {{ 'appShell.tagline1' | translate }}<br />{{ 'appShell.tagline2' | translate }}
       </div>
     </aside>
     <!-- พื้นคลุมหน้าขณะเปิดเมนูมือถือ กดพื้นนี้เพื่อปิดเมนู -->
-    <div class="menu-scrim" *ngIf="menuOpen" (click)="closeMenu()" aria-hidden="true"></div>
+    <div class="menu-scrim" *ngIf="menuOpen" (click)="closeMenu()"></div>
 
     <!-- While the phone drawer is open the rest of the page is inert, so Tab stays inside the drawer. -->
     <div class="workspace" [attr.inert]="inertWhileMenuOpen">
@@ -102,50 +97,45 @@
           class="menu-button"
           *ngIf="state.uid"
           (click)="toggleMenu()"
-          [attr.aria-expanded]="menuOpen"
-          aria-controls="app-menu"
-          [attr.aria-label]="'shell.menu' | translate"
         >
-          <svg width="22" height="22" aria-hidden="true">
+          <svg width="22" height="22">
             <use href="assets/icons/menu.svg#menu"></use>
           </svg>
         </button>
         <span class="crumb" *ngIf="state.uid"
-          >{{ 'shell.crumbRoot' | translate }}　<span class="crumb-page">{{ pageTitle }}</span></span
+          >{{ 'appShell.crumbRoot' | translate }}　<span class="crumb-page">{{ pageTitle }}</span></span
         >
         <div class="account">
           <app-theme-toggle></app-theme-toggle>
           <!-- แสดงบทบาทและชื่อบัญชีเมื่อมีโปรไฟล์ที่ใช้แสดงได้ -->
           <ng-container *ngIf="shownProfile(state) as profile">
             <span class="role">{{ profile.role }}</span>
-            <span class="avatar" aria-hidden="true">{{ avatarInitial(profile) }}</span>
+            <span class="avatar">{{ avatarInitial(profile) }}</span>
             <span class="user">{{ profile.username }}</span>
           </ng-container>
           <button *ngIf="state.uid" type="button" (click)="logout()">{{ 'common.logout' | translate }}</button>
         </div>
       </header>
       <!-- ข้อความเกี่ยวกับการออกจากระบบหรือเชื่อมบัญชี Google -->
-      <p *ngIf="logoutError" class="error shell-error" role="alert">{{ logoutError }}</p>
+      <p *ngIf="logoutError" class="error shell-error">{{ logoutError }}</p>
       <div
         *ngIf="showGoogleLinkPrompt(state, auth.googleLinked$ | async)"
         class="notice shell-error google-link"
       >
-        <span>{{ 'shell.googleLinkPrompt' | translate }}</span>
+        <span>{{ 'appShell.googleLinkPrompt' | translate }}</span>
         <button type="button" [disabled]="googleBusy" (click)="linkGoogle()">
           {{ googleLinkButtonKey | translate }}
         </button>
       </div>
-      <p *ngIf="googleMessage" class="notice shell-error" role="status">{{ googleMessage }}</p>
+      <p *ngIf="googleMessage" class="notice shell-error">{{ googleMessage }}</p>
 
       <!-- พื้นที่หลักของหน้า router-outlet ใช้แสดงหน้าตาม URL ปัจจุบัน -->
       <main class="content" id="main" tabindex="-1" #main>
         <p
           *ngIf="showConnecting(state)"
           class="connecting"
-          role="status"
-          aria-live="polite"
         >
-          <span class="spinner" aria-hidden="true"></span>
+          <span class="spinner"></span>
           {{ 'common.connectingServer' | translate }}
         </p>
         <router-outlet></router-outlet>
@@ -157,32 +147,31 @@
   <nav
     class="mobile-nav"
     *ngIf="state.uid"
-    [attr.aria-label]="'shell.mobileMenu' | translate"
     [attr.inert]="inertWhileMenuOpen"
   >
-    <a routerLink="/inventory/member" routerLinkActive="active" ariaCurrentWhenActive="page">
-      <svg width="22" height="22" aria-hidden="true">
+    <a routerLink="/inventory/member" routerLinkActive="active">
+      <svg width="22" height="22">
         <use href="assets/icons/sprout.svg#sprout"></use>
       </svg>
-      {{ 'nav.inventory' | translate }}
+      {{ 'sideMenu.inventory' | translate }}
     </a>
-    <a routerLink="/inventory/overview" routerLinkActive="active" ariaCurrentWhenActive="page">
-      <svg width="22" height="22" aria-hidden="true">
+    <a routerLink="/inventory/overview" routerLinkActive="active">
+      <svg width="22" height="22">
         <use href="assets/icons/flower.svg#flower"></use>
       </svg>
-      {{ 'nav.guildFlowersShort' | translate }}
+      {{ 'sideMenu.guildFlowersShort' | translate }}
     </a>
-    <a *ngIf="isAdmin(state)" routerLink="/inventory/league" routerLinkActive="active" ariaCurrentWhenActive="page">
-      <svg width="22" height="22" aria-hidden="true">
+    <a *ngIf="isAdmin(state)" routerLink="/inventory/league" routerLinkActive="active">
+      <svg width="22" height="22">
         <use href="assets/icons/league.svg#league"></use>
       </svg>
-      {{ 'nav.guildLeagueShort' | translate }}
+      {{ 'sideMenu.guildLeagueShort' | translate }}
     </a>
-    <a *ngIf="isAdmin(state)" routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">
-      <svg width="22" height="22" aria-hidden="true">
+    <a *ngIf="isAdmin(state)" routerLink="/admin" routerLinkActive="active">
+      <svg width="22" height="22">
         <use href="assets/icons/settings.svg#settings"></use>
       </svg>
-      {{ 'nav.adminShort' | translate }}
+      {{ 'sideMenu.adminShort' | translate }}
     </a>
   </nav>
 </div>

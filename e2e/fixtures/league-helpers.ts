@@ -2,6 +2,7 @@ import { expect, Locator, Page } from '@playwright/test';
 import { ADMIN } from './env';
 import { api } from './api';
 import { login } from './login';
+import { tabButton } from './locators';
 
 export interface LeagueMember {
   memberId: string; gameName: string; nickname: string | null;
@@ -66,11 +67,11 @@ export async function openLeague(page: Page): Promise<void> {
 
 /** Switches to the "บันทึกคะแนน" main tab and waits for the score sheet. */
 export async function openRecord(page: Page): Promise<void> {
-  await page.getByRole('tab', { name: 'บันทึกคะแนน', exact: true }).click();
+  await tabButton(page, 'บันทึกคะแนน').click();
   await expect(page.locator('section.admin')).toBeVisible({ timeout: 20_000 });
 }
 
-export const subTab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true });
+export const subTab = (page: Page, name: string) => tabButton(page, name);
 
 /** Picks a round in a select whose options read "รอบ N · date". */
 export async function pickRound(select: Locator, roundNo: number): Promise<void> {

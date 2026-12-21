@@ -507,7 +507,7 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
 
   /** หัวหน้า: แอดมินจัดการคลังของสมาชิก สมาชิกดูคลังของตัวเอง */
   get pageTitleKey(): I18nKey {
-    return this.isAdmin ? 'memberSeeds.titleAdmin' : 'memberSeeds.titleMine';
+    return this.isAdmin ? 'memberFlowerInventory.titleAdmin' : 'memberFlowerInventory.titleMine';
   }
   /** แสดงสรุปคะแนนและยอดบริจาคเมื่อโหลดหน้าแล้วและเลือกสมาชิกอยู่ */
   get showPerformanceSummary(): boolean {
@@ -544,8 +544,8 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
   /** หัวการ์ด: คลังของสมาชิกที่เลือก หรือชวนเลือกสมาชิก */
   get gardenTitleText(): string {
     return this.currentMemberId
-      ? translate('memberSeeds.gardenOf', { name: this.currentMemberName })
-      : translate('memberSeeds.chooseGarden');
+      ? translate('memberFlowerInventory.gardenOf', { name: this.currentMemberName })
+      : translate('memberFlowerInventory.chooseGarden');
   }
   /** แสดงจำนวนที่เลือกเมื่อโหลดคลังของสมาชิกแล้ว */
   get showSelectedCount(): boolean {
@@ -562,8 +562,8 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
   /** ผลค้นหาสมาชิก: จำนวนที่เจอ หรือไม่พบ */
   get memberSearchResultText(): string {
     const count = this.matchedMemberCount;
-    if (!count) return translate('memberSeeds.memberNotFound', { query: this.memberQuery.trim() });
-    return translate(count === 1 ? 'memberSeeds.memberFoundOne' : 'memberSeeds.membersFound', { count });
+    if (!count) return translate('memberFlowerInventory.memberNotFound', { query: this.memberQuery.trim() });
+    return translate(count === 1 ? 'memberFlowerInventory.memberFoundOne' : 'memberFlowerInventory.membersFound', { count });
   }
   /** สมาชิกนี้คือคนที่เลือกอยู่ */
   isCurrentMember(member: MemberSummary): boolean {
@@ -592,8 +592,8 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
   /** tooltip ของปุ่มเพิ่มดอกไม้ */
   get addFlowerTitle(): string {
     return this.canCreateFlower
-      ? translate('memberSeeds.addAsNewFlower', { name: this.trimmedSearchTerm })
-      : translate('memberSeeds.typeNewFlowerFirst');
+      ? translate('memberFlowerInventory.addAsNewFlower', { name: this.trimmedSearchTerm })
+      : translate('memberFlowerInventory.typeNewFlowerFirst');
   }
   /** กดเพิ่ม: สร้างดอกไม้ใหม่ถ้าพิมพ์ชื่อใหม่ไว้ ไม่งั้นพาไปช่องค้นหา */
   onAddFlowerClick(searchInput: HTMLInputElement): void {
@@ -624,8 +624,8 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
   get exactExistsKey(): I18nKey {
     const index = this.flowerKeys.indexOf(searchKey(this.searchTerm));
     return index >= 0 && this.isSelected(this.flowers[index].flowerId)
-      ? 'memberSeeds.exactSelected'
-      : 'memberSeeds.exactExists';
+      ? 'memberFlowerInventory.exactSelected'
+      : 'memberFlowerInventory.exactExists';
   }
   /** ชื่อใหม่ยาวเกิน 100 ตัว */
   get showNameTooLong(): boolean {
@@ -653,7 +653,7 @@ export class MemberFlowerInventoryPageComponent implements OnInit, OnDestroy {
   }
   /** ข้อความใต้ชื่อดอกไม้ */
   seedCardHintKey(flower: FlowerSummary): I18nKey {
-    return this.isSelected(flower.flowerId) ? 'memberSeeds.selected' : 'memberSeeds.tapToSelect';
+    return this.isSelected(flower.flowerId) ? 'memberFlowerInventory.selected' : 'memberFlowerInventory.tapToSelect';
   }
   /** โหลดคลังของสมาชิกเสร็จแล้ว */
   get inventoryReady(): boolean {

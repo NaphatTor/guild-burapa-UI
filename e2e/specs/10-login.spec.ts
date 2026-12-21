@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { ADMIN, MEMBER } from '../fixtures/env';
 import { login } from '../fixtures/login';
 import { createTempAccount, patchAccount } from '../fixtures/auth-account';
+import { alertBox } from '../fixtures/locators';
 
 const SUBMIT = 'เข้าสู่สวนของเรา';
 const SIGNIN_URL = '**/accounts:signInWithPassword*';
@@ -33,14 +34,14 @@ test.describe('login form', () => {
     await expect(page).toHaveURL(/\/auth\/login/);
   });
 
-  test('A4 the reveal button toggles label, aria-pressed and the input type', async ({ page }) => {
+  test('A4 the reveal button toggles the eye icon and the input type', async ({ page }) => {
     await page.goto('/auth/login');
-    const reveal = page.getByRole('button', { name: 'แสดงรหัสผ่าน' });
-    await expect(reveal).toHaveAttribute('aria-pressed', 'false');
+    const reveal = page.locator('button.reveal');
+    await expect(reveal.locator('use')).toHaveCount(1);
     await expect(page.locator('#password')).toHaveAttribute('type', 'password');
     await reveal.click();
-    const hide = page.getByRole('button', { name: 'ซ่อนรหัสผ่าน' });
-    await expect(hide).toHaveAttribute('aria-pressed', 'true');
+    const hide = reveal;
+    await expect(hide.locator('use')).toHaveCount(2);
     await expect(page.locator('#password')).toHaveAttribute('type', 'text');
     await hide.click();
     await expect(page.locator('#password')).toHaveAttribute('type', 'password');
@@ -76,11 +77,11 @@ test.describe('login form', () => {
     await page.locator('#username').fill(acc.user);
     await page.locator('#password').fill(acc.pass);
     await page.getByRole('button', { name: SUBMIT }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'บัญชีนี้ถูกปิดใช้งานหรือยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแล' })).toBeVisible();
+    await expect(alertBox(page).filter({ hasText: 'บัญชีนี้ถูกปิดใช้งานหรือยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแล' })).toBeVisible();
     await expect(page).toHaveURL(/\/auth\/login/);
     await page.getByRole('button', { name: 'ตรวจสอบสิทธิ์อีกครั้ง' }).click();
     // Still disabled: the message stays and we stay on the page.
-    await expect(page.getByRole('alert').filter({ hasText: 'ปิดใช้งาน' })).toBeVisible();
+    await expect(alertBox(page).filter({ hasText: 'ปิดใช้งาน' })).toBeVisible();
     await expect(page).toHaveURL(/\/auth\/login/);
     await patchAccount(acc.uid, { active: true });
     await page.getByRole('button', { name: 'ตรวจสอบสิทธิ์อีกครั้ง' }).click();
@@ -147,19 +148,19 @@ test.describe('login error variants (K44) with mocked Firebase answers', () => {
   test('too many attempts', async ({ page }) => {
     await page.route(SIGNIN_URL, (r) => r.fulfill(firebaseError('TOO_MANY_ATTEMPTS_TRY_LATER')));
     await submitWith(page);
-    await expect(page.getByRole('alert').filter({ hasText: 'ลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่' })).toBeVisible();
+    await expect(alertBox(page).filter({ hasText: 'ลองเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่' })).toBeVisible();
   });
 
   test('Firebase suspended account', async ({ page }) => {
     await page.route(SIGNIN_URL, (r) => r.fulfill(firebaseError('USER_DISABLED')));
     await submitWith(page);
-    await expect(page.getByRole('alert').filter({ hasText: 'บัญชีนี้ถูกระงับ' })).toBeVisible();
+    await expect(alertBox(page).filter({ hasText: 'บัญชีนี้ถูกระงับ' })).toBeVisible();
   });
 
   test('network down', async ({ page }) => {
     await page.route(SIGNIN_URL, (r) => r.abort('connectionrefused'));
     await submitWith(page);
-    await expect(page.getByRole('alert').filter({ hasText: 'เชื่อมต่อระบบเข้าสู่ระบบไม่ได้ กรุณาตรวจสอบเครือข่ายแล้วลองใหม่' })).toBeVisible();
+    await expect(alertBox(page).filter({ hasText: 'เชื่อมต่อระบบเข้าสู่ระบบไม่ได้ กรุณาตรวจสอบเครือข่ายแล้วลองใหม่' })).toBeVisible();
     // The form is usable again after the failure.
     await expect(page.getByRole('button', { name: SUBMIT })).toBeEnabled();
   });

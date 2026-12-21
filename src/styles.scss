@@ -595,14 +595,13 @@ input:disabled {
   background: none;
   color: var(--muted);
 }
-.tabs button.on,
-.tabs button[aria-selected='true'] {
+.tabs button.on {
   background: rgba(var(--rgb-purple), 0.16);
   color: var(--text);
 }
 /* Phones: the tabs share the row instead of scrolling, so the last tab is never cut off ("ประวัติก…") with no hint to swipe. */
 @media (max-width: 480px) {
-  .tabs[role='tablist'] > button {
+  .tabs > button {
     flex: 1 1 0;
     min-width: 0;
     white-space: normal;
@@ -853,10 +852,9 @@ body::after {
   textarea.ng-invalid.ng-touched {
     border: 2px dashed CanvasText !important;
   }
-  [aria-pressed='true'],
-  [aria-selected='true'],
-  [aria-current='page'],
-  .tabs button.on {
+  button.on,
+  button.active,
+  a.active {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }

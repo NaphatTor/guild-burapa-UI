@@ -293,16 +293,18 @@ export class AdminPageComponent implements OnInit, OnDestroy {
   nicknameInParentheses(member: MemberSummary): string {
     return member.nickname ? '(' + member.nickname + ')' : '';
   }
-  /** รหัสสมาชิกที่บัญชีผูกอยู่ หรือ "ยังไม่ผูก" */
+  /** ชื่อในเกมของสมาชิกที่บัญชีผูกอยู่ หรือ "ยังไม่ผูก" (ไม่แสดง memberId ให้ผู้ใช้เห็น) */
   accountMemberIdText(account: AccountSummary): string {
-    return translate('admin.memberIdValue', { value: account.memberId || translate('admin.notMapped') });
+    if (!account.memberId) return translate('adminPage.memberIdValue', { value: translate('adminPage.notMapped') });
+    const member = this.members.find((item) => item.memberId === account.memberId);
+    return translate('adminPage.memberIdValue', { value: member?.gameName ?? translate('adminPage.memberNotInList') });
   }
 
   /** เลือกคีย์ข้อความตามสาเหตุที่หน้าจัดการถูกล็อก */
   protected lockMessageKey(): I18nKey {
-    if (this.selfLockUid) return 'admin.selfLocked';
-    if (this.authorized && this.denied) return 'admin.accessRejected';
-    return 'admin.accessDenied';
+    if (this.selfLockUid) return 'adminPage.selfLocked';
+    if (this.authorized && this.denied) return 'adminPage.accessRejected';
+    return 'adminPage.accessDenied';
   }
 
   /** memberId ทั้งหมดที่อยู่ในรายการ ใช้ยอมรับ memberId ที่ API คืนมาแม้รูปแบบต่างจากที่ฟอร์มกำหนด */
@@ -420,7 +422,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
         }
         if (notFound(failure)) {
           return typeof payload?.memberId === 'string'
-            ? 'ไม่พบบัญชีที่มี UID นี้ หรือไม่พบ memberId ที่ระบุ ตรวจทั้งสองค่าอีกครั้ง'
+            ? 'ไม่พบบัญชีที่มี UID นี้ หรือไม่พบสมาชิกที่เลือก ตรวจทั้งสองค่าอีกครั้ง'
             : 'ไม่พบบัญชีที่มี UID นี้ ตรวจ UID อีกครั้ง';
         }
         return undefined;
@@ -451,7 +453,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
       (member) => {
         this.rememberMember(member);
         this.createMemberForm.reset();
-        this.states.createMember.success = `สร้างสมาชิก ${member.gameName} สำเร็จ (memberId: ${member.memberId})`;
+        this.states.createMember.success = `สร้างสมาชิก ${member.gameName} สำเร็จ`;
       },
       (failure) => {
         if (!payload || !outcomeUnknown(failure)) return undefined;
@@ -475,7 +477,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
         this.patchMemberForm.reset({ memberId: member.memberId });
         this.states.patchMember.success = `แก้ไขสมาชิก ${member.gameName} สำเร็จ`;
       },
-      (failure) => (notFound(failure) ? 'ไม่พบสมาชิกที่มี memberId นี้ ตรวจ memberId อีกครั้ง' : undefined),
+      (failure) => (notFound(failure) ? 'ไม่พบสมาชิกที่เลือก ลองโหลดรายชื่อใหม่แล้วเลือกอีกครั้ง' : undefined),
     );
   }
   /** เติม UID ของบัญชีที่เลือกลงฟอร์มแก้ไขและฟอร์มรีเซ็ตรหัสผ่าน */
@@ -592,7 +594,7 @@ export class AdminPageComponent implements OnInit, OnDestroy {
     this.createMemberCheck = null;
     if (this.states.createMember !== check.state) return;
     check.state.error = this.members.some((item) => item.gameName === check.gameName)
-      ? `ไม่ได้รับผลตอบกลับ แต่พบสมาชิกชื่อ "${check.gameName}" ในรายการล่าสุดแล้ว น่าจะสร้างสำเร็จ ตรวจ memberId ในรายการก่อนสร้างซ้ำ`
+      ? `ไม่ได้รับผลตอบกลับ แต่พบสมาชิกชื่อ "${check.gameName}" ในรายการล่าสุดแล้ว น่าจะสร้างสำเร็จ ตรวจรายชื่อก่อนสร้างซ้ำ`
       : `ไม่ได้รับผลตอบกลับ และไม่พบสมาชิกชื่อ "${check.gameName}" ในรายการ Active ล่าสุด (สมาชิกที่สร้างแบบปิดใช้งานจะไม่แสดงในรายการนี้) ตรวจให้แน่ใจก่อนลองสร้างซ้ำ`;
   }
   /** คืนโฟกัสให้ปุ่มโหลดสมาชิกหลังโหลดเสร็จ ถ้าปุ่มยังกดไม่ได้ให้โฟกัสหัวข้อรายการแทน */

@@ -43,7 +43,7 @@ export class LeagueScorePasteComponent {
   }
   /** ปุ่มตรวจครั้งแรกหรือตรวจใหม่ */
   get checkLabelKey(): I18nKey {
-    return this.draft.checkedText === null ? 'perfAdmin.check' : 'perfAdmin.recheck';
+    return this.draft.checkedText === null ? 'leagueScoreManagement.check' : 'leagueScoreManagement.recheck';
   }
   /** ข้อความถูกแก้หลังตรวจ ตัวอย่างที่แสดงจึงเก่าแล้ว */
   get showStaleNotice(): boolean {
@@ -51,7 +51,7 @@ export class LeagueScorePasteComponent {
   }
   /** สรุปจำนวนบรรทัดแต่ละสถานะในตัวอย่าง */
   get summaryText(): string {
-    return translate('perfAdmin.pasteSummary', {
+    return translate('leagueScoreManagement.pasteSummary', {
       save: this.draft.count('save'),
       same: this.draft.count('same'),
       problem: this.draft.count('problem'),
@@ -109,7 +109,7 @@ export class LeagueScorePasteComponent {
   }
   /** ข้อความตัวเลือกว่าง: ชื่อซ้ำให้เลือกคนที่ถูก หรือไม่พบให้เลือกสมาชิก */
   choosePlaceholderKey(row: PastePreviewRow): I18nKey {
-    return row.matchCount > 1 ? 'perfAdmin.chooseCorrect' : 'common.selectMember';
+    return row.matchCount > 1 ? 'leagueScoreManagement.chooseCorrect' : 'common.selectMember';
   }
   /** สมาชิกนี้คือคนที่เลือกไว้ในบรรทัดนี้ */
   isChosenMember(row: PastePreviewRow, choice: { memberId: string }): boolean {
@@ -122,9 +122,9 @@ export class LeagueScorePasteComponent {
   /** ป้ายสถานะของบรรทัด (บรรทัดที่มีปัญหาแสดงรายการปัญหาแทน) */
   statusLabelKey(row: PastePreviewRow): I18nKey | null {
     const status = this.draft.status(row);
-    if (status === 'save') return 'perfAdmin.statusSave';
-    if (status === 'same') return 'perfAdmin.statusSame';
-    if (status === 'skip') return 'perfAdmin.statusSkip';
+    if (status === 'save') return 'leagueScoreManagement.statusSave';
+    if (status === 'same') return 'leagueScoreManagement.statusSame';
+    if (status === 'skip') return 'leagueScoreManagement.statusSkip';
     return null;
   }
 

@@ -135,7 +135,7 @@ export class AppShellComponent {
 
   /** ข้อความปุ่มผูก Google ระหว่างกำลังผูกและตอนปกติ */
   get googleLinkButtonKey(): I18nKey {
-    return this.googleBusy ? 'shell.linkingGoogle' : 'shell.linkGoogle';
+    return this.googleBusy ? 'appShell.linkingGoogle' : 'appShell.linkGoogle';
   }
 
   /** ข้อความ "กำลังเชื่อมต่อระบบ" ระหว่างตรวจโปรไฟล์ครั้งแรก (ไม่มีโปรไฟล์เดิมให้แสดง) นอกหน้า /auth/ */
@@ -193,7 +193,7 @@ export class AppShellComponent {
     if (!path.startsWith('/auth/')) return this.pageTitle;
     const state = this.authState;
     if (!state?.uid) return 'เข้าสู่ระบบ';
-    if (state.authenticationRequired) return translate('authError.unauthorizedTitle');
+    if (state.authenticationRequired) return translate('authErrorPage.unauthorizedTitle');
     if (state.status === 'error') return 'เชื่อมต่อระบบไม่ได้';
     if (state.status === 'accessDenied') return 'ไม่มีสิทธิ์เข้าใช้งาน';
     if (path === '/auth/login') return 'เข้าสู่ระบบ';
@@ -215,11 +215,6 @@ export class AppShellComponent {
   /** ตรวจว่าใช่หรือไม่ส่วนที่เกี่ยวกับ Sidebar Page */
   isSidebarPage(path: string): boolean {
     return this.currentPath === path;
-  }
-
-  /** ลิงก์ของหน้าปัจจุบันใส่ aria-current="page" ลิงก์อื่นไม่มี attribute นี้ */
-  ariaCurrentFor(path: string): 'page' | null {
-    return this.isSidebarPage(path) ? 'page' : null;
   }
 
   /** These sidebar links load a document. Keep drafts when the user clicks the current page. */

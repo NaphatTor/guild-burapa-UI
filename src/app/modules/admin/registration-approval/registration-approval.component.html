@@ -1,33 +1,34 @@
 <section class="card">
   <div class="section-bar">
-    <h2>{{ 'registrations.title' | translate }}</h2>
+    <h2>{{ 'registrationApproval.title' | translate }}</h2>
     <button type="button" class="outline" [disabled]="actionsDisabled" (click)="load()">
-      {{ 'registrations.reload' | translate }}
+      {{ 'registrationApproval.reload' | translate }}
     </button>
   </div>
-  <p class="hint">{{ 'registrations.hint' | translate }}</p>
-  <p class="error" *ngIf="error" role="alert">{{ error }}</p>
-  <p class="notice" *ngIf="message" role="status">{{ message }}</p>
-  <p *ngIf="busy" role="status">{{ 'registrations.busy' | translate }}</p>
-  <p class="hint" *ngIf="showEmptyState">{{ 'registrations.empty' | translate }}</p>
+  <p class="hint">{{ 'registrationApproval.hint' | translate }}</p>
+  <p class="error" *ngIf="error">{{ error }}</p>
+  <p class="notice" *ngIf="message">{{ message }}</p>
+  <p *ngIf="busy">{{ 'registrationApproval.busy' | translate }}</p>
+  <p class="hint" *ngIf="showEmptyState">{{ 'registrationApproval.empty' | translate }}</p>
   <form *ngFor="let row of rows; trackBy: trackRegistration" [formGroup]="approvalForms[row.uid]" (ngSubmit)="approve(row)">
     <fieldset [disabled]="actionsDisabled">
       <legend>{{ row.gameName }} · {{ row.email }}</legend>
-      <label [for]="usernameInputId(row)">{{ 'registrations.username' | translate }}</label>
+      <label [for]="usernameInputId(row)">{{ 'registrationApproval.username' | translate }}</label>
       <input
         [id]="usernameInputId(row)"
         formControlName="username"
         [readOnly]="hasRequestedUsername(row)"
         [maxlength]="limits.usernameMax"
       />
-      <label [for]="memberInputId(row)">{{ 'registrations.memberId' | translate }}</label>
-      <input
-        [id]="memberInputId(row)"
-        formControlName="memberId"
-        list="admin-member-ids"
-      />
-      <button class="primary" type="submit">{{ 'registrations.approve' | translate }}</button>
-      <button class="outline" type="button" (click)="reject(row)">{{ 'registrations.reject' | translate }}</button>
+      <label [for]="memberInputId(row)">{{ 'registrationApproval.memberId' | translate }}</label>
+      <select [id]="memberInputId(row)" formControlName="memberId">
+        <option value="">{{ 'common.selectMember' | translate }}</option>
+        <option *ngFor="let member of members" [value]="member.memberId">
+          {{ member.gameName }}{{ member.nickname ? ' (' + member.nickname + ')' : '' }}
+        </option>
+      </select>
+      <button class="primary" type="submit">{{ 'registrationApproval.approve' | translate }}</button>
+      <button class="outline" type="button" (click)="reject(row)">{{ 'registrationApproval.reject' | translate }}</button>
     </fieldset>
   </form>
 </section>

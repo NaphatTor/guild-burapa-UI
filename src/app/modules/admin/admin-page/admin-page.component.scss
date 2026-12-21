@@ -82,6 +82,11 @@ label {
   color: var(--muted);
 }
 
+// เว้นระยะปุ่ม "แก้ไขสมาชิกนี้" จากสถานะที่อยู่บรรทัดเดียวกัน
+.summaries .member-edit {
+  margin-left: 12px;
+}
+
 .loading-line {
   display: flex;
   align-items: center;

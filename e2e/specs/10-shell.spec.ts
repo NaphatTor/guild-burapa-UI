@@ -1,8 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { ADMIN, MEMBER } from '../fixtures/env';
 import { login } from '../fixtures/login';
-
-const mainNav = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: 'เมนูหลัก' });
+import { alertBox, ACTIVE, mainNav } from '../fixtures/locators';
 
 test.describe('shell: navigation and header', () => {
   test('B7 a member sees 2 menu links, the header identity, and cannot open admin-only routes', async ({ page }) => {
@@ -23,10 +22,10 @@ test.describe('shell: navigation and header', () => {
     await expect(page.locator('header .role')).toHaveText('ADMIN');
   });
 
-  test('B1 + B2 + B4 tab title, aria-current and focus follow navigation', async ({ page }) => {
+  test('B1 + B2 + B4 tab title, active link and focus follow navigation', async ({ page }) => {
     await login(page, ADMIN.user, ADMIN.pass);
     await expect(page).toHaveTitle('คลังดอกไม้ | วังบูรพา');
-    await expect(mainNav(page).getByRole('link', { name: 'คลังดอกไม้' })).toHaveAttribute('aria-current', 'page');
+    await expect(mainNav(page).getByRole('link', { name: 'คลังดอกไม้' })).toHaveClass(ACTIVE);
     const targets: [string, RegExp, string][] = [
       ['ดอกไม้ในกิลด์', /\/inventory\/overview$/, 'ดอกไม้ในกิลด์ | วังบูรพา'],
       ['คะแนนลีกกิลด์', /\/inventory\/league$/, 'คะแนนลีกกิลด์ | วังบูรพา'],
@@ -36,24 +35,24 @@ test.describe('shell: navigation and header', () => {
       await mainNav(page).getByRole('link', { name }).click();
       await expect(page).toHaveURL(url);
       await expect(page).toHaveTitle(title);
-      await expect(mainNav(page).getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
-      await expect(mainNav(page).locator('[aria-current="page"]')).toHaveCount(1);
+      await expect(mainNav(page).getByRole('link', { name })).toHaveClass(ACTIVE);
+      await expect(mainNav(page).locator('a.active')).toHaveCount(1);
       await expect(page.locator('#main')).toBeFocused();
     }
   });
 
-  test('H2 browser Back and Forward keep URL, title and aria-current in step', async ({ page }) => {
+  test('H2 browser Back and Forward keep URL, title and active link in step', async ({ page }) => {
     await login(page, MEMBER.user, MEMBER.pass);
     await mainNav(page).getByRole('link', { name: 'ดอกไม้ในกิลด์' }).click();
     await expect(page).toHaveURL(/\/inventory\/overview$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/inventory\/member$/);
     await expect(page).toHaveTitle('คลังดอกไม้ | วังบูรพา');
-    await expect(mainNav(page).getByRole('link', { name: 'คลังดอกไม้' })).toHaveAttribute('aria-current', 'page');
+    await expect(mainNav(page).getByRole('link', { name: 'คลังดอกไม้' })).toHaveClass(ACTIVE);
     await page.goForward();
     await expect(page).toHaveURL(/\/inventory\/overview$/);
     await expect(page).toHaveTitle('ดอกไม้ในกิลด์ | วังบูรพา');
-    await expect(mainNav(page).getByRole('link', { name: 'ดอกไม้ในกิลด์' })).toHaveAttribute('aria-current', 'page');
+    await expect(mainNav(page).getByRole('link', { name: 'ดอกไม้ในกิลด์' })).toHaveClass(ACTIVE);
   });
 
   test('B8 an unknown URL falls back to the member inventory page', async ({ page }) => {
@@ -82,12 +81,12 @@ test.describe('shell: theme toggle (B9, K49)', () => {
     await page.evaluate(() => localStorage.removeItem('gb-theme'));
     await page.reload();
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    await page.getByRole('button', { name: 'เปลี่ยนเป็นโหมดสว่าง' }).click();
+    await page.locator('.theme-toggle').click();
     await expect(html).toHaveAttribute('data-theme', 'light');
-    await expect(page.getByRole('button', { name: 'เปลี่ยนเป็นโหมดมืด' })).toBeVisible();
+    await expect(page.locator('.theme-toggle')).toHaveClass(/is-light/);
     await page.reload();
     await expect(html).toHaveAttribute('data-theme', 'light');
-    await expect(page.getByRole('button', { name: 'เปลี่ยนเป็นโหมดมืด' })).toBeVisible();
+    await expect(page.locator('.theme-toggle')).toHaveClass(/is-light/);
   });
 
   test('I22 the saved theme is applied before the app boots (no flash)', async ({ page }) => {
@@ -137,43 +136,43 @@ test.describe('shell: phone drawer (B3, B6, K47)', () => {
 
   test('menu opens with focus inside, Esc closes and returns focus to the button', async ({ page }) => {
     await login(page, MEMBER.user, MEMBER.pass);
-    const button = page.getByRole('button', { name: 'เมนู' });
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    const button = page.locator('.menu-button');
+    await expect(page.locator('.app-shell')).not.toHaveClass(/menu-open/);
     await button.click();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.app-shell')).toHaveClass(/menu-open/);
     await expect(mainNav(page).getByRole('link', { name: 'คลังดอกไม้' })).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.app-shell')).not.toHaveClass(/menu-open/);
     await expect(button).toBeFocused();
   });
 
   test('tapping the dark backdrop closes the drawer', async ({ page }) => {
     await login(page, MEMBER.user, MEMBER.pass);
-    const button = page.getByRole('button', { name: 'เมนู' });
+    const button = page.locator('.menu-button');
     await button.click();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.app-shell')).toHaveClass(/menu-open/);
     await page.mouse.click(385, 400);
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.app-shell')).not.toHaveClass(/menu-open/);
     await expect(page.locator('#app-menu')).toBeHidden();
   });
 
   test('choosing a link closes the drawer and navigates', async ({ page }) => {
     await login(page, MEMBER.user, MEMBER.pass);
-    const button = page.getByRole('button', { name: 'เมนู' });
+    const button = page.locator('.menu-button');
     await button.click();
     await mainNav(page).getByRole('link', { name: 'ดอกไม้ในกิลด์' }).click({ timeout: 5000 });
     await expect(page).toHaveURL(/\/inventory\/overview$/);
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.app-shell')).not.toHaveClass(/menu-open/);
   });
 
   test('K47 widening past 600px closes an open drawer and it stays closed after shrinking back', async ({ page }) => {
     await login(page, MEMBER.user, MEMBER.pass);
-    const button = page.getByRole('button', { name: 'เมนู' });
+    const button = page.locator('.menu-button');
     await button.click();
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.app-shell')).toHaveClass(/menu-open/);
     await page.setViewportSize({ width: 900, height: 800 });
     await page.setViewportSize({ width: 390, height: 800 });
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.app-shell')).not.toHaveClass(/menu-open/);
     await expect(page.locator('#app-menu')).toBeHidden();
   });
 
@@ -194,7 +193,7 @@ test.describe('shell: sign out (A9, I2)', () => {
     await page.getByRole('button', { name: 'ออกจากระบบ' }).click();
     await expect(page).toHaveURL(/\/auth\/login/);
     await expect(page.getByRole('button', { name: 'เข้าสู่สวนของเรา' })).toBeVisible();
-    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(alertBox(page)).toHaveCount(0);
     await expect(page).toHaveTitle('เข้าสู่ระบบ | วังบูรพา');
     await page.goBack();
     await expect(page.getByRole('button', { name: 'เข้าสู่สวนของเรา' })).toBeVisible();

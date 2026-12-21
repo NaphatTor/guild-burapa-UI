@@ -6,13 +6,12 @@
     [attr.width]="a.width"
     [attr.height]="a.height"
     alt=""
-    aria-hidden="true"
     loading="lazy"
     decoding="async"
     draggable="false"
   />
 } @else {
-  <svg class="bloom" aria-hidden="true" focusable="false" [style.color]="color">
+  <svg class="bloom" focusable="false" [style.color]="color">
     <use href="assets/flowers/flower-bloom.svg#flower-bloom"></use>
   </svg>
 }

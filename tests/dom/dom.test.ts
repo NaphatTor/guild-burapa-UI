@@ -83,8 +83,9 @@ const memberAuth = () => ({ state$: new BehaviorSubject<AuthState>({ status: 'au
   profile: { uid: 'admin', username: 'member1', role: 'MEMBER', memberId: 'm1', active: true } }), retryProfile() {} });
 const later = async (action: () => void) => { await new Promise<void>((resolve) => setTimeout(() => { action(); resolve(); }, 0)); };
 function input(root: HTMLElement, selector: string, value: string): void {
-  const element = root.querySelector<HTMLInputElement>(selector)!;
-  assert.ok(element, selector); element.value = value; element.dispatchEvent(new Event('input', { bubbles: true }));
+  const element = root.querySelector<HTMLInputElement | HTMLSelectElement>(selector)!;
+  assert.ok(element, selector); element.value = value;
+  element.dispatchEvent(new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
 }
 
 async function memberFixture() {
@@ -131,7 +132,7 @@ test('MEMBER opens their own garden without a member select', async () => {
   seeds.next({ memberId: 'm1', seedVersion: 1, flowerIds: ['red'] }); seeds.complete(); await fixture.whenStable();
   assert.equal(root.querySelector('#member-select'), null);
   assert.match(root.querySelector('.garden-head h2')!.textContent!, /สวนของ DOM Player/);
-  assert.equal(root.querySelector('.flower-card.on')!.getAttribute('aria-pressed'), 'true');
+  assert.ok(root.querySelector('.flower-card.on'));
 });
 
 test('Member Seeds DOM shows async save success and unlocks controls', async () => {
@@ -152,7 +153,7 @@ test('Member Seeds DOM shows async errors rather than staying in loading', async
   const { fixture, root, seeds } = await memberFixture();
   await later(() => seeds.error(new ApiError('DATA_UNAVAILABLE', 503))); await fixture.whenStable();
   assert.doesNotMatch(root.textContent!, /กำลังโหลดข้อมูล/);
-  assert.match(root.querySelector('[role="alert"]')!.textContent!, /ระบบข้อมูลไม่พร้อม/);
+  assert.match(root.querySelector('.error')!.textContent!, /ระบบข้อมูลไม่พร้อม/);
 });
 
 test('Member Seeds DOM offers a substring name but hides exact normalized duplicate creation', async () => {
@@ -193,7 +194,7 @@ test('Overview DOM renders async inventory and debounce results without further 
 test('Overview DOM replaces loading with an async error, never an empty result', async () => {
   const { fixture, root, response } = await overviewFixture();
   await later(() => response.error(new ApiError('NETWORK_ERROR'))); await fixture.whenStable();
-  assert.doesNotMatch(root.textContent!, /กำลังโหลดภาพรวม/); assert.ok(root.querySelector('[role="alert"]'));
+  assert.doesNotMatch(root.textContent!, /กำลังโหลดภาพรวม/); assert.ok(root.querySelector('.error'));
   assert.equal(root.querySelector('.empty'), null); assert.equal(root.querySelector('.stats'), null);
 });
 
@@ -292,14 +293,14 @@ test('Login DOM shows backend connection, a safe network error and manual retry 
   ] }).compileComponents();
   const fixture = TestBed.createComponent(LoginPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
-  assert.ok(root.querySelector('[role="status"]')!.textContent!.includes(CONNECTING_SERVER_MESSAGE));
+  assert.ok(root.querySelector('.notice')!.textContent!.includes(CONNECTING_SERVER_MESSAGE));
   assert.equal(root.querySelector('form'), null);
   await later(() => state.next({ status: 'error', uid: 'fixture', profile: null, message: 'เชื่อมต่อระบบกลางไม่ได้ กรุณาลองเชื่อมต่อใหม่' }));
-  await fixture.whenStable(); assert.equal(root.querySelector('[role="status"]'), null);
+  await fixture.whenStable(); assert.equal(root.querySelector('.notice'), null);
   assert.doesNotMatch(root.textContent!, /ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง/);
   const retry = [...root.querySelectorAll('button')].find((button) => button.textContent?.includes('ลองเชื่อมต่อใหม่'))!;
   assert.ok(retry); retry.click(); await fixture.whenStable(); assert.equal(retries, 1);
-  assert.ok(root.querySelector('[role="status"]')!.textContent!.includes(CONNECTING_SERVER_MESSAGE));
+  assert.ok(root.querySelector('.notice')!.textContent!.includes(CONNECTING_SERVER_MESSAGE));
 });
 
 test('Login DOM renders an asynchronous Firebase network failure, clears password and unlocks retry', async () => {
@@ -315,7 +316,7 @@ test('Login DOM renders an asynchronous Firebase network failure, clears passwor
   root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await fixture.whenStable();
   assert.match(root.textContent!, /กำลังเข้าสู่ระบบ/);
   await later(() => rejectLogin({ code: 'auth/network-request-failed' })); await fixture.whenStable();
-  assert.match(root.querySelector('[role="alert"]')!.textContent!, /เชื่อมต่อ/);
+  assert.match(root.querySelector('.error')!.textContent!, /เชื่อมต่อ/);
   assert.doesNotMatch(root.textContent!, /ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง/);
   assert.equal(root.querySelector<HTMLInputElement>('#password')!.value, '');
   assert.equal(root.querySelector<HTMLInputElement>('#username')!.disabled, false);
@@ -389,7 +390,9 @@ test('Registration admin DOM renders asynchronous requests, approves selected ma
     { provide: AuthService, useValue: session },
     { provide: AdminApiService, useValue: { registrations: () => list, approveRegistration: (...args: string[]) => { writes.push(args); return approved; } } }
   ] }).compileComponents();
-  const fixture = TestBed.createComponent(RegistrationApprovalComponent); fixture.autoDetectChanges(); await fixture.whenStable();
+  const fixture = TestBed.createComponent(RegistrationApprovalComponent);
+  fixture.componentRef.setInput('members', [{ ...member, memberId: 'm2' }]);
+  fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
   await later(() => { list.next([{ uid: 'new', username: 'newmember', gameName: 'New Player', email: 'new@example.test', status: 'PENDING' }]); list.complete(); });
   await fixture.whenStable(); assert.match(root.textContent!, /New Player/);
@@ -415,7 +418,7 @@ test('Access-denied page tells a signed-in user why they landed there, the login
       { provide: AuthService, useValue: { state$: state } }
     ] }).compileComponents();
     const fixture = TestBed.createComponent(LoginPageComponent); fixture.autoDetectChanges(); await fixture.whenStable();
-    const alert = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+    const alert = (fixture.nativeElement as HTMLElement).querySelector('.error');
     assert.equal(!!alert && /ไม่มีสิทธิ์เข้าหน้า/.test(alert.textContent!), expected, path);
   }
 });
@@ -427,10 +430,10 @@ test('Shell DOM shows connection progress during initial guarded navigation befo
   ] }).compileComponents();
   const fixture = TestBed.createComponent(AppShellComponent); fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
-  assert.ok(root.querySelector('[role="status"]')!.textContent!.includes(CONNECTING_SERVER_MESSAGE));
+  assert.ok(root.querySelector('.connecting')!.textContent!.includes(CONNECTING_SERVER_MESSAGE));
   await later(() => state.next({ status: 'authenticated', uid: 'fixture', message: '',
     profile: { uid: 'fixture', username: 'fixture', role: 'MEMBER', memberId: 'm1', active: true } }));
-  await fixture.whenStable(); assert.equal(root.querySelector('[role="status"]'), null);
+  await fixture.whenStable(); assert.equal(root.querySelector('.connecting'), null);
 });
 
 @Component({ standalone: true, template: '<h1>Fixture inventory destination</h1>' })
@@ -557,7 +560,7 @@ test('the 401 page clears the rejected session and returns to guarded home after
   assert.match(router.url, /^\/auth\/access-denied\b/u);
   const errorPage = harness.routeNativeElement!.querySelector('app-auth-error')!;
   assert.match(errorPage.querySelector('h1')!.textContent!, /เข้าสู่ระบบอีกครั้ง/u);
-  assert.equal(harness.routeNativeElement!.querySelectorAll('[role="alert"]').length, 1);
+  assert.equal(harness.routeNativeElement!.querySelectorAll('.error').length, 1);
   errorPage.querySelector('button')!.click();
   await harness.fixture.whenStable();
   assert.equal(signOuts, 1);
@@ -577,7 +580,7 @@ test('Retry DOM preserves a real ADMIN guard rejection instead of redirecting an
 test('Retry DOM stays on failure and does not carry a failed retry into a later token refresh', async () => {
   const t = await retryNavigationFixture(); await t.retry();
   await later(() => t.state.next(retryNetworkError)); await t.harness.fixture.whenStable();
-  assert.match(t.harness.routeNativeElement!.querySelector('[role="alert"]')!.textContent!, /เชื่อมต่อระบบกลางไม่ได้/);
+  assert.match(t.harness.routeNativeElement!.querySelector('.error')!.textContent!, /เชื่อมต่อระบบกลางไม่ได้/);
   assert.match(t.router.url, /^\/auth\/access-denied/u);
   await later(() => t.state.next(retryAuthorizedState)); await t.harness.fixture.whenStable();
   assert.match(t.router.url, /^\/auth\/access-denied/u, 'a completed failed retry must not redirect on an unrelated later auth emission');
@@ -798,7 +801,7 @@ test('Member strip failure stays inside the strip and never blocks seeds', async
   const fixture = TestBed.createComponent(MemberFlowerInventoryPageComponent);
   fixture.autoDetectChanges(); await fixture.whenStable();
   const root = fixture.nativeElement as HTMLElement;
-  assert.match(root.querySelector('app-member-score-and-donation-summary [role="alert"]')!.textContent!, /ข้อมูลเมล็ดพันธุ์ยังใช้งานได้ตามปกติ/);
+  assert.match(root.querySelector('app-member-score-and-donation-summary .error')!.textContent!, /ข้อมูลเมล็ดพันธุ์ยังใช้งานได้ตามปกติ/);
   assert.match(root.querySelector('.chips')!.textContent!, /กุหลาบแดง/);
   assert.equal(root.querySelector<HTMLInputElement>('#seed-search')!.disabled, false);
 });
@@ -823,7 +826,7 @@ async function rosterFixture(role: 'ADMIN' | 'MEMBER', saves: { round: number; e
 test('League overview tab shows the latest recorded round and filters failures', async () => {
   const { fixture, root } = await rosterFixture('MEMBER');
   assert.equal(root.querySelectorAll('.flower').length, 0, 'the league page has no flower list');
-  assert.equal(root.querySelector('#league-tab-overview')!.getAttribute('aria-selected'), 'true');
+  assert.ok(root.querySelector('#league-tab-overview')!.classList.contains('on'));
   assert.equal(root.querySelector('#league-panel-record')!.hasAttribute('hidden'), true, 'score recording stays behind its own tab');
   assert.match(root.textContent!, /รอบ 7 \(1 พ\.ย\. 69\) สร้างแล้ว ยังไม่มีคะแนนที่บันทึก/);
   assert.match(root.querySelector('.meta')!.textContent!, /คะแนนล่าสุด = รอบ 6/);
@@ -1028,19 +1031,24 @@ test('Paste is blocked while one-by-one edits are unsaved', async () => {
 });
 
 test('Theme toggle switches dark and light on <html>, remembers the choice and names the next mode', async () => {
+  // The switch waits for the next theme's images first, so give that promise a turn before checking.
+  const themeSwitched = async () => {
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  };
   const root = document.documentElement;
   root.removeAttribute('data-theme'); window.localStorage.removeItem(THEME_STORAGE_KEY);
   await TestBed.configureTestingModule({ imports: [ThemeToggleComponent], providers: [provideZonelessChangeDetection()] }).compileComponents();
   const fixture = TestBed.createComponent(ThemeToggleComponent); fixture.autoDetectChanges(); await fixture.whenStable();
   const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.theme-toggle')!;
   assert.equal(root.getAttribute('data-theme'), 'dark');
-  assert.equal(button.getAttribute('aria-label'), 'เปลี่ยนเป็นโหมดสว่าง');
-  button.click(); await fixture.whenStable();
+  assert.equal(button.getAttribute('title'), 'โหมดสว่าง');
+  button.click(); await themeSwitched();
   assert.equal(root.getAttribute('data-theme'), 'light');
   assert.equal(window.localStorage.getItem(THEME_STORAGE_KEY), 'light');
-  assert.equal(button.getAttribute('aria-label'), 'เปลี่ยนเป็นโหมดมืด');
+  assert.equal(button.getAttribute('title'), 'โหมดมืด');
   assert.ok(button.classList.contains('is-light'));
-  button.click(); await fixture.whenStable();
+  button.click(); await themeSwitched();
   assert.equal(root.getAttribute('data-theme'), 'dark');
   assert.equal(window.localStorage.getItem(THEME_STORAGE_KEY), 'dark');
   root.removeAttribute('data-theme'); window.localStorage.removeItem(THEME_STORAGE_KEY);
@@ -1093,7 +1101,6 @@ test('Bootstrap error shows one alert with the Thai message and a reload button'
     const boxes = document.querySelectorAll('#bootstrap-error');
     assert.equal(boxes.length, 1);
     const box = boxes[0] as HTMLElement;
-    assert.equal(box.getAttribute('role'), 'alert');
     assert.match(box.textContent!, /เริ่มระบบไม่สำเร็จ/);
     const button = box.querySelector('button')!;
     assert.equal(button.type, 'button');

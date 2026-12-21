@@ -4,10 +4,10 @@ import { ADMIN, MEMBER } from '../fixtures/env';
 import { login } from '../fixtures/login';
 import { createTempAccount } from '../fixtures/auth-account';
 import { makeGarden, openGarden, find, chips, saveButton } from '../fixtures/seeds-garden';
+import { alertBox, mainNav } from '../fixtures/locators';
 
 const SUBMIT = 'เข้าสู่สวนของเรา';
 const ME = '**/api/v1/auth/me*';
-const mainNav = (page: Page) => page.getByRole('navigation', { name: 'เมนูหลัก' });
 
 /** Reaches the running AuthService through the Angular dev-mode debug API (ng serve only). */
 const AUTH_HANDLE = `(() => {
@@ -136,7 +136,7 @@ test.describe('shell extras (B10, H1, H4, K46)', () => {
     await expect(page.locator('#username')).toHaveCSS('border-top-style', 'dashed');
     await expect(page.locator('#username')).toHaveCSS('border-top-width', '2px');
     await login(page, MEMBER.user, MEMBER.pass);
-    const current = mainNav(page).locator('[aria-current="page"]');
+    const current = mainNav(page).locator('a.active');
     await expect(current).toHaveCSS('outline-style', 'solid');
     await expect(current).toHaveCSS('outline-width', '2px');
   });
@@ -158,7 +158,7 @@ test.describe('backend outage and token behaviour (H3, I4, I20, I21, K7, K41, A8
     await page.locator('#username').fill(MEMBER.user);
     await page.locator('#password').fill(MEMBER.pass);
     await page.getByRole('button', { name: SUBMIT }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'ยังเชื่อมต่อระบบกลางไม่ได้' })).toBeVisible({ timeout: 20_000 });
+    await expect(alertBox(page).filter({ hasText: 'ยังเชื่อมต่อระบบกลางไม่ได้' })).toBeVisible({ timeout: 20_000 });
     await expect(page).toHaveTitle('เชื่อมต่อระบบไม่ได้ | วังบูรพา');
     await page.unroute(ME);
     await page.getByRole('button', { name: 'ลองเชื่อมต่อใหม่' }).click();
@@ -171,7 +171,7 @@ test.describe('backend outage and token behaviour (H3, I4, I20, I21, K7, K41, A8
     await expect(page.locator('header .user')).toHaveText(MEMBER.user);
     await page.evaluate(`(() => { const auth = ${AUTH_HANDLE}; auth.logout = () => Promise.reject(new Error('forced sign-out failure')); })()`);
     await page.getByRole('button', { name: 'ออกจากระบบ' }).click();
-    await expect(page.locator('.shell-error[role="alert"]')).toBeVisible();
+    await expect(page.locator('.error.shell-error')).toBeVisible();
     await expect(page.locator('.shell-error')).not.toHaveText('');
   });
 
@@ -183,7 +183,7 @@ test.describe('backend outage and token behaviour (H3, I4, I20, I21, K7, K41, A8
     await mainNav(page).getByRole('link', { name: 'ดอกไม้ในกิลด์' }).click();
     await expect(page).toHaveURL(/\/auth\/access-denied/);
     await expect(page.getByRole('button', { name: 'ออกจากระบบ' }).first()).toBeVisible();
-    await expect(page.getByRole('alert').filter({ hasText: 'การเข้าสู่ระบบหมดอายุหรือใช้ไม่ได้' })).toBeVisible();
+    await expect(alertBox(page).filter({ hasText: 'การเข้าสู่ระบบหมดอายุหรือใช้ไม่ได้' })).toBeVisible();
     expect(meCalls).toBe(1);
   });
 
@@ -197,7 +197,7 @@ test.describe('backend outage and token behaviour (H3, I4, I20, I21, K7, K41, A8
     });
     await mainNav(page).getByRole('link', { name: 'ดอกไม้ในกิลด์' }).click();
     await expect.poll(() => gets, { timeout: 15_000 }).toBe(3);
-    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(alertBox(page)).toHaveCount(0);
   });
 
   test('I21 a PUT answered 503 is sent once, shows an error, and the draft stays', async ({ page: second }) => {

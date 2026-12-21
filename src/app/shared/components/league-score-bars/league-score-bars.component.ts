@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { STATE_LABEL, ScoreCell, thaiDate, formatNumber, scoreOrStateLabel } from '../../performance/league-score-and-donation-display';
+import { ScoreCell, thaiDate, formatNumber, scoreOrStateLabel } from '../../performance/league-score-and-donation-display';
 
 /** ความสูงกราฟ (px) ของโหมดเล็กในตารางและโหมดเต็ม */
 const MINI_CHART_HEIGHT_PX = 28;
@@ -73,19 +73,6 @@ export class LeagueScoreBarsComponent {
         title: `รอบ ${cell.roundNo}: ${scoreOrStateLabel(cell)}`,
       };
     });
-  }
-
-  /** ข้อความสรุปทุกรอบสำหรับ screen reader (aria-label ของกราฟ) */
-  get summary(): string {
-    if (!this.cells.length) return 'ยังไม่มีรอบแข่ง';
-    return this.cells
-      .map((cell) =>
-        `รอบ ${cell.roundNo} ${cell.score !== null ? formatNumber(cell.score) : ''} ${STATE_LABEL[cell.state]}`.replace(
-          /\s+/g,
-          ' ',
-        ),
-      )
-      .join(', ');
   }
 
   /** trackBy ตามเลขรอบ ไม่ต้องสร้าง DOM ของแท่งใหม่ทั้งหมดเมื่ออัปเดต */

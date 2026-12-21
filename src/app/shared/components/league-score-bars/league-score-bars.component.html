@@ -1,16 +1,15 @@
-<div class="bars" [class.mini]="mini" role="img" [attr.aria-label]="summary">
+<div class="bars" [class.mini]="mini">
   <span
     class="threshold"
     *ngIf="showThreshold"
     [style.bottom.px]="thresholdBottom"
-    aria-hidden="true"
   ></span>
-  <span class="col" *ngFor="let bar of bars; trackBy: trackRound" [title]="bar.title" aria-hidden="true">
+  <span class="col" *ngFor="let bar of bars; trackBy: trackRound" [title]="bar.title">
     <span class="value" *ngIf="!mini">{{ bar.label }}</span>
     <span class="bar" [ngClass]="bar.cssClass" [style.height.px]="bar.height"></span>
   </span>
 </div>
-<div class="dates" *ngIf="!mini" aria-hidden="true">
+<div class="dates" *ngIf="!mini">
   <span *ngFor="let bar of bars; trackBy: trackRound"
     >{{ 'common.roundN' | translate: { round: bar.key } }}<br />{{ bar.date }}</span
   >

@@ -118,12 +118,12 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   readonly pasteDraft = new PastedScoresDraft();
 
   readonly thaiDate = thaiDate;
-  /** ปุ่มแท็บ พร้อม id ของปุ่มและ panel ที่ผูกกัน (aria-controls / aria-labelledby) */
-  readonly tabs: { key: AdminTab; text: string; tabId: string; panelId: string }[] = [
-    { key: 'scores', text: 'คะแนนรายรอบ', tabId: 'admin-tab-scores', panelId: 'admin-panel-scores' },
-    { key: 'round', text: 'สร้างรอบใหม่', tabId: 'admin-tab-round', panelId: 'admin-panel-round' },
-    { key: 'donation', text: 'ยอดบริจาค', tabId: 'admin-tab-donation', panelId: 'admin-panel-donation' },
-    { key: 'threshold', text: 'เกณฑ์ผ่าน', tabId: 'admin-tab-threshold', panelId: 'admin-panel-threshold' },
+  /** ปุ่มแท็บ พร้อม id ของปุ่ม (ใช้ย้ายโฟกัสด้วยปุ่มลูกศร) */
+  readonly tabs: { key: AdminTab; text: string; tabId: string }[] = [
+    { key: 'scores', text: 'คะแนนรายรอบ', tabId: 'admin-tab-scores' },
+    { key: 'round', text: 'สร้างรอบใหม่', tabId: 'admin-tab-round' },
+    { key: 'donation', text: 'ยอดบริจาค', tabId: 'admin-tab-donation' },
+    { key: 'threshold', text: 'เกณฑ์ผ่าน', tabId: 'admin-tab-threshold' },
   ];
   readonly kinds: { key: ScoreKind; text: string }[] = [
     { key: 'SCORE', text: 'คะแนน' },
@@ -276,7 +276,7 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   }
   /** ความคืบหน้าการบันทึกของรอบและเกณฑ์ผ่าน */
   get progressText(): string {
-    return translate('perfAdmin.progress', {
+    return translate('leagueScoreManagement.progress', {
       recorded: this.recordedCount,
       total: this.rows.length,
       threshold: formatNumber(this.overview?.passThreshold),
@@ -305,8 +305,8 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   /** จำนวนที่แสดงจากทั้งหมด และเตือนว่าคะแนนที่แก้ในแถวที่ซ่อนยังอยู่ */
   get memberFilterSummaryText(): string {
     return (
-      translate('perfAdmin.showingOf', { shown: this.visibleRows.length, total: this.rows.length }) +
-      (this.dirtyCount ? translate('perfAdmin.hiddenEditsKept') : '')
+      translate('leagueScoreManagement.showingOf', { shown: this.visibleRows.length, total: this.rows.length }) +
+      (this.dirtyCount ? translate('leagueScoreManagement.hiddenEditsKept') : '')
     );
   }
   /** ค้นหาแล้วไม่พบสมาชิก */
@@ -327,11 +327,11 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   }
   /** กติกาคะแนนที่กรอกได้ */
   get scoreRuleText(): string {
-    return translate('perfAdmin.scoreRule', { max: formatNumber(this.maxScore) });
+    return translate('leagueScoreManagement.scoreRule', { max: formatNumber(this.maxScore) });
   }
   /** เตือนต่ำกว่าเกณฑ์ (คะแนน 0 ใช้ข้อความเฉพาะ) */
   belowThresholdNoteKey(row: ScoreFormRow): I18nKey {
-    return row.scoreControl.value.trim() === '0' ? 'perfAdmin.zeroBelowThreshold' : 'perfAdmin.belowThreshold';
+    return row.scoreControl.value.trim() === '0' ? 'leagueScoreManagement.zeroBelowThreshold' : 'leagueScoreManagement.belowThreshold';
   }
   /** แถวเคยบันทึกไว้แต่ตอนนี้เลือกเป็นว่าง บันทึกแล้วจะล้างผลเดิม */
   willClear(row: ScoreFormRow): boolean {
@@ -344,13 +344,13 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   /** ข้อความปุ่มบันทึกคะแนน บอกจำนวนคนที่แก้ถ้ามี */
   get saveScoresLabelText(): string {
     return this.dirtyCount
-      ? translate('perfAdmin.saveRoundScoresCount', { round: this.roundNo, count: this.dirtyCount })
-      : translate('perfAdmin.saveRoundScores', { round: this.roundNo });
+      ? translate('leagueScoreManagement.saveRoundScoresCount', { round: this.roundNo, count: this.dirtyCount })
+      : translate('leagueScoreManagement.saveRoundScores', { round: this.roundNo });
   }
   /** ข้อความปุ่มสร้างรอบ บอกเลขรอบเมื่อกรอกถูกต้อง */
   get createRoundLabelText(): string {
     const roundNo = this.newRoundNoValue;
-    return roundNo !== null ? translate('perfAdmin.createRoundNo', { round: roundNo }) : translate('perfAdmin.createRound');
+    return roundNo !== null ? translate('leagueScoreManagement.createRoundNo', { round: roundNo }) : translate('leagueScoreManagement.createRound');
   }
   /** สมาชิกที่เลือกเคยมียอดบริจาค */
   get hasCurrentDonation(): boolean {
@@ -358,11 +358,11 @@ export class LeagueScoreManagementComponent implements OnChanges, OnDestroy {
   }
   /** ยอดบริจาคปัจจุบันของสมาชิกที่เลือก */
   get currentDonationText(): string {
-    return translate('perfAdmin.currentDonation', { total: formatNumber(this.currentDonation) });
+    return translate('leagueScoreManagement.currentDonation', { total: formatNumber(this.currentDonation) });
   }
   /** เตือนว่ายอดใหม่น้อยกว่ายอดเดิม */
   get donationLowerText(): string {
-    return translate('perfAdmin.donationLower', { total: formatNumber(this.currentDonation) });
+    return translate('leagueScoreManagement.donationLower', { total: formatNumber(this.currentDonation) });
   }
   /** แก้ยอดบริจาคแล้ว ต้องยืนยันยอดที่ต่ำกว่าใหม่อีกครั้ง */
   onDonationTotalInput(): void {

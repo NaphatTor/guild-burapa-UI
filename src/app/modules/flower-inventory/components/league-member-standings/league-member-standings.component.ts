@@ -48,8 +48,8 @@ import { Memo } from '../../../../shared/utils/memo';
 /** ข้อความคงที่ในช่องตาราง แปลครั้งเดียวตอนโหลดไฟล์ (ตารางเรียกทุกช่องทุกรอบ change detection) */
 const NO_SCORE_CELL_TEXT = translate('common.noScore');
 const PENDING_CELL_TEXT = translate('common.pendingShort');
-const NO_SCORE_YET_TEXT = translate('roster.noScoreYet');
-const NO_ROUND_YET_TEXT = translate('roster.noRoundYet');
+const NO_SCORE_YET_TEXT = translate('leagueMemberStandings.noScoreYet');
+const NO_ROUND_YET_TEXT = translate('leagueMemberStandings.noRoundYet');
 
 export type RosterFilter = 'all' | 'fail' | 'noScore' | 'pending';
 export type RosterSort = 'latest' | 'name' | 'donation';
@@ -313,11 +313,11 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   }
   /** หัวช่องสถิติ "ไม่ผ่าน" บอกเลขรอบล่าสุดถ้ามี */
   get failStatLabel(): string {
-    return this.latestRound ? translate('roster.failInRound', { round: this.latestRound.roundNo }) : translate('roster.fail');
+    return this.latestRound ? translate('leagueMemberStandings.failInRound', { round: this.latestRound.roundNo }) : translate('leagueMemberStandings.fail');
   }
   /** หัวช่องสถิติ "ไม่มีคะแนน" บอกเลขรอบล่าสุดถ้ามี */
   get noScoreStatLabel(): string {
-    return this.latestRound ? translate('roster.noScoreInRound', { round: this.latestRound.roundNo }) : translate('roster.noScore');
+    return this.latestRound ? translate('leagueMemberStandings.noScoreInRound', { round: this.latestRound.roundNo }) : translate('leagueMemberStandings.noScore');
   }
   /** สรุปผลของรอบที่เลือกอยู่ เมื่อโหลดเสร็จแล้ว (ระหว่างโหลดหรือยังเป็นรอบเก่าคืน null) */
   get shownSummary(): RoundStandings | null {
@@ -334,7 +334,7 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   /** ข้อความรอบใหม่ที่ยังไม่ได้บันทึก */
   get pendingRoundText(): string {
     const round = this.pendingRound;
-    return round ? translate('roster.pendingRound', { round: round.roundNo, date: thaiDate(round.date) }) : '';
+    return round ? translate('leagueMemberStandings.pendingRound', { round: round.roundNo, date: thaiDate(round.date) }) : '';
   }
   /** ปุ่มกรองนี้กำลังเลือกอยู่ */
   isFilterOn(filter: RosterFilter): boolean {
@@ -343,7 +343,7 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   /** หมายเหตุรอบล่าสุดต่อท้ายจำนวนที่แสดง (ไม่มีรอบได้ข้อความว่าง) */
   get latestRoundNoteText(): string {
     const round = this.latestRound;
-    return round ? translate('roster.latestRoundNote', { round: round.roundNo, date: thaiDate(round.date) }) : '';
+    return round ? translate('leagueMemberStandings.latestRoundNote', { round: round.roundNo, date: thaiDate(round.date) }) : '';
   }
   /** มีมากกว่า 6 รอบ (หรือเปิดดูทุกรอบอยู่) จึงมีปุ่มสลับ */
   get canToggleAllRounds(): boolean {
@@ -352,8 +352,8 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   /** ข้อความปุ่มสลับ 6 รอบล่าสุด/ทุกรอบ */
   get allRoundsToggleText(): string {
     return this.showAllRounds
-      ? translate('roster.showLatest6')
-      : translate('roster.showAllRounds', { count: this.overview?.rounds.length ?? 0 });
+      ? translate('leagueMemberStandings.showLatest6')
+      : translate('leagueMemberStandings.showAllRounds', { count: this.overview?.rounds.length ?? 0 });
   }
   /** ไม่มีสมาชิก Active เลย */
   get hasNoMembers(): boolean {
@@ -417,7 +417,7 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   }
   /** tooltip ของอันดับชั่วคราว */
   get provisionalRankTitle(): string {
-    return this.isRankProvisional ? translate('roster.provisionalRank') : '';
+    return this.isRankProvisional ? translate('leagueMemberStandings.provisionalRank') : '';
   }
   /** ต่อท้าย "(ชั่วคราว)" หลังอันดับชั่วคราว */
   get rankProvisionalSuffix(): string {
@@ -445,7 +445,7 @@ export class LeagueMemberStandingsComponent implements OnInit, OnDestroy {
   }
   /** สรุปจำนวนรอบที่ไม่ผ่านจากรอบที่มีคะแนน */
   get detailFailSummaryText(): string {
-    return translate('roster.failSummary', { fail: this.failCount(this.detailCells), scored: this.detailScoredCount });
+    return translate('leagueMemberStandings.failSummary', { fail: this.failCount(this.detailCells), scored: this.detailScoredCount });
   }
   /** โหลดประวัติของสมาชิกเสร็จและไม่มี error */
   get showDetailHistory(): boolean {

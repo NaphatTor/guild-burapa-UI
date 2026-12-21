@@ -8,7 +8,6 @@ export function showBootstrapError(doc: Document, error: unknown): void {
 
   const box = doc.createElement('div');
   box.id = 'bootstrap-error';
-  box.setAttribute('role', 'alert');
   box.style.padding = '24px';
   box.style.color = '#f5f5f5';
   box.style.fontFamily = 'inherit';

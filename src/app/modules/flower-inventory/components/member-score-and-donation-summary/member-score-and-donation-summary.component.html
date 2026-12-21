@@ -1,10 +1,10 @@
 <!-- แถบผลงานสมาชิก มีทั้งสถานะโหลด แจ้งปัญหา และรายละเอียดที่กางได้ -->
-<section class="perf" [class.open]="expanded" [attr.aria-label]="'perfStrip.label' | translate">
-  <div class="perf-loading" role="status" *ngIf="loading">
-    <span class="spinner" aria-hidden="true"></span>{{ 'perfStrip.loading' | translate }}
+<section class="perf" [class.open]="expanded">
+  <div class="perf-loading" *ngIf="loading">
+    <span class="spinner"></span>{{ 'memberScoreSummary.loading' | translate }}
   </div>
 
-  <div class="error perf-error" role="alert" *ngIf="errorMessage">
+  <div class="error perf-error" *ngIf="errorMessage">
     {{ errorMessage }} <button class="outline" type="button" (click)="load()">{{ 'common.retryLoad' | translate }}</button>
   </div>
 
@@ -19,13 +19,11 @@
       type="button"
       class="perf-head"
       (click)="toggle()"
-      [attr.aria-expanded]="expanded"
-      aria-controls="perf-body"
     >
       <app-league-score-bars [cells]="recentCells" [threshold]="threshold" [mini]="true"></app-league-score-bars>
       <span class="perf-main">
         <small *ngIf="latest">{{ latestScoreRoundText }}</small>
-        <small *ngIf="!latest">{{ 'perfStrip.noScoreYet' | translate }}</small>
+        <small *ngIf="!latest">{{ 'memberScoreSummary.noScoreYet' | translate }}</small>
         <span class="perf-line">
           <strong *ngIf="latest">{{ scoreOrStateLabel(latest) }}</strong>
           <!-- ไม่มีคะแนนตัวเลข: ตัวหนาแสดงสถานะไปแล้ว ไม่ต้องซ้ำในป้าย ("ไม่อยู่ในกิลด์ ไม่อยู่ในกิลด์") -->
@@ -34,7 +32,7 @@
         <small class="rank" *ngIf="showRankLine">{{ rankLineText }}</small>
         <small *ngIf="donations?.latest">{{ donationTotalText }}</small>
       </span>
-      <svg class="chev" width="20" height="20" aria-hidden="true">
+      <svg class="chev" width="20" height="20">
         <use href="assets/icons/chevron-down.svg#chevron-down"></use>
       </svg>
     </button>
@@ -52,7 +50,7 @@
           <strong>{{ rankValueText }}</strong>
           <!-- ตัวเลขอันดับอยู่ใน <strong> แล้ว ตรงนี้แสดงเฉพาะการขยับ ("↑ 3 · +120 คะแนน") -->
           <span class="delta" *ngIf="rankMoveText">{{ rankMoveText }}</span>
-          <span class="delta" *ngIf="noRankText">{{ 'perfStrip.noRank' | translate: { text: noRankText } }}</span>
+          <span class="delta" *ngIf="noRankText">{{ 'memberScoreSummary.noRank' | translate: { text: noRankText } }}</span>
         </div>
         <div class="stat-box">
           <small>{{ 'common.donationTotal' | translate }}</small>
@@ -67,11 +65,11 @@
 
       <figure>
         <figcaption>
-          {{ 'perfStrip.last6Rounds' | translate }}
+          {{ 'memberScoreSummary.last6Rounds' | translate }}
           <span>{{ thresholdLineText }}</span>
         </figcaption>
         <app-league-score-bars [cells]="recentCells" [threshold]="threshold"></app-league-score-bars>
-        <ul class="recent-chips" [attr.aria-label]="'perfStrip.last6RoundsLabel' | translate">
+        <ul class="recent-chips">
           <li *ngFor="let cell of recentCells" [ngClass]="cell.state">
             <small>{{ 'common.roundN' | translate: { round: cell.roundNo } }}</small>
             <span>{{ scoreOrStateLabel(cell) }}</span>
@@ -83,7 +81,6 @@
         type="button"
         class="outline wide"
         (click)="toggleAllRounds()"
-        [attr.aria-expanded]="showAllRounds"
       >
         {{ allRoundsToggleText }}
       </button>
@@ -101,13 +98,12 @@
           type="button"
           class="donation-head"
           (click)="toggleDonationHistory()"
-          [attr.aria-expanded]="showDonationHistory"
         >
           <span
-            ><strong>{{ 'perfStrip.donationHistory' | translate }}</strong
+            ><strong>{{ 'memberScoreSummary.donationHistory' | translate }}</strong
             ><small>{{ donationLastUpdatedText }}</small></span
           >
-          <svg class="chev" [class.flip]="showDonationHistory" width="20" height="20" aria-hidden="true">
+          <svg class="chev" [class.flip]="showDonationHistory" width="20" height="20">
             <use href="assets/icons/chevron-down.svg#chevron-down"></use>
           </svg>
         </button>
@@ -117,7 +113,7 @@
           </li>
         </ul>
       </div>
-      <p class="hint">{{ 'perfStrip.donationReadOnly' | translate }}</p>
+      <p class="hint">{{ 'memberScoreSummary.donationReadOnly' | translate }}</p>
     </div>
   </ng-container>
 </section>

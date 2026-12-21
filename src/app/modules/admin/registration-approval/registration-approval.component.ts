@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, Input, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
@@ -6,6 +6,7 @@ import { SharedModule } from '../../../shared/shared.module';
 import { AdminApiService } from '../../../core/api/admin-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Registration } from '../../../core/auth/auth.models';
+import type { MemberSummary } from '../../../core/api/api.models';
 import { toApiError } from '../../../core/api/api-error';
 import { usernameValidators } from '../../../shared/validation/form-validators';
 import { FIELD_LIMITS } from '../../../shared/validation/field-limits';
@@ -26,6 +27,8 @@ export class RegistrationApprovalComponent {
   private request = new Subscription();
   private uid: string | null = null;
   rows: Registration[] = [];
+  /** รายชื่อสมาชิกจากหน้าจัดการ ใช้ทำ dropdown จับคู่ (แสดงชื่อ แต่ส่ง memberId) */
+  @Input() members: MemberSummary[] = [];
   private readonly formBuilder = inject(FormBuilder).nonNullable;
   approvalForms: Record<string, FormGroup<{ username: FormControl<string>; memberId: FormControl<string> }>> = {};
   /** ความยาวสูงสุดของช่องกรอก (ผูกกับ maxlength ใน template) */
@@ -120,7 +123,7 @@ export class RegistrationApprovalComponent {
     const username = (row.username ?? draft.username).trim().toLowerCase();
     const memberId = draft.memberId.trim();
     if (form.invalid) {
-      this.error = 'กรอกชื่อผู้ใช้ 3–50 ตัว (อังกฤษ ตัวเลข . - หรือ _) และ memberId';
+      this.error = 'กรอกชื่อผู้ใช้ 3–50 ตัว (อังกฤษ ตัวเลข . - หรือ _) และเลือกสมาชิก';
       return;
     }
     this.busy = true;
@@ -158,7 +161,7 @@ export class RegistrationApprovalComponent {
       failure.status === 409
         ? 'คำขอถูกจัดการแล้ว ชื่อผู้ใช้ซ้ำ หรือสมาชิกนี้มีบัญชีแล้ว กรุณาโหลดคำขอล่าสุดและตรวจข้อมูล'
         : failure.status === 400
-          ? 'ตรวจชื่อผู้ใช้และ memberId สมาชิกต้องเปิดใช้งานอยู่'
+          ? 'ตรวจชื่อผู้ใช้และสมาชิกที่เลือก สมาชิกต้องเปิดใช้งานอยู่'
           : failure.message + ' หากไม่ได้รับผลตอบกลับ ให้โหลดคำขอล่าสุดเพื่อตรวจสถานะ';
     if (failure.status === 403) {
       this.allowed = false;

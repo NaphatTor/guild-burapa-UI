@@ -33,7 +33,7 @@ async function newFlower(token: string): Promise<TestFlower> {
 }
 
 test.describe('J6 C14 C15: performance strip on the seeds page', () => {
-  test('a MEMBER sees the strip open; head, all-rounds and donation history toggle with aria-expanded; scores load once', async ({ page }) => {
+  test('a MEMBER sees the strip open; head, all-rounds and donation history toggle open and closed; scores load once', async ({ page }) => {
     const g = await makeGarden({ flowers: 1 });
     await addPerformance(g.memberId, g.token);
     const scoreCalls: string[] = [];
@@ -41,29 +41,27 @@ test.describe('J6 C14 C15: performance strip on the seeds page', () => {
     await openGarden(page, g);
 
     const head = page.locator('.perf-head');
-    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.perf')).toHaveClass(/\bopen\b/);
     await expect(page.locator('#perf-body')).toBeVisible();
     await head.click();
-    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.perf')).not.toHaveClass(/\bopen\b/);
     await expect(page.locator('#perf-body')).toHaveCount(0);
     await head.click();
-    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.perf')).toHaveClass(/\bopen\b/);
 
     const all = page.getByRole('button', { name: /^ดูคะแนนทุกรอบ \(\d+ รอบ\)$/ });
-    await expect(all).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('ol.round-list')).toHaveCount(0);
     await all.click();
     const hide = page.getByRole('button', { name: 'ซ่อนคะแนนทุกรอบ' });
-    await expect(hide).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('ol.round-list')).toBeVisible();
     expect(await page.locator('ol.round-list li').count()).toBeGreaterThan(0);
     await expect(page.locator('ol.round-list li', { hasText: '240' })).toHaveCount(1);
     await hide.click();
     await expect(page.locator('ol.round-list')).toHaveCount(0);
 
     const donation = page.locator('.donation-head');
-    await expect(donation).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.donation-list')).toHaveCount(0);
     await donation.click();
-    await expect(donation).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('.donation-list li')).toHaveCount(2);
     await expect(page.locator('.donation-list li.current')).toContainText('900');
     await donation.click();
@@ -86,19 +84,20 @@ test.describe('J6 C14 C15: performance strip on the seeds page', () => {
     await page.locator('#member-select').selectOption({ label: g1.gameName });
     const head = page.locator('.perf-head');
     await expect(head).toBeVisible();
-    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.perf')).not.toHaveClass(/\bopen\b/);
     await expect(page.locator('#perf-body')).toHaveCount(0);
     await head.click();
-    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('.perf')).toHaveClass(/\bopen\b/);
     await page.getByRole('button', { name: /^ดูคะแนนทุกรอบ/ }).click();
     await page.locator('.donation-head').click();
 
     await page.locator('#member-select').selectOption({ label: g2.gameName });
     await expect(page.getByRole('heading', { level: 2, name: `สวนของ ${g2.gameName}` })).toBeVisible();
     // the next member starts folded again, with the inner toggles reset
-    await expect(page.locator('.perf-head')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.perf')).not.toHaveClass(/\bopen\b/);
     await page.locator('.perf-head').click();
-    await expect(page.getByRole('button', { name: /^ดูคะแนนทุกรอบ/ })).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('button', { name: /^ดูคะแนนทุกรอบ/ })).toBeVisible();
+    await expect(page.locator('ol.round-list')).toHaveCount(0);
     expect(calls.get(g1.memberId)).toBe(1);
     expect(calls.get(g2.memberId)).toBe(1);
   });
@@ -142,7 +141,7 @@ test.describe('I8 I12 I19 K6: loading and rejection states', () => {
     let down = true;
     await page.route(SEEDS_URL, (route) => (down && route.request().method() === 'GET' ? route.abort('failed') : route.fallback()));
     await login(page, g.user, g.pass);
-    const alert = page.locator('.error[role="alert"]');
+    const alert = page.locator('.error');
     await expect(alert).toBeVisible();
     await expect(chips(page)).toHaveCount(0);
     const retry = alert.getByRole('button', { name: 'โหลดข้อมูลล่าสุด' });
@@ -171,7 +170,7 @@ test.describe('I8 I12 I19 K6: loading and rejection states', () => {
     // Deliberate delay of the real answer: the slow-server state is what is under test.
     await page.route(INVENTORY_URL, async (route) => { await gate; await route.fallback(); });
     await page.goto('/inventory/overview');
-    await expect(page.locator('.loading-line[role="status"]')).toHaveText(/กำลังโหลดภาพรวมเมล็ดพันธุ์/);
+    await expect(page.locator('.loading-line')).toHaveText(/กำลังโหลดภาพรวมเมล็ดพันธุ์/);
     await expect(page.locator('.skeletons .skeleton')).toHaveCount(3);
     await expect(page.locator('.wake-hint')).toContainText('เซิร์ฟเวอร์แบบฟรีอาจใช้เวลาตื่นขึ้นมา');
     release();
@@ -328,7 +327,7 @@ test.describe('K54 K55 K58: odd data from the server', () => {
     let restored = false;
     try {
       await login(page, g.user, g.pass);
-      const alert = page.locator('.error[role="alert"]');
+      const alert = page.locator('.error');
       await expect(alert).toBeVisible();
       await expect(alert).toContainText('ระบบข้อมูลไม่พร้อมใช้งาน');
       await expect(page.locator('section.garden')).toHaveCount(0);

@@ -1,6 +1,6 @@
 /**
  * ข้อความภาษาไทยทั้งหมดที่แสดงใน template (bundle หลักของเว็บ)
- * template เรียกใช้ผ่าน pipe `translate` เช่น {{ 'login.title' | translate }}
+ * template เรียกใช้ผ่าน pipe `translate` เช่น {{ 'loginPage.title' | translate }}
  * ค่าที่มี {ชื่อ} จะถูกแทนด้วยพารามิเตอร์ เช่น {{ 'common.roundN' | translate: { round: 3 } }} → รอบ 3
  * ถ้าจะเพิ่มภาษาอื่นในอนาคต ให้สร้างไฟล์ใหม่ที่มีโครงเดียวกัน โดยใช้ type I18nBundle
  */
@@ -40,10 +40,9 @@ export const TH = {
     noRoundsYet: 'ยังไม่มีรอบแข่ง',
     loadLatest: 'โหลดข้อมูลล่าสุด',
     showMore: 'แสดงเพิ่ม (เหลืออีก {count} ชนิด)',
-    closeDialog: 'ปิดหน้าต่าง',
   },
-  /** เมนูนำทาง (แถบข้างและเมนูมือถือ) */
-  nav: {
+  /** เมนูนำทาง (แถบข้างและเมนูมือถือ) · app-shell.component.html */
+  sideMenu: {
     inventory: 'คลังดอกไม้',
     guildFlowers: 'ดอกไม้ในกิลด์',
     guildLeague: 'คะแนนลีกกิลด์',
@@ -52,15 +51,13 @@ export const TH = {
     guildLeagueShort: 'คะแนนลีก',
     adminShort: 'จัดการ',
   },
-  /** ปุ่มสลับโหมดมืด/สว่าง */
-  theme: {
-    toDark: 'เปลี่ยนเป็นโหมดมืด',
-    toLight: 'เปลี่ยนเป็นโหมดสว่าง',
+  /** ปุ่มสลับโหมดมืด/สว่าง · shared/components/theme-toggle */
+  themeToggle: {
     dark: 'โหมดมืด',
     light: 'โหมดสว่าง',
   },
-  /** หน้าเข้าสู่ระบบและสมัครสมาชิก */
-  login: {
+  /** หน้าเข้าสู่ระบบและสมัครสมาชิก · core/auth/login-page */
+  loginPage: {
     title: 'เข้าสู่ระบบ',
     deniedTitle: 'หน้านี้ยังไม่เปิดให้บัญชีนี้',
     welcome: 'ยินดีต้อนรับกลับสู่กิลด์บูรพา',
@@ -68,8 +65,6 @@ export const TH = {
     checkingStatus: 'กำลังตรวจสอบสถานะการเข้าสู่ระบบ…',
     usernamePlaceholder: 'ชื่อผู้ใช้ของคุณ',
     passwordPlaceholder: 'รหัสผ่านของคุณ',
-    hidePassword: 'ซ่อนรหัสผ่าน',
-    showPassword: 'แสดงรหัสผ่าน',
     submitting: 'กำลังเข้าสู่ระบบ…',
     submit: 'เข้าสู่สวนของเรา',
     or: 'หรือ',
@@ -89,7 +84,7 @@ export const TH = {
     retryConnect: 'ลองเชื่อมต่อใหม่',
     recheckAccess: 'ตรวจสอบสิทธิ์อีกครั้ง',
   },
-  /** ข้อความจาก API และหน้าที่เปิดเมื่อเข้าใช้งานไม่ได้ */
+  /** ข้อความ error จาก API ตามโค้ด error (api-error.ts ต่อ key เป็น apiError.<โค้ด>) */
   apiError: {
     AUTHENTICATION_REQUIRED: 'กรุณาเข้าสู่ระบบอีกครั้ง',
     ACCESS_DENIED: 'บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้',
@@ -102,28 +97,25 @@ export const TH = {
     BACKEND_NOT_CONFIGURED: 'ยังไม่ได้ตั้งค่าที่อยู่ระบบกลาง',
     UNKNOWN_ERROR: 'ทำรายการไม่สำเร็จ กรุณาลองใหม่ภายหลัง',
   },
-  authError: {
+  /** หน้าแจ้ง 401/403 · core/auth/auth-error */
+  authErrorPage: {
     unauthorizedTitle: 'กรุณาเข้าสู่ระบบอีกครั้ง',
     unauthorizedMessage: 'การเข้าสู่ระบบหมดอายุหรือใช้ไม่ได้ กรุณาเข้าสู่ระบบอีกครั้งเพื่อกลับหน้าหลัก',
     backHome: 'กลับหน้าหลัก',
   },
-  /** โครงหน้าหลัก: แถบข้าง แถบบน การผูก Google */
-  shell: {
+  /** โครงหน้าหลัก: แถบข้าง แถบบน การผูก Google · core/components/app-shell */
+  appShell: {
     skipToMain: 'ข้ามไปยังเนื้อหาหลัก',
-    brandHome: 'Guild Burapa กลับหน้าหลัก',
-    mainMenu: 'เมนูหลัก',
     navGroup: 'THE GREENHOUSE',
     tagline1: 'ทุกการดูแล คือการเติบโต',
     tagline2: 'ที่งดงาม',
-    menu: 'เมนู',
     crumbRoot: 'สวนของเรา /',
     googleLinkPrompt: 'เข้าสู่ระบบครั้งต่อไปได้สะดวกด้วย Google',
     linkingGoogle: 'กำลังผูก…',
     linkGoogle: 'ผูก Google กับบัญชีนี้',
-    mobileMenu: 'เมนูบนมือถือ',
   },
-  /** หน้าจัดการบัญชีและสมาชิก */
-  admin: {
+  /** หน้าจัดการบัญชีและสมาชิก · modules/admin/admin-page */
+  adminPage: {
     authPending: 'ยังยืนยันสิทธิ์ไม่ได้ แบบร่างยังอยู่ แต่ยังบันทึกไม่ได้',
     selfLocked:
       'คุณแก้บัญชีของตัวเองจนไม่ใช่ ADMIN ที่ active แล้ว หน้านี้จึงปิดการจัดการทันที หากต้องการสิทธิ์คืน ให้ ADMIN คนอื่นแก้บัญชีนี้',
@@ -137,15 +129,15 @@ export const TH = {
       'รายการบัญชีด้านล่างแสดงเฉพาะผลการทำรายการในหน้านี้ หากต้องการแก้บัญชีอื่น ให้กรอก UID ที่ตรวจสอบแล้ว ไม่มีการเปลี่ยน username',
     loadingMembers: 'กำลังโหลดรายชื่อสมาชิก…',
     reloadActiveMembers: 'โหลดสมาชิก Active ล่าสุด',
-    membersHint: 'API รายชื่อคืนเฉพาะสมาชิก Active รวมผลสร้าง/แก้ไขในรอบนี้ สมาชิกที่ปิดอยู่สามารถแก้ด้วย memberId เดิม',
-    useMemberId: 'ใช้ memberId นี้แก้ไข',
+    membersHint: 'API รายชื่อคืนเฉพาะสมาชิก Active รวมผลสร้าง/แก้ไขในรอบนี้',
+    useMemberId: 'แก้ไขสมาชิกนี้',
     noMembers: 'ยังไม่มีสมาชิกในรายการนี้',
     createMember: 'สร้างสมาชิก',
     nicknameOptional: 'ชื่อเล่น (ไม่จำเป็น)',
     activateMember: 'เปิดใช้งานสมาชิก',
     creating: 'กำลังสร้าง…',
     editMember: 'แก้ไขสมาชิก',
-    memberId: 'memberId',
+    memberId: 'สมาชิกที่จะแก้ไข',
     newGameName: 'ชื่อในเกมใหม่ (เว้นว่างเพื่อคงเดิม)',
     changeNickname: 'เปลี่ยนชื่อเล่น',
     newNickname: 'ชื่อเล่นใหม่ (เว้นว่างเพื่อล้าง)',
@@ -154,16 +146,16 @@ export const TH = {
     tempPassword: 'รหัสผ่านชั่วคราว (6–20 ตัว)',
     role: 'สิทธิ์',
     roleMember: 'MEMBER',
-    memberIdRequired: 'memberId (MEMBER ต้องระบุ)',
+    memberIdRequired: 'สมาชิกที่ผูก (MEMBER ต้องเลือก)',
     createAccountHint:
-      'หากระบบขัดข้องระหว่างสร้าง ให้ลองด้วย username/role/memberId เดิม รหัสผ่านของบัญชีที่สร้างค้างไว้อาจยังเป็นค่าเดิม ใช้ reset หลังสร้างสำเร็จ',
+      'หากระบบขัดข้องระหว่างสร้าง ให้ลองด้วย username/role/สมาชิกเดิม รหัสผ่านของบัญชีที่สร้างค้างไว้อาจยังเป็นค่าเดิม ใช้ reset หลังสร้างสำเร็จ',
     editAccount: 'แก้ไขบัญชี',
     accountUid: 'UID บัญชี',
     memberMapping: 'การผูกสมาชิก',
-    mappingSet: 'เปลี่ยน memberId',
-    mappingClear: 'ล้าง memberId (เฉพาะบัญชี ADMIN)',
-    newMemberId: 'memberId ใหม่',
-    editAccountHint: 'ระบบจะตรวจ role และ memberId ที่รวมกับค่าเดิมอีกครั้ง หากแก้บัญชีของตัวเองอาจเสียสิทธิ์ ADMIN ทันที',
+    mappingSet: 'เปลี่ยนสมาชิกที่ผูก',
+    mappingClear: 'ยกเลิกการผูกสมาชิก (เฉพาะบัญชี ADMIN)',
+    newMemberId: 'สมาชิกที่จะผูก',
+    editAccountHint: 'ระบบจะตรวจ role และสมาชิกที่ผูกรวมกับค่าเดิมอีกครั้ง หากแก้บัญชีของตัวเองอาจเสียสิทธิ์ ADMIN ทันที',
     saveAccount: 'บันทึกบัญชี',
     resetPasswordTitle: 'Reset password',
     newPassword: 'รหัสผ่านใหม่ (6–20 ตัว)',
@@ -174,27 +166,26 @@ export const TH = {
       'เปลี่ยนรหัสผ่านสำหรับการ login ครั้งถัดไป และเพิกถอนการต่ออายุ session เดิม แต่ token ที่ออกไปแล้วอาจยังใช้ได้จนหมดอายุ (ไม่เกิน 1 ชั่วโมง)',
     sessionAccounts: 'บัญชีที่ทำรายการในหน้านี้',
     notMapped: 'ไม่ได้ผูก',
-    memberIdValue: 'memberId: {value}',
+    memberIdValue: 'สมาชิก: {value}',
+    memberNotInList: 'สมาชิกที่ไม่อยู่ในรายการ',
     useUid: 'ใช้ UID นี้แก้ไข / reset',
     sessionAccountsEmpty: 'ผลการสร้างหรือแก้ไขบัญชีจะแสดงที่นี่ ไม่มีการเก็บรหัสผ่าน',
     submitting: 'กำลังส่งข้อมูล กรุณารอสักครู่…',
-    useMemberIdFor: 'ใช้ memberId นี้แก้ไข ของ {name}',
-    useUidFor: 'ใช้ UID นี้แก้ไข / reset ของ {name}',
   },
-  /** คำขอสมัครด้วย Google (ในหน้าจัดการ) */
-  registrations: {
+  /** คำขอสมัครด้วย Google (ในหน้าจัดการ) · modules/admin/registration-approval */
+  registrationApproval: {
     title: 'คำขอสมัครด้วย Google',
     reload: 'โหลดคำขอล่าสุด',
     hint: 'ตรวจชื่อในเกมและจับคู่สมาชิกก่อนอนุมัติ หากยังไม่มีสมาชิก ให้สร้างสมาชิกในฟอร์มด้านล่างก่อน สมาชิกที่มีบัญชีแล้วต้องผูก Google จากบัญชีเดิม',
     busy: 'กำลังดำเนินการ…',
     empty: 'ไม่มีคำขอรออนุมัติ',
     username: 'ชื่อผู้ใช้สำหรับบัญชีนี้',
-    memberId: 'สมาชิกที่จะจับคู่ (memberId)',
+    memberId: 'สมาชิกที่จะจับคู่',
     approve: 'อนุมัติเป็นสมาชิก',
     reject: 'ไม่อนุมัติ',
   },
-  /** หน้าคลังดอกไม้ */
-  memberSeeds: {
+  /** หน้าคลังดอกไม้ · pages/member-flower-inventory */
+  memberFlowerInventory: {
     authPending: 'ยังยืนยันสิทธิ์ไม่ได้ รายการที่แก้ไว้ยังอยู่ แต่ยังบันทึกไม่ได้',
     roleChanged: 'สิทธิ์ของบัญชีนี้เปลี่ยนไป จึงทิ้งรายการที่ยังไม่ได้บันทึกแล้วโหลดข้อมูลใหม่',
     acknowledge: 'รับทราบ',
@@ -212,12 +203,10 @@ export const TH = {
     selected: 'เลือกแล้ว',
     ofMax: '/ 400 ชนิด',
     inactiveCount: '(ปิดใช้งานแล้ว {count})',
-    searchMemberLabel: 'พิมพ์ชื่อสมาชิกเพื่อค้นหา',
     chooseMemberHint: 'เลือกสมาชิกเพื่อดูและจัดการดอกไม้',
     permissionDenied: 'ระบบปฏิเสธสิทธิ์ของคำขอล่าสุด จึงปิดการแก้ไขไว้ก่อน รายการที่แก้ไว้ยังอยู่',
     searchOrAdd: 'ค้นหาหรือเพิ่มดอกไม้',
     searchOrAddHint: 'ค้นหาชื่อดอกไม้เพื่อเพิ่มเข้าคลัง หรือเพิ่มชื่อใหม่หากยังไม่มีในระบบ',
-    searchFlowerLabel: 'ค้นหาชื่อดอกไม้',
     searchFlowerPlaceholder: 'ค้นหาชื่อดอกไม้…',
     addFlower: 'เพิ่มดอกไม้',
     notFoundPress: 'ไม่พบ “{query}” ในรายการ กด',
@@ -234,7 +223,6 @@ export const TH = {
     hiddenUnselectedAfter: 'เพื่อดูก่อนเพิ่มชื่อใหม่',
     refreshingFlowers: 'กำลังปรับปรุงรายชื่อดอกไม้…',
     reloadFlowers: 'โหลดรายชื่อดอกไม้ล่าสุด',
-    filterList: 'กรองรายการ',
     inactiveSelected: 'ดอกไม้ที่เลือกไว้ {count} ชนิดถูกปิดใช้งานแล้ว จึงไม่มีการ์ดให้แสดง ดูหรือเอาออกได้ในรายการดอกไม้ที่เลือกด้านล่าง',
     tapToSelect: 'แตะเพื่อเลือก',
     limitReached: 'เลือกครบ 400 ชนิดแล้ว เอาดอกไม้ออกก่อนจึงจะเลือกเพิ่มได้',
@@ -252,11 +240,9 @@ export const TH = {
     memberNotFound: 'ไม่พบสมาชิกที่ชื่อมีคำว่า “{query}”',
     addAsNewFlower: 'เพิ่ม “{name}” เป็นดอกไม้ใหม่',
     typeNewFlowerFirst: 'พิมพ์ชื่อดอกไม้ที่ยังไม่มีในรายการก่อน',
-    removeFlower: 'ลบ {name}',
-    pendingCount: '{count} รายการรอบันทึก',
   },
-  /** หน้าดอกไม้ในกิลด์ */
-  overview: {
+  /** หน้าดอกไม้ในกิลด์ · pages/guild-flower-inventory */
+  guildFlowerInventory: {
     eyebrow: 'GROWING TOGETHER',
     subtitle: 'ค้นหาดอกไม้จากเควสเรือ แล้วดูว่าสมาชิก Active คนไหนมีเมล็ดนั้น',
     loading: 'กำลังโหลดภาพรวมเมล็ดพันธุ์…',
@@ -276,14 +262,14 @@ export const TH = {
     ownerCount: 'มีสมาชิก {count} คน',
     noOwners: 'ยังไม่พบคนที่มี',
   },
-  /** หน้าคะแนนลีกกิลด์ */
-  league: {
+  /** หน้าคะแนนลีกกิลด์ (แท็บหลัก) · pages/guild-league-scores */
+  guildLeagueScores: {
     eyebrow: 'GUILD LEAGUE',
     subtitle: 'ผลงานรายรอบ คะแนนการแข่งขัน และยอดบริจาคสะสมของสมาชิกที่ยังอยู่ในกิลด์',
     waiting: 'กำลังรอข้อมูลรอบแข่ง…',
   },
-  /** ตารางผลงานสมาชิกและสรุปผลลีก */
-  roster: {
+  /** ตารางผลงานสมาชิกและสรุปผลลีก · components/league-member-standings */
+  leagueMemberStandings: {
     loading: 'กำลังโหลดผลงานสมาชิก…',
     activeMembers: 'สมาชิกที่ยังอยู่',
     summaryTitle: 'สรุปผลลีก',
@@ -292,13 +278,11 @@ export const TH = {
     summarizing: 'กำลังสรุปผลรอบ {round}…',
     summaryEmpty: 'รอบ {round} ยังไม่มีผลที่บันทึก จึงยังคัดลอกสรุปไม่ได้',
     summaryProvisional: 'ผลชั่วคราว · ยังไม่ได้บันทึก {missing} จาก {total} คน',
-    summaryPreview: 'ตัวอย่างข้อความสรุป',
     pendingRound: 'รอบ {round} ({date}) สร้างแล้ว ยังไม่มีคะแนนที่บันทึก',
     sortBy: 'เรียงตาม',
     sortLatest: 'เรียงตามคะแนนล่าสุด',
     sortDonation: 'เรียงตามยอดบริจาค',
     sortName: 'เรียงตามชื่อ',
-    filters: 'ตัวกรอง',
     noMembers: 'ยังไม่มีสมาชิกที่ยังอยู่ในกิลด์ในระบบ',
     noRounds: 'ยังไม่มีรอบแข่ง เมื่อผู้ดูแลสร้างรอบแรก คะแนนจะแสดงที่นี่',
     noMatch: 'ไม่พบสมาชิกที่ตรงกับคำค้นหาหรือตัวกรอง',
@@ -310,7 +294,6 @@ export const TH = {
     noRoundYet: 'ยังไม่มีรอบ',
     provisionalRank: 'อันดับชั่วคราว รอบนี้ยังบันทึกไม่ครบ',
     detailEyebrow: 'รายละเอียด',
-    closeDetail: 'ปิดรายละเอียด',
     failSummary: 'ไม่ผ่านเกณฑ์ {fail} จาก {scored} รอบที่มีคะแนน',
     loadingHistory: 'กำลังโหลดประวัติ…',
     allRoundScores: 'คะแนนทุกรอบ',
@@ -324,11 +307,9 @@ export const TH = {
     latestRoundNote: ' · คะแนนล่าสุด = รอบ {round} ({date})',
     showLatest6: 'แสดง 6 รอบล่าสุด',
     showAllRounds: 'แสดงทุกรอบ ({count})',
-    roundScoresOf: 'คะแนนรายรอบของ {name}',
   },
-  /** แถบผลงานของสมาชิกในหน้าคลังดอกไม้ */
-  perfStrip: {
-    label: 'ผลงานในกิลด์',
+  /** แถบผลงานของสมาชิกในหน้าคลังดอกไม้ · components/member-score-and-donation-summary */
+  memberScoreSummary: {
     loading: 'กำลังโหลดผลงานกิลด์…',
     thisMember: 'สมาชิกนี้',
     notFound: 'ยังไม่พบผลงานของ {name} ในระบบผลงานกิลด์',
@@ -341,7 +322,6 @@ export const TH = {
     pendingRound: 'รอบ {round} ({date}) ยังไม่ได้บันทึก',
     last6Rounds: '6 รอบล่าสุด',
     thresholdLine: 'เส้นประแดง = เกณฑ์ {value}',
-    last6RoundsLabel: 'คะแนน 6 รอบล่าสุด',
     donationHistory: 'ประวัติยอดบริจาคสะสม',
     donationReadOnly: 'อ่านอย่างเดียว · ยอดบริจาคเป็นยอดสะสม ไม่ได้นำแต่ละครั้งมาบวกกัน',
     thresholdSuffix: 'เกณฑ์ {value}',
@@ -350,10 +330,8 @@ export const TH = {
     hideAllRounds: 'ซ่อนคะแนนทุกรอบ',
     showAllRounds: 'ดูคะแนนทุกรอบ ({count} รอบ)',
   },
-  /** แผงบันทึกคะแนนลีก รอบแข่ง ยอดบริจาค และเกณฑ์ */
-  perfAdmin: {
-    label: 'บันทึกคะแนนลีกกิลด์',
-    sections: 'หมวดการบันทึก',
+  /** แผงบันทึกคะแนนลีก รอบแข่ง ยอดบริจาค และเกณฑ์ · components/league-score-management */
+  leagueScoreManagement: {
     noRounds: 'ยังไม่มีรอบแข่ง สร้างรอบแรกก่อน',
     newRound: 'สร้างรอบใหม่',
     roundToRecord: 'รอบที่บันทึก',
@@ -413,8 +391,6 @@ export const TH = {
     threshold: 'เกณฑ์ผ่านต่อรอบ (คะแนน)',
     thresholdHint: 'คะแนนที่ต่ำกว่าเกณฑ์จะแสดงเป็นไม่ผ่าน ค่าเริ่มต้นคือ 230',
     saveThreshold: 'บันทึกเกณฑ์',
-    saveLine: 'บันทึกบรรทัด {line}',
-    resultKindOf: 'ประเภทผลของ {name}',
     zeroBelowThreshold: 'ได้ 0 คะแนน · ต่ำกว่าเกณฑ์',
     belowThreshold: 'ต่ำกว่าเกณฑ์',
     saveRoundScores: 'บันทึกคะแนนรอบ {round}',
@@ -424,8 +400,8 @@ export const TH = {
     createRound: 'สร้างรอบ',
     createRoundNo: 'สร้างรอบ {round}',
   },
-  /** ประวัติการแก้คะแนน */
-  scoreHistory: {
+  /** ประวัติการแก้คะแนน · components/league-score-edit-history */
+  scoreEditHistory: {
     title: 'ประวัติการแก้คะแนน',
     selectRound: 'เลือกรอบ',
     reload: 'โหลดใหม่',

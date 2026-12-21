@@ -5,6 +5,7 @@ import { login } from '../fixtures/login';
 import {
   card, chips, deactivateFlower, find, getSeeds, makeGarden, openGarden, putSeeds, saveButton, search,
 } from '../fixtures/seeds-garden';
+import { ON, ACTIVE } from '../fixtures/locators';
 
 const SEEDS_URL = '**/api/v1/members/*/seeds';
 const LEAVE_MESSAGE = 'มีรายการที่ยังไม่ได้บันทึก ถ้าออกจากหน้านี้ รายการที่แก้จะหายไป ต้องการออกใช่ไหม?';
@@ -37,9 +38,9 @@ test.describe('C: member seeds page', () => {
     await expect(page.locator('p.hint', { hasText: 'ยังไม่ได้เลือกดอกไม้' })).toBeVisible();
 
     const a = await find(page, g.flowers[0]);
-    await expect(a).toHaveAttribute('aria-pressed', 'false');
+    await expect(a).not.toHaveClass(ON);
     await a.click();
-    await expect(a).toHaveAttribute('aria-pressed', 'true');
+    await expect(a).toHaveClass(ON);
     await expect(a).toContainText('เลือกแล้ว');
     await expect(chips(page)).toHaveCount(1);
     await expect(saveBar(page)).toContainText(DIRTY);
@@ -52,7 +53,7 @@ test.describe('C: member seeds page', () => {
     await expect(page.locator('.count')).toContainText(/เลือกแล้ว\s*2\s*\//);
 
     await b.click();
-    await expect(b).toHaveAttribute('aria-pressed', 'false');
+    await expect(b).not.toHaveClass(ON);
     await expect(page.locator('button.save .badge')).toHaveText('1');
     await (await find(page, g.flowers[0])).click();
     await expect(saveBar(page)).toContainText(IDLE);
@@ -102,7 +103,7 @@ test.describe('C: member seeds page', () => {
     const g = await makeGarden({ flowers: 1 });
     await openGarden(page, g);
     await page.getByRole('button', { name: 'เลือกแล้ว', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'เลือกแล้ว', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'เลือกแล้ว', exact: true })).toHaveClass(ACTIVE);
     await expect(page.locator('.empty')).toContainText('ยังไม่มีดอกไม้ที่เลือก');
     await expect(page.locator('.flower-card')).toHaveCount(0);
   });
@@ -159,11 +160,11 @@ test.describe('C: member seeds page', () => {
     await expect(saveButton(page)).toBeInViewport();
   });
 
-  test('C6 and C7 chips can be removed by their named button, cleared, and restored with undo', async ({ page }) => {
+  test('C6 and C7 chips can be removed by their × button, cleared, and restored with undo', async ({ page }) => {
     const g = await makeGarden({ flowers: 3, selected: 3 });
     await openGarden(page, g);
     await expect(chips(page)).toHaveCount(3);
-    await page.getByRole('button', { name: `ลบ ${g.flowers[1].name}` }).click();
+    await chips(page).filter({ hasText: g.flowers[1].name }).getByRole('button').click();
     await expect(chips(page)).toHaveCount(2);
     // C6/#27: focus moves to the remove button of a neighbouring chip (chip order follows the server list), not to the body
     await expect(page.locator('#selected-chips .chip button:focus')).toHaveCount(1);
@@ -258,7 +259,7 @@ test.describe('C: member seeds page', () => {
     await expect(chips(page).filter({ hasText: `ดอกไม้ที่ไม่อยู่ในรายการ (${ghost})` })).toHaveCount(1);
     await expect(chips(page).filter({ hasText: `ดอกไม้ที่ไม่อยู่ในรายการ (${dead.flowerId})` })).toHaveCount(1);
     // the chip of an unknown flower can still be removed by name
-    await expect(page.getByRole('button', { name: `ลบ ดอกไม้ที่ไม่อยู่ในรายการ (${ghost})` })).toBeVisible();
+    await expect(chips(page).filter({ hasText: `ดอกไม้ที่ไม่อยู่ในรายการ (${ghost})` }).getByRole('button')).toBeVisible();
 
     await page.getByRole('button', { name: 'เลือกแล้ว', exact: true }).click();
     await expect(page.locator('.hint', { hasText: 'ดอกไม้ที่เลือกไว้ 2 ชนิดถูกปิดใช้งานแล้ว จึงไม่มีการ์ดให้แสดง' })).toBeVisible();
@@ -325,18 +326,18 @@ test.describe('C: member seeds page', () => {
     // another device saves first
     const other = await putSeeds(g, [g.flowers[2].flowerId]);
     await saveButton(page).click();
-    await expect(page.locator('.error[role="alert"]')).toContainText('ข้อมูลถูกแก้จากที่อื่น รายการที่คุณเลือกยังอยู่ กรุณาโหลดข้อมูลล่าสุดแล้วเลือกใหม่ก่อนบันทึก');
+    await expect(page.locator('.error')).toContainText('ข้อมูลถูกแก้จากที่อื่น รายการที่คุณเลือกยังอยู่ กรุณาโหลดข้อมูลล่าสุดแล้วเลือกใหม่ก่อนบันทึก');
     await expect(page.locator('.save-error')).toContainText('บันทึกไม่สำเร็จ: ข้อมูลถูกแก้จากที่อื่น กรุณาโหลดข้อมูลล่าสุดแล้วเลือกใหม่');
     await expect(saveButton(page)).toBeDisabled();
     await expect(chips(page)).toHaveCount(2);
     expect((await getSeeds(g)).flowerIds).toEqual(other.flowerIds);
 
     const asked = answerNext(page, true);
-    await page.locator('.error[role="alert"]').getByRole('button', { name: 'โหลดข้อมูลล่าสุด' }).click();
+    await page.locator('.error').getByRole('button', { name: 'โหลดข้อมูลล่าสุด' }).click();
     await expect(chips(page)).toHaveCount(1);
     await expect(chips(page).first()).toContainText(g.flowers[2].name);
     expect(asked[0]).toBe('โหลดข้อมูลล่าสุดและทิ้งรายการที่ยังไม่ได้บันทึกหรือไม่?');
-    await expect(page.locator('.error[role="alert"]')).toHaveCount(0);
+    await expect(page.locator('.error')).toHaveCount(0);
     await expect(saveBar(page)).toContainText(IDLE);
   });
 

@@ -1,7 +1,7 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { I18nKey, I18nParams, translate } from './translate';
 
-/** ดึงข้อความจาก bundle: {{ 'login.title' | translate }} หรือ {{ 'common.roundN' | translate: { round: 3 } }} */
+/** ดึงข้อความจาก bundle: {{ 'loginPage.title' | translate }} หรือ {{ 'common.roundN' | translate: { round: 3 } }} */
 @Pipe({ name: 'translate', standalone: true })
 export class TranslatePipe implements PipeTransform {
   /** แปลงค่าที่เทมเพลตส่งให้ pipe แล้วคืนผลสำหรับแสดง */

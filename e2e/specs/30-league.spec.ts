@@ -6,6 +6,7 @@ import {
   clearRounds, createFreeRound, errorBox, findMember, getOverview, kindButton, LeagueMember, LeagueOverview, memberLabel,
   openLeague, openRecord, overviewRow, pickRound, saveScoresButton, scoreInput, scoreRow, subTab, successBox, thaiDate,
 } from '../fixtures/league-helpers';
+import { tabButton, ON } from '../fixtures/locators';
 
 // Two rounds owned by this file. Seeded rounds 1-6 are only read, never written.
 const DATE_A = '2026-12-06';
@@ -40,20 +41,20 @@ test.describe('access', () => {
 
   test('E1/F1: main and sub tabs follow arrow keys, Home and End', async ({ page }) => {
     await openLeague(page);
-    const main = page.getByRole('tab', { name: 'ภาพรวมคะแนน', exact: true });
+    const main = tabButton(page, 'ภาพรวมคะแนน');
     await main.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: 'บันทึกคะแนน', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(tabButton(page, 'บันทึกคะแนน')).toHaveClass(ON);
     await page.keyboard.press('Home');
-    await expect(main).toHaveAttribute('aria-selected', 'true');
+    await expect(main).toHaveClass(ON);
     await page.keyboard.press('End');
-    await expect(page.getByRole('tab', { name: 'บันทึกคะแนน', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(tabButton(page, 'บันทึกคะแนน')).toHaveClass(ON);
     await expect(page.locator('section.admin')).toBeVisible();
     await subTab(page, 'คะแนนรายรอบ').focus();
     await page.keyboard.press('End');
-    await expect(subTab(page, 'เกณฑ์ผ่าน')).toHaveAttribute('aria-selected', 'true');
+    await expect(subTab(page, 'เกณฑ์ผ่าน')).toHaveClass(ON);
     await page.keyboard.press('ArrowRight');
-    await expect(subTab(page, 'คะแนนรายรอบ')).toHaveAttribute('aria-selected', 'true');
+    await expect(subTab(page, 'คะแนนรายรอบ')).toHaveClass(ON);
   });
 });
 
@@ -70,7 +71,7 @@ test.describe('score entry', () => {
     await kindButton(page, m[6], 'ไม่มีคะแนน').click();
     await kindButton(page, m[7], 'ไม่อยู่').click();
     await expect(scoreInput(page, m[6])).toBeDisabled();
-    await expect(kindButton(page, m[7], 'ไม่อยู่')).toHaveAttribute('aria-pressed', 'true');
+    await expect(kindButton(page, m[7], 'ไม่อยู่')).toHaveClass(ON);
     await expect(saveScoresButton(page)).toHaveText(new RegExp(`บันทึกคะแนนรอบ ${roundB} \\(3 คน\\)`));
     await saveScoresButton(page).click();
     await expect(successBox(page)).toHaveText(`บันทึกคะแนนรอบ ${roundB} แล้ว 3 คน`);
@@ -85,8 +86,8 @@ test.describe('score entry', () => {
     await page.reload();
     await openRecord(page);
     await expect(scoreInput(page, m[5])).toHaveValue('300');
-    await expect(kindButton(page, m[6], 'ไม่มีคะแนน')).toHaveAttribute('aria-pressed', 'true');
-    await expect(kindButton(page, m[7], 'ไม่อยู่')).toHaveAttribute('aria-pressed', 'true');
+    await expect(kindButton(page, m[6], 'ไม่มีคะแนน')).toHaveClass(ON);
+    await expect(kindButton(page, m[7], 'ไม่อยู่')).toHaveClass(ON);
     await expect(scoreInput(page, m[7])).toBeDisabled();
   });
 
@@ -124,10 +125,10 @@ test.describe('score entry', () => {
     await openRecord(page);
     await scoreInput(page, m[9]).fill('250');
     const button = kindButton(page, m[9], 'คะแนน');
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(button).toHaveClass(ON);
     await button.click();
     await expect(scoreInput(page, m[9])).toHaveValue('250');
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(button).toHaveClass(ON);
     await expect(saveScoresButton(page)).toHaveText(new RegExp(`\\(1 คน\\)`));
   });
 
@@ -156,7 +157,7 @@ test.describe('score entry', () => {
     // Real 5xx is not producible on demand; fail only the wider overview request.
     await page.route(/\/performance\?recentRounds=/, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"code":"INTERNAL","message":"boom"}' }));
     await pickRound(page.locator('#admin-round'), 1);
-    await expect(page.locator('section.admin [role=alert]').filter({ hasText: 'โหลดคะแนนรอบ 1 ไม่สำเร็จ' })).toBeVisible();
+    await expect(page.locator('section.admin .error').filter({ hasText: 'โหลดคะแนนรอบ 1 ไม่สำเร็จ' })).toBeVisible();
     await page.unroute(/\/performance\?recentRounds=/);
     const request = page.waitForRequest(/\/performance\?recentRounds=(\d+)/);
     await page.getByRole('button', { name: 'ลองโหลดใหม่' }).click();
@@ -209,7 +210,7 @@ test.describe('overview reflects entries', () => {
       await page.getByRole('button', { name: 'บันทึกเกณฑ์' }).click();
       await expect(successBox(page)).toHaveText('ตั้งเกณฑ์ผ่านเป็น 300 คะแนนแล้ว');
       expect((await getOverview(token)).passThreshold).toBe(300);
-      await page.getByRole('tab', { name: 'ภาพรวมคะแนน', exact: true }).click();
+      await tabButton(page, 'ภาพรวมคะแนน').click();
       await expect(await overviewRow(page, m[5]).then((r) => r.locator('td.latest-col'))).toHaveClass(/\bfail\b/);
     } finally {
       await api('PUT', '/admin/performance/settings', token, { passThreshold: 230 });
@@ -235,7 +236,7 @@ test.describe('overview reflects entries', () => {
     await expect(panel.getByRole('heading', { name: /คะแนนทุกรอบ/ })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'ยอดบริจาคสะสม' })).toBeVisible();
     await expect(panel.locator('.round-list li').first()).toContainText(`รอบ ${roundB}`);
-    await panel.getByRole('button', { name: 'ปิดรายละเอียด' }).click();
+    await panel.locator('button.close').click();
     await expect(panel).toHaveCount(0);
   });
 });
@@ -395,7 +396,7 @@ test('creating a round through the form pre-fills the next number and date, then
   const saved = (await getOverview(token)).rounds.find((r) => r.roundNo === no);
   expect(saved?.date).toBe(date);
   // The sheet switches to the new, empty round.
-  await expect(subTab(page, 'คะแนนรายรอบ')).toHaveAttribute('aria-selected', 'true');
+  await expect(subTab(page, 'คะแนนรายรอบ')).toHaveClass(ON);
   await expect(page.locator('#admin-round option:checked')).toHaveText(new RegExp(`^รอบ ${no} ·`));
   await expect(page.getByText(/กรอกแล้ว 0 \//)).toBeVisible();
 });

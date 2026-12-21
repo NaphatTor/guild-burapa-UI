@@ -156,11 +156,11 @@ export class MemberScoreAndDonationSummaryComponent implements OnChanges, OnDest
   }
   /** ข้อความไม่พบข้อมูล ใช้ชื่อสมาชิกถ้ามี */
   get notFoundText(): string {
-    return translate('perfStrip.notFound', { name: this.memberName || translate('perfStrip.thisMember') });
+    return translate('memberScoreSummary.notFound', { name: this.memberName || translate('memberScoreSummary.thisMember') });
   }
   /** รอบและวันที่ของคะแนนล่าสุดที่บันทึกแล้ว */
   get latestScoreRoundText(): string {
-    return this.latest ? translate('perfStrip.latestScoreRound', { round: this.latest.roundNo, date: thaiDate(this.latest.date) }) : '';
+    return this.latest ? translate('memberScoreSummary.latestScoreRound', { round: this.latest.roundNo, date: thaiDate(this.latest.date) }) : '';
   }
   /** รอบล่าสุดมีคะแนนเป็นตัวเลข จึงแสดงป้ายผ่าน/ไม่ผ่านเทียบเกณฑ์ */
   get latestHasScore(): boolean {
@@ -169,7 +169,7 @@ export class MemberScoreAndDonationSummaryComponent implements OnChanges, OnDest
   /** ป้ายผลรอบล่าสุด เช่น "ผ่าน (เกณฑ์ 1,000)" */
   get latestResultTagText(): string {
     if (!this.latest) return '';
-    return this.label[this.latest.state] + translate('perfStrip.thresholdSuffix', { value: formatNumber(this.threshold) });
+    return this.label[this.latest.state] + translate('memberScoreSummary.thresholdSuffix', { value: formatNumber(this.threshold) });
   }
   /** มีทั้งผลอันดับรอบและข้อความอันดับให้แสดงในหัวสรุป */
   get showRankLine(): boolean {
@@ -178,7 +178,7 @@ export class MemberScoreAndDonationSummaryComponent implements OnChanges, OnDest
   /** บรรทัดอันดับในหัวสรุป */
   get rankLineText(): string {
     if (!this.standings) return '';
-    return translate('perfStrip.rankLine', { rank: this.rankText, round: this.standings.roundNo, provisional: provisionalSuffix(this.standings) });
+    return translate('memberScoreSummary.rankLine', { rank: this.rankText, round: this.standings.roundNo, provisional: provisionalSuffix(this.standings) });
   }
   /** ยอดบริจาคสะสมล่าสุดในหัวสรุป */
   get donationTotalText(): string {
@@ -186,7 +186,7 @@ export class MemberScoreAndDonationSummaryComponent implements OnChanges, OnDest
   }
   /** หัวกล่องคะแนนล่าสุด บอกเลขรอบถ้ามี */
   get latestScoreHeadingText(): string {
-    return this.latest ? translate('perfStrip.latestScoreInRound', { round: this.latest.roundNo }) : translate('perfStrip.latestScore');
+    return this.latest ? translate('memberScoreSummary.latestScoreInRound', { round: this.latest.roundNo }) : translate('memberScoreSummary.latestScore');
   }
   /** คะแนนล่าสุด หรือ "-" ถ้ายังไม่มีคะแนน */
   get latestScoreValueText(): string {
@@ -203,7 +203,7 @@ export class MemberScoreAndDonationSummaryComponent implements OnChanges, OnDest
   /** หัวกล่องอันดับในกิลด์ */
   get rankInGuildHeadingText(): string {
     if (!this.standings) return '';
-    return translate('perfStrip.rankInGuild', { round: this.standings.roundNo, provisional: provisionalSuffix(this.standings) });
+    return translate('memberScoreSummary.rankInGuild', { round: this.standings.roundNo, provisional: provisionalSuffix(this.standings) });
   }
   /** อันดับของสมาชิก หรือ "-" */
   get rankValueText(): string | number {
@@ -215,7 +215,7 @@ export class MemberScoreAndDonationSummaryComponent implements OnChanges, OnDest
   }
   /** วันที่อัปเดตยอดบริจาค (ในกล่องสถิติ) */
   get donationUpdatedText(): string {
-    return translate('perfStrip.updated', { date: thaiDate(this.donations?.latest?.recordedOn || '') });
+    return translate('memberScoreSummary.updated', { date: thaiDate(this.donations?.latest?.recordedOn || '') });
   }
   /** วันที่อัปเดตยอดบริจาค (หัวประวัติบริจาค) */
   get donationLastUpdatedText(): string {
@@ -224,15 +224,15 @@ export class MemberScoreAndDonationSummaryComponent implements OnChanges, OnDest
   /** ข้อความรอบใหม่ที่ยังไม่ได้บันทึก */
   get pendingRoundText(): string {
     const pending = this.newestPending;
-    return pending ? translate('perfStrip.pendingRound', { round: pending.roundNo, date: thaiDate(pending.date) }) : '';
+    return pending ? translate('memberScoreSummary.pendingRound', { round: pending.roundNo, date: thaiDate(pending.date) }) : '';
   }
   /** คำอธิบายเส้นเกณฑ์ผ่านใต้กราฟ */
   get thresholdLineText(): string {
-    return translate('perfStrip.thresholdLine', { value: formatNumber(this.threshold) });
+    return translate('memberScoreSummary.thresholdLine', { value: formatNumber(this.threshold) });
   }
   /** ข้อความปุ่มแสดง/ซ่อนทุกรอบ */
   get allRoundsToggleText(): string {
-    return this.showAllRounds ? translate('perfStrip.hideAllRounds') : translate('perfStrip.showAllRounds', { count: this.cells.length });
+    return this.showAllRounds ? translate('memberScoreSummary.hideAllRounds') : translate('memberScoreSummary.showAllRounds', { count: this.cells.length });
   }
   /** แสดง/ซ่อนรายการทุกรอบ */
   toggleAllRounds(): void {

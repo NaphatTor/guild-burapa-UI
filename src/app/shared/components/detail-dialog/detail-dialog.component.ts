@@ -10,7 +10,6 @@ import {
   ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
 let nextId = 0;
 
@@ -21,7 +20,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-detail-dialog',
-  imports: [CommonModule, TranslatePipe],
+  imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.Eager,
   // โครงหน้าต่างรายละเอียด มีส่วนหัว ปุ่มปิด และพื้นที่รับเนื้อหาจากหน้าที่เรียกใช้
   templateUrl: './detail-dialog.component.html',

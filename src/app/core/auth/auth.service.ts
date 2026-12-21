@@ -289,7 +289,7 @@ export class AuthService {
           message: denied
             ? forbidden
               ? 'บัญชีนี้ถูกปิดใช้งานหรือยังไม่มีสิทธิ์ใช้งาน กรุณาติดต่อผู้ดูแล'
-              : translate('authError.unauthorizedMessage')
+              : translate('authErrorPage.unauthorizedMessage')
             : notConfigured
               ? 'ยังไม่ได้ตั้งค่าที่อยู่ระบบกลาง กรุณาติดต่อผู้ดูแล'
               : unavailable

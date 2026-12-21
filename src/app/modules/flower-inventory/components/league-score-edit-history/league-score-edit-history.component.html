@@ -1,40 +1,40 @@
 <!-- ส่วนดูประวัติการแก้คะแนนตามรอบการแข่งขัน -->
-<section class="card history" aria-labelledby="history-title" [attr.aria-busy]="loading">
+<section class="card history">
   <!-- หัวข้อ ตัวเลือกรอบ และปุ่มโหลดประวัติใหม่ -->
   <div class="history-head">
-    <h2 id="history-title">{{ 'scoreHistory.title' | translate }}</h2>
-    <label class="sr-only" for="history-round">{{ 'scoreHistory.selectRound' | translate }}</label>
+    <h2 id="history-title">{{ 'scoreEditHistory.title' | translate }}</h2>
+    <label class="sr-only" for="history-round">{{ 'scoreEditHistory.selectRound' | translate }}</label>
     <select id="history-round" [formControl]="roundControl">
       <option *ngFor="let round of rounds; trackBy: trackRound" [ngValue]="round.roundNo">
         {{ 'common.roundWithDate' | translate: { round: round.roundNo, date: thaiDate(round.date) } }}
       </option>
     </select>
     <button type="button" class="outline small" (click)="load()" [disabled]="reloadDisabled">
-      {{ 'scoreHistory.reload' | translate }}
+      {{ 'scoreEditHistory.reload' | translate }}
     </button>
   </div>
-  <p class="hint">{{ 'scoreHistory.hint' | translate }}</p>
+  <p class="hint">{{ 'scoreEditHistory.hint' | translate }}</p>
 
   <!-- ข้อความตามสถานะ เช่น ไม่มีรอบ กำลังโหลด หรือโหลดไม่สำเร็จ -->
   <div class="empty" *ngIf="showNoRounds">{{ 'common.noRoundsYet' | translate }}</div>
-  <div class="message loading-line" role="status" *ngIf="loading">
-    <span class="spinner" aria-hidden="true"></span>{{ 'scoreHistory.loading' | translate: { round: roundControl.value } }}
+  <div class="message loading-line" *ngIf="loading">
+    <span class="spinner"></span>{{ 'scoreEditHistory.loading' | translate: { round: roundControl.value } }}
   </div>
-  <div class="error" role="alert" *ngIf="errorMessage">
+  <div class="error" *ngIf="errorMessage">
     {{ errorMessage }} <button class="outline" type="button" (click)="load()">{{ 'common.tryAgain' | translate }}</button>
   </div>
-  <div class="empty" *ngIf="showEmptyHistory">{{ 'scoreHistory.empty' | translate: { round: roundControl.value } }}</div>
+  <div class="empty" *ngIf="showEmptyHistory">{{ 'scoreEditHistory.empty' | translate: { round: roundControl.value } }}</div>
 
   <!-- ตารางรายการแก้คะแนนที่ได้จากรอบที่เลือก -->
   <div class="table-wrap" *ngIf="entries.length">
     <table>
       <thead>
         <tr>
-          <th scope="col">{{ 'scoreHistory.colTime' | translate }}</th>
-          <th scope="col">{{ 'scoreHistory.colEditor' | translate }}</th>
+          <th scope="col">{{ 'scoreEditHistory.colTime' | translate }}</th>
+          <th scope="col">{{ 'scoreEditHistory.colEditor' | translate }}</th>
           <th scope="col">{{ 'common.member' | translate }}</th>
-          <th scope="col">{{ 'scoreHistory.colChange' | translate }}</th>
-          <th scope="col">{{ 'scoreHistory.colBeforeAfter' | translate }}</th>
+          <th scope="col">{{ 'scoreEditHistory.colChange' | translate }}</th>
+          <th scope="col">{{ 'scoreEditHistory.colBeforeAfter' | translate }}</th>
         </tr>
       </thead>
       <tbody>

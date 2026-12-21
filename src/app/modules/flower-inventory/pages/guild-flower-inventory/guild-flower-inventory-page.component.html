@@ -1,49 +1,49 @@
 <!-- ชื่อหน้าและคำอธิบายคลังดอกไม้รวมของกิลด์ -->
 <section class="page-head rise" style="--i: 0">
   <div>
-    <div class="eyebrow">{{ 'overview.eyebrow' | translate }}</div>
-    <h1>{{ 'nav.guildFlowers' | translate }}</h1>
-    <p>{{ 'overview.subtitle' | translate }}</p>
+    <div class="eyebrow">{{ 'guildFlowerInventory.eyebrow' | translate }}</div>
+    <h1>{{ 'sideMenu.guildFlowers' | translate }}</h1>
+    <p>{{ 'guildFlowerInventory.subtitle' | translate }}</p>
   </div>
 </section>
 <!-- สถานะระหว่างรอข้อมูล พร้อมข้อความและปุ่มลองใหม่เมื่อโหลดไม่ได้ -->
-<div class="message loading-line" role="status" *ngIf="loading">
-  <span class="spinner" aria-hidden="true"></span>{{ 'overview.loading' | translate }}
+<div class="message loading-line" *ngIf="loading">
+  <span class="spinner"></span>{{ 'guildFlowerInventory.loading' | translate }}
 </div>
-<div class="skeletons" aria-hidden="true" *ngIf="loading">
+<div class="skeletons" *ngIf="loading">
   <div class="skeleton"></div>
   <div class="skeleton"></div>
   <div class="skeleton short"></div>
 </div>
 <p class="hint wake-hint" *ngIf="loading">{{ 'common.serverWaking' | translate }}</p>
-<div class="error" role="alert" *ngIf="errorMessage">
+<div class="error" *ngIf="errorMessage">
   {{ errorMessage }}
   <button class="outline" type="button" id="overview-retry" [disabled]="loading" (click)="refresh(true)">
     {{ 'common.retryLoad' | translate }}
   </button>
 </div>
 <!-- สรุปผลสำหรับโปรแกรมอ่านหน้าจอ และตัวเลขภาพรวมสำหรับคนที่เปิดหน้า -->
-<p class="sr-only" role="status">{{ resultSummary }}</p>
+<p class="sr-only">{{ resultSummary }}</p>
 <div class="stats" *ngIf="loaded">
   <div class="stat rise" style="--i: 1">
-    <span>{{ 'overview.statActiveMembers' | translate }}</span><strong>{{ activeCount }}</strong>
+    <span>{{ 'guildFlowerInventory.statActiveMembers' | translate }}</span><strong>{{ activeCount }}</strong>
   </div>
   <div class="stat rise" style="--i: 2">
-    <span>{{ 'overview.statHeld' | translate }}</span><strong>{{ ownedCount }}</strong>
+    <span>{{ 'guildFlowerInventory.statHeld' | translate }}</span><strong>{{ ownedCount }}</strong>
   </div>
   <div class="stat rise" style="--i: 3">
-    <span>{{ 'overview.statTotal' | translate }}</span><strong>{{ masterCount }}</strong>
+    <span>{{ 'guildFlowerInventory.statTotal' | translate }}</span><strong>{{ masterCount }}</strong>
   </div>
 </div>
 <!-- ค้นหาดอกไม้และแสดงรายการหลังโหลดข้อมูลเรียบร้อย -->
 <section class="card rise" style="--i: 4" *ngIf="loaded">
-  <label for="overview-search">{{ 'overview.searchLabel' | translate }}</label>
+  <label for="overview-search">{{ 'guildFlowerInventory.searchLabel' | translate }}</label>
   <input
     id="overview-search"
     type="search"
     autocomplete="off"
     [formControl]="queryControl"
-    [placeholder]="'overview.searchPlaceholder' | translate"
+    [placeholder]="'guildFlowerInventory.searchPlaceholder' | translate"
   />
   <div class="section-bar">
     <h2>
@@ -66,16 +66,14 @@
         class="flower-head"
         [id]="flowerHeadId(row)"
         (click)="toggle(row.flowerId)"
-        [attr.aria-expanded]="isExpanded(row)"
-        [attr.aria-controls]="ownersPanelId(row)"
       >
         <app-flower-bloom class="mini" [seed]="row.flowerId" [name]="row.name" variant="cutout"></app-flower-bloom
         ><span class="flower-main"
           ><strong>{{ row.name }}</strong
           ><small>{{ ownerCountText(row) }}</small>
-          <span class="bar" aria-hidden="true"><span class="fill" [style.width.%]="popularity(row)"></span></span
+          <span class="bar"><span class="fill" [style.width.%]="popularity(row)"></span></span
         ></span>
-        <svg class="chev" width="20" height="20" aria-hidden="true">
+        <svg class="chev" width="20" height="20">
           <use href="assets/icons/chevron-down.svg#chevron-down"></use>
         </svg>
       </button>
@@ -87,7 +85,7 @@
         <div class="owners-clip">
           <div class="owners">
             <span class="owner" *ngFor="let owner of row.owners; let i = index">{{ ownerName(i, row) }}</span>
-            <span class="muted" *ngIf="hasNoOwners(row)">{{ 'overview.noHolders' | translate }}</span>
+            <span class="muted" *ngIf="hasNoOwners(row)">{{ 'guildFlowerInventory.noHolders' | translate }}</span>
           </div>
         </div>
       </div>
@@ -104,7 +102,7 @@
     <div class="empty">{{ emptyMessageKey | translate }}</div>
     <div class="more" *ngIf="settledQuery as flowerName">
       <a class="btn outline" routerLink="/inventory/member" [queryParams]="{ flower: flowerName }">{{
-        'overview.goToInventory' | translate
+        'guildFlowerInventory.goToInventory' | translate
       }}</a>
     </div>
   </ng-template>

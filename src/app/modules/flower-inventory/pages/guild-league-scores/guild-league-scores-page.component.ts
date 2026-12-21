@@ -21,11 +21,11 @@ export type LeagueTab = 'overview' | 'record' | 'history';
 export class GuildLeagueScoresPageComponent {
   tab: LeagueTab = 'overview';
   overview: PerformanceOverview | null = null;
-  /** ปุ่มแท็บ พร้อม id ของปุ่มและ panel ที่ผูกกัน (aria-controls / aria-labelledby) */
-  readonly tabs: { key: LeagueTab; text: string; tabId: string; panelId: string }[] = [
-    { key: 'overview', text: 'ภาพรวมคะแนน', tabId: 'league-tab-overview', panelId: 'league-panel-overview' },
-    { key: 'record', text: 'บันทึกคะแนน', tabId: 'league-tab-record', panelId: 'league-panel-record' },
-    { key: 'history', text: 'ประวัติการแก้', tabId: 'league-tab-history', panelId: 'league-panel-history' },
+  /** ปุ่มแท็บ พร้อม id ของปุ่ม (ใช้ย้ายโฟกัสด้วยปุ่มลูกศร) */
+  readonly tabs: { key: LeagueTab; text: string; tabId: string }[] = [
+    { key: 'overview', text: 'ภาพรวมคะแนน', tabId: 'league-tab-overview' },
+    { key: 'record', text: 'บันทึกคะแนน', tabId: 'league-tab-record' },
+    { key: 'history', text: 'ประวัติการแก้', tabId: 'league-tab-history' },
   ];
   /** ตารางภาพรวมคะแนน (อยู่ในหน้าตลอด) ใช้อ่าน error ตอนโหลดภาพรวมไม่สำเร็จ */
   @ViewChild('roster', { static: true }) private roster!: LeagueMemberStandingsComponent;

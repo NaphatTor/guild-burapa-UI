@@ -1,18 +1,15 @@
 <!-- หัวหน้ากิลด์ลีก บอกว่าหน้านี้รวมข้อมูลผลงานของกิลด์ -->
 <section class="page-head rise" style="--i: 0">
-  <div class="eyebrow">{{ 'league.eyebrow' | translate }}</div>
-  <h1>{{ 'nav.guildLeague' | translate }}</h1>
-  <p>{{ 'league.subtitle' | translate }}</p>
+  <div class="eyebrow">{{ 'guildLeagueScores.eyebrow' | translate }}</div>
+  <h1>{{ 'sideMenu.guildLeague' | translate }}</h1>
+  <p>{{ 'guildLeagueScores.subtitle' | translate }}</p>
 </section>
 <!-- ปุ่มแท็บ ใช้สลับระหว่างภาพรวม บันทึกผล และประวัติ -->
-<div class="tabs" role="tablist" [attr.aria-label]="'nav.guildLeague' | translate" (keydown)="onTabKey($event)">
+<div class="tabs" (keydown)="onTabKey($event)">
   <button
     type="button"
-    role="tab"
     *ngFor="let item of tabs"
     [id]="item.tabId"
-    [attr.aria-controls]="item.panelId"
-    [attr.aria-selected]="isSelected(item.key)"
     [attr.tabindex]="tabIndexFor(item.key)"
     [class.on]="isSelected(item.key)"
     (click)="select(item.key)"
@@ -21,15 +18,15 @@
   </button>
 </div>
 <!-- แท็บภาพรวม แสดงรายชื่อสมาชิกและส่งข้อมูลภาพรวมให้หน้าหลัก -->
-<div id="league-panel-overview" role="tabpanel" aria-labelledby="league-tab-overview" [hidden]="isPanelHidden('overview')">
+<div id="league-panel-overview" [hidden]="isPanelHidden('overview')">
   <app-league-member-standings #roster (overviewChange)="onOverviewChange($event)"></app-league-member-standings>
 </div>
 <!-- แท็บบันทึกผล รอให้ภาพรวมพร้อมก่อนเปิดเครื่องมือบันทึกของแอดมิน -->
-<div id="league-panel-record" role="tabpanel" aria-labelledby="league-tab-record" [hidden]="isPanelHidden('record')">
-  <div class="message loading-line" role="status" *ngIf="showWaitingForOverview">
-    <span class="spinner" aria-hidden="true"></span>{{ 'league.waiting' | translate }}
+<div id="league-panel-record" [hidden]="isPanelHidden('record')">
+  <div class="message loading-line" *ngIf="showWaitingForOverview">
+    <span class="spinner"></span>{{ 'guildLeagueScores.waiting' | translate }}
   </div>
-  <div class="error" role="alert" *ngIf="showOverviewError">
+  <div class="error" *ngIf="showOverviewError">
     {{ roster.errorMessage }}
     <button class="outline" type="button" (click)="roster.load()">{{ 'common.retryLoad' | translate }}</button>
   </div>
@@ -40,6 +37,6 @@
   ></app-league-score-management>
 </div>
 <!-- แท็บประวัติ ส่งข้อมูลรอบและบอกส่วนประวัติว่าแท็บกำลังเปิดอยู่ -->
-<div id="league-panel-history" role="tabpanel" aria-labelledby="league-tab-history" [hidden]="isPanelHidden('history')">
+<div id="league-panel-history" [hidden]="isPanelHidden('history')">
   <app-league-score-edit-history [overview]="overview" [active]="isSelected('history')"></app-league-score-edit-history>
 </div>

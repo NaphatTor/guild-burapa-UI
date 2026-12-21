@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { MEMBER } from '../fixtures/env';
 import { login } from '../fixtures/login';
 import { createTempAccount, patchAccount } from '../fixtures/auth-account';
+import { alertBox, statusBox, mainNav } from '../fixtures/locators';
 
 const SUBMIT = 'เข้าสู่สวนของเรา';
 const ME = '**/api/v1/auth/me*';
@@ -17,7 +18,7 @@ test.describe('profile check failures (K40, K43)', () => {
   test('K40 /auth/me answering 500 shows a server message, retry and sign-out, and retry recovers', async ({ page }) => {
     await page.route(ME, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
     await submit(page);
-    await expect(page.getByRole('alert').filter({ hasText: 'เข้าสู่ Firebase แล้ว แต่ระบบกลางตอบกลับผิดพลาด' })).toBeVisible();
+    await expect(alertBox(page).filter({ hasText: 'เข้าสู่ Firebase แล้ว แต่ระบบกลางตอบกลับผิดพลาด' })).toBeVisible();
     await expect(page).toHaveTitle('เชื่อมต่อระบบไม่ได้ | วังบูรพา');
     await expect(page.getByRole('button', { name: 'ออกจากระบบ' })).toBeVisible();
     await page.unroute(ME);
@@ -28,7 +29,7 @@ test.describe('profile check failures (K40, K43)', () => {
   test('K40 a malformed /auth/me body is treated as a server fault, not a verdict on the account', async ({ page }) => {
     await page.route(ME, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"unexpected":true}' }));
     await submit(page);
-    await expect(page.getByRole('alert').filter({ hasText: 'ระบบกลางตอบกลับผิดพลาด' })).toBeVisible();
+    await expect(alertBox(page).filter({ hasText: 'ระบบกลางตอบกลับผิดพลาด' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'ลองเชื่อมต่อใหม่' })).toBeVisible();
   });
 
@@ -42,7 +43,7 @@ test.describe('profile check failures (K40, K43)', () => {
       });
     });
     await submit(page);
-    await expect(page.getByRole('status').filter({ hasText: 'กำลังเชื่อมต่อระบบกลาง' })).toBeVisible();
+    await expect(statusBox(page).filter({ hasText: 'กำลังเชื่อมต่อระบบกลาง' })).toBeVisible();
     await page.getByRole('button', { name: 'ออกจากระบบ' }).click();
     await expect(page.locator('#username')).toBeVisible();
     await expect(page).toHaveURL(/\/auth\/login/);
@@ -86,7 +87,7 @@ test.describe('two tabs and role changes (K42, K45)', () => {
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/auth\/access-denied/);
     await page.goto('/inventory/member');
-    await expect(page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('link')).toHaveCount(2);
+    await expect(mainNav(page).getByRole('link')).toHaveCount(2);
     await expect(page.locator('header .role')).toHaveText('MEMBER');
   });
 
@@ -96,7 +97,7 @@ test.describe('two tabs and role changes (K42, K45)', () => {
     await patchAccount(acc.uid, { active: false });
     await page.reload();
     await expect(page).toHaveURL(/\/auth\/access-denied/);
-    await expect(page.getByRole('alert').filter({ hasText: 'ปิดใช้งาน' })).toBeVisible();
+    await expect(alertBox(page).filter({ hasText: 'ปิดใช้งาน' })).toBeVisible();
     await expect(page).toHaveTitle('ไม่มีสิทธิ์เข้าใช้งาน | วังบูรพา');
     await expect(page.getByRole('button', { name: 'ออกจากระบบ' })).toBeVisible();
   });

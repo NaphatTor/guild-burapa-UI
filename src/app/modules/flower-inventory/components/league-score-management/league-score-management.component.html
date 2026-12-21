@@ -1,13 +1,10 @@
 <!-- เครื่องมือแอดมินสำหรับจัดการคะแนน รอบ ยอดบริจาค และเกณฑ์ผ่าน -->
-<section class="admin card" [attr.aria-label]="'perfAdmin.label' | translate" [attr.aria-busy]="busy">
-  <div class="tabs" role="tablist" [attr.aria-label]="'perfAdmin.sections' | translate" (keydown)="onTabKey($event)">
+<section class="admin card">
+  <div class="tabs" (keydown)="onTabKey($event)">
     <button
       type="button"
-      role="tab"
       *ngFor="let item of tabs"
       [id]="item.tabId"
-      [attr.aria-controls]="item.panelId"
-      [attr.aria-selected]="isTabSelected(item.key)"
       [attr.tabindex]="tabIndexFor(item.key)"
       [class.on]="isTabSelected(item.key)"
       (click)="selectTab(item.key)"
@@ -17,18 +14,18 @@
   </div>
 
   <!-- ข้อความแจ้งผลจากการบันทึกหรือข้อผิดพลาด -->
-  <div class="success" role="status" *ngIf="message">{{ message }}</div>
-  <div class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
+  <div class="success" *ngIf="message">{{ message }}</div>
+  <div class="error" *ngIf="errorMessage">{{ errorMessage }}</div>
 
   <!-- Scores -->
   <!-- แท็บบันทึกคะแนน เลือกรอบก่อนกรอกข้อมูล -->
-  <div class="pane" role="tabpanel" id="admin-panel-scores" aria-labelledby="admin-tab-scores" *ngIf="isTabSelected('scores')">
+  <div class="pane" id="admin-panel-scores" *ngIf="isTabSelected('scores')">
     <div class="empty" *ngIf="!hasRounds">
-      {{ 'perfAdmin.noRounds' | translate }}
-      <button class="outline" type="button" (click)="startNewRound()">{{ 'perfAdmin.newRound' | translate }}</button>
+      {{ 'leagueScoreManagement.noRounds' | translate }}
+      <button class="outline" type="button" (click)="startNewRound()">{{ 'leagueScoreManagement.newRound' | translate }}</button>
     </div>
     <ng-container *ngIf="hasRounds">
-      <label for="admin-round">{{ 'perfAdmin.roundToRecord' | translate }}</label>
+      <label for="admin-round">{{ 'leagueScoreManagement.roundToRecord' | translate }}</label>
       <select
         id="admin-round"
         #adminRound
@@ -39,24 +36,24 @@
           {{ 'common.roundWithDate' | translate: { round: round.roundNo, date: thaiDate(round.date) } }}
         </option>
       </select>
-      <p class="hint" *ngIf="hasUnsavedEdits">{{ 'perfAdmin.saveBeforeSwitch' | translate }}</p>
-      <p class="hint" *ngIf="pasteOpen">{{ 'perfAdmin.closePasteBeforeSwitch' | translate }}</p>
+      <p class="hint" *ngIf="hasUnsavedEdits">{{ 'leagueScoreManagement.saveBeforeSwitch' | translate }}</p>
+      <p class="hint" *ngIf="pasteOpen">{{ 'leagueScoreManagement.closePasteBeforeSwitch' | translate }}</p>
       <p class="hint">
         {{ progressText }}
       </p>
-      <div class="message loading-line" role="status" *ngIf="rowsLoading">
-        <span class="spinner" aria-hidden="true"></span>{{ 'perfAdmin.loadingRound' | translate }}
+      <div class="message loading-line" *ngIf="rowsLoading">
+        <span class="spinner"></span>{{ 'leagueScoreManagement.loadingRound' | translate }}
       </div>
-      <div class="error" role="alert" *ngIf="rowsError">
+      <div class="error" *ngIf="rowsError">
         {{ rowsError }}
         <button class="outline" type="button" (click)="retryRows()">{{ 'common.retryLoad' | translate }}</button>
       </div>
       <div class="paste-open" *ngIf="showPasteOpener">
         <button id="paste-open" type="button" class="outline" [disabled]="!canPaste" (click)="openPaste()">
-          {{ 'perfAdmin.paste' | translate }}
+          {{ 'leagueScoreManagement.paste' | translate }}
         </button>
-        <small class="hint" *ngIf="hasUnsavedEdits">{{ 'perfAdmin.saveSinglesFirst' | translate }}</small>
-        <small class="hint" *ngIf="showPasteDraftHint">{{ 'perfAdmin.pasteDraftPending' | translate }}</small>
+        <small class="hint" *ngIf="hasUnsavedEdits">{{ 'leagueScoreManagement.saveSinglesFirst' | translate }}</small>
+        <small class="hint" *ngIf="showPasteDraftHint">{{ 'leagueScoreManagement.pasteDraftPending' | translate }}</small>
       </div>
 
       <app-league-score-paste
@@ -84,14 +81,14 @@
           <small class="hint" *ngIf="hasMemberQuery">{{ memberFilterSummaryText }}</small
           >
         </div>
-        <p class="hint" role="status" *ngIf="showMemberNotFound">
+        <p class="hint" *ngIf="showMemberNotFound">
           {{ memberNotFoundText }}
         </p>
         <ul class="score-rows" *ngIf="rowsReady">
           <li *ngFor="let row of visibleRows; trackBy: trackMember" [class.below]="isBelow(row)">
             <span class="who">{{ row.name }}</span>
             <label class="sr-only" [for]="scoreInputId(row)">{{
-              'perfAdmin.scoreOf' | translate: { name: row.name }
+              'leagueScoreManagement.scoreOf' | translate: { name: row.name }
             }}</label>
             <input
               [id]="scoreInputId(row)"
@@ -99,35 +96,33 @@
               #scoreInput
               autocomplete="off"
               [formControl]="row.scoreControl"
-              [attr.aria-invalid]="hasBadScore(row) ? 'true' : null"
               (input)="updateScore(row, scoreInput.value)"
-              [placeholder]="'perfAdmin.scorePlaceholder' | translate"
+              [placeholder]="'leagueScoreManagement.scorePlaceholder' | translate"
             />
-            <span class="kinds" role="group" [attr.aria-label]="'perfAdmin.resultKindOf' | translate: { name: row.name }">
+            <span class="kinds">
               <button
                 type="button"
                 *ngFor="let kind of kinds"
                 [class.on]="isKindSelected(row, kind.key)"
-                [attr.aria-pressed]="isKindSelected(row, kind.key)"
                 [disabled]="busy"
                 (click)="setKind(row, kind.key)"
               >
                 {{ kind.text }}
               </button>
             </span>
-            <small class="note invalid-hint" role="status" *ngIf="hasBadScore(row)">{{ scoreRuleText }}</small>
+            <small class="note invalid-hint" *ngIf="hasBadScore(row)">{{ scoreRuleText }}</small>
             <small class="note" *ngIf="isBelow(row)">{{ belowThresholdNoteKey(row) | translate }}</small>
             <small class="note muted" *ngIf="willClear(row)">{{
-              'perfAdmin.willClear' | translate
+              'leagueScoreManagement.willClear' | translate
             }}</small>
           </li>
         </ul>
         <div class="actions">
           <button type="button" class="outline" [disabled]="editActionsDisabled" (click)="cancelEdits()">
-            {{ 'perfAdmin.cancelEdits' | translate }}
+            {{ 'leagueScoreManagement.cancelEdits' | translate }}
           </button>
           <button type="button" class="primary" [disabled]="editActionsDisabled" (click)="saveScores()">
-            <span class="spinner" *ngIf="busy" aria-hidden="true"></span
+            <span class="spinner" *ngIf="busy"></span
             >{{ saveScoresLabelText }}
           </button>
         </div>
@@ -136,24 +131,24 @@
   </div>
 
   <!-- New round -->
-  <div role="tabpanel" id="admin-panel-round" aria-labelledby="admin-tab-round" [hidden]="isPanelHidden('round')">
+  <div id="admin-panel-round" [hidden]="isPanelHidden('round')">
     <!-- ฟอร์มสร้างรอบแข่งขันใหม่ -->
     <form class="pane grid2" [formGroup]="newRoundForm" (ngSubmit)="createRound()">
       <div>
-        <label for="new-round-no">{{ 'perfAdmin.roundNo' | translate }}</label>
+        <label for="new-round-no">{{ 'leagueScoreManagement.roundNo' | translate }}</label>
         <input
           id="new-round-no"
           inputmode="numeric"
           autocomplete="off"
           formControlName="roundNo"
-          [placeholder]="'perfAdmin.roundNoPlaceholder' | translate"
+          [placeholder]="'leagueScoreManagement.roundNoPlaceholder' | translate"
         />
       </div>
       <div>
-        <label for="new-round-date">{{ 'perfAdmin.roundDate' | translate }}</label>
+        <label for="new-round-date">{{ 'leagueScoreManagement.roundDate' | translate }}</label>
         <input id="new-round-date" type="date" formControlName="date" />
       </div>
-      <p class="hint wide">{{ 'perfAdmin.addRoundHint' | translate }}</p>
+      <p class="hint wide">{{ 'leagueScoreManagement.addRoundHint' | translate }}</p>
       <button class="primary wide" type="submit" [disabled]="busy">
         {{ createRoundLabelText }}
       </button>
@@ -164,11 +159,10 @@
       *ngIf="hasRounds"
       [formGroup]="editRoundForm"
       (ngSubmit)="saveRoundDate()"
-      aria-labelledby="edit-round-title"
     >
-      <h3 class="wide" id="edit-round-title">{{ 'perfAdmin.editRoundDate' | translate }}</h3>
+      <h3 class="wide" id="edit-round-title">{{ 'leagueScoreManagement.editRoundDate' | translate }}</h3>
       <div>
-        <label for="edit-round-no">{{ 'perfAdmin.roundToEdit' | translate }}</label>
+        <label for="edit-round-no">{{ 'leagueScoreManagement.roundToEdit' | translate }}</label>
         <select
           id="edit-round-no"
           formControlName="roundNo"
@@ -179,17 +173,17 @@
         </select>
       </div>
       <div>
-        <label for="edit-round-date">{{ 'perfAdmin.newRoundDate' | translate }}</label>
+        <label for="edit-round-date">{{ 'leagueScoreManagement.newRoundDate' | translate }}</label>
         <input id="edit-round-date" type="date" formControlName="date" />
       </div>
       <button class="outline wide" type="submit" [disabled]="busy">
-        {{ 'perfAdmin.saveRoundDate' | translate: { round: editRoundForm.controls.roundNo.value } }}
+        {{ 'leagueScoreManagement.saveRoundDate' | translate: { round: editRoundForm.controls.roundNo.value } }}
       </button>
     </form>
   </div>
 
   <!-- Donation -->
-  <div role="tabpanel" id="admin-panel-donation" aria-labelledby="admin-tab-donation" [hidden]="isPanelHidden('donation')">
+  <div id="admin-panel-donation" [hidden]="isPanelHidden('donation')">
     <!-- ฟอร์มเพิ่มยอดบริจาคสะสมของสมาชิก -->
     <form class="pane grid2" [formGroup]="donationForm" (ngSubmit)="addDonation()">
       <div class="wide">
@@ -212,11 +206,11 @@
           autocomplete="off"
           formControlName="total"
           (input)="onDonationTotalInput()"
-          [placeholder]="'perfAdmin.donationPlaceholder' | translate"
+          [placeholder]="'leagueScoreManagement.donationPlaceholder' | translate"
         />
       </div>
       <div>
-        <label for="don-date">{{ 'perfAdmin.donationAsOf' | translate }}</label>
+        <label for="don-date">{{ 'leagueScoreManagement.donationAsOf' | translate }}</label>
         <input
           id="don-date"
           type="date"
@@ -224,28 +218,28 @@
           (input)="onDonationDateInput()"
         />
       </div>
-      <p class="hint wide">{{ 'perfAdmin.donationHint' | translate }}</p>
-      <div class="notice wide" role="alert" *ngIf="confirmLowerTotal">
+      <p class="hint wide">{{ 'leagueScoreManagement.donationHint' | translate }}</p>
+      <div class="notice wide" *ngIf="confirmLowerTotal">
         {{ donationLowerText }}
       </div>
-      <button class="primary wide" type="submit" [disabled]="busy">{{ 'perfAdmin.saveDonation' | translate }}</button>
+      <button class="primary wide" type="submit" [disabled]="busy">{{ 'leagueScoreManagement.saveDonation' | translate }}</button>
     </form>
   </div>
 
   <!-- Threshold -->
-  <div role="tabpanel" id="admin-panel-threshold" aria-labelledby="admin-tab-threshold" [hidden]="isPanelHidden('threshold')">
+  <div id="admin-panel-threshold" [hidden]="isPanelHidden('threshold')">
     <!-- ฟอร์มบันทึกคะแนนขั้นต่ำสำหรับผ่าน -->
     <form class="pane grid2" [formGroup]="thresholdForm" (ngSubmit)="saveThreshold()">
       <div>
-        <label for="threshold">{{ 'perfAdmin.threshold' | translate }}</label>
+        <label for="threshold">{{ 'leagueScoreManagement.threshold' | translate }}</label>
         <input
           id="threshold"
           inputmode="numeric"
           formControlName="threshold"
         />
       </div>
-      <p class="hint wide">{{ 'perfAdmin.thresholdHint' | translate }}</p>
-      <button class="primary wide" type="submit" [disabled]="busy">{{ 'perfAdmin.saveThreshold' | translate }}</button>
+      <p class="hint wide">{{ 'leagueScoreManagement.thresholdHint' | translate }}</p>
+      <button class="primary wide" type="submit" [disabled]="busy">{{ 'leagueScoreManagement.saveThreshold' | translate }}</button>
     </form>
   </div>
 </section>

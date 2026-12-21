@@ -19,7 +19,7 @@ interface Mote {
   imports: [NgFor],
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './ambient-background.component.scss',
-  // วาดจุดตกแต่งพื้นหลังตามรายการ motes และซ่อนจากโปรแกรมอ่านหน้าจอ
+  // วาดจุดตกแต่งพื้นหลังตามรายการ motes
   templateUrl: './ambient-background.component.html',
 })
 export class AmbientBackgroundComponent {

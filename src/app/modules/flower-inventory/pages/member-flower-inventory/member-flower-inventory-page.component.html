@@ -1,21 +1,21 @@
 <output class="notice" *ngIf="authorizationPending"
-  >{{ 'memberSeeds.authPending' | translate }}
+  >{{ 'memberFlowerInventory.authPending' | translate }}
   <button type="button" class="outline" (click)="retryAuthorization()">
     {{ 'common.retryAuthorization' | translate }}
   </button></output
 >
 <output class="notice" *ngIf="draftDiscarded"
-  >{{ 'memberSeeds.roleChanged' | translate }}
+  >{{ 'memberFlowerInventory.roleChanged' | translate }}
   <button type="button" class="outline" (click)="acknowledgeDraftDiscarded()">
-    {{ 'memberSeeds.acknowledge' | translate }}
+    {{ 'memberFlowerInventory.acknowledge' | translate }}
   </button></output
 >
 <!-- หัวหน้าคลังดอกไม้ ชื่อหัวเรื่องเปลี่ยนตามบทบาทของผู้ใช้ -->
 <section class="page-head rise" style="--i: 0">
   <div>
-    <div class="eyebrow">{{ 'memberSeeds.eyebrow' | translate }}</div>
+    <div class="eyebrow">{{ 'memberFlowerInventory.eyebrow' | translate }}</div>
     <h1>{{ pageTitleKey | translate }}</h1>
-    <p>{{ 'memberSeeds.subtitle' | translate }}</p>
+    <p>{{ 'memberFlowerInventory.subtitle' | translate }}</p>
   </div>
 </section>
 <!-- แถบผลงานของสมาชิกที่เลือก แสดงหลังโหลดข้อมูลหน้าแล้ว -->
@@ -26,27 +26,27 @@
   [startOpen]="!isAdmin"
 ></app-member-score-and-donation-summary>
 <output class="message loading-line" *ngIf="loading"
-  ><span class="spinner" aria-hidden="true"></span>{{ 'memberSeeds.loading' | translate }}</output
+  ><span class="spinner"></span>{{ 'memberFlowerInventory.loading' | translate }}</output
 >
 <!-- ตัวอย่างช่องข้อมูลระหว่างรอโหลดคลังครั้งแรก -->
-<div class="skeletons" aria-hidden="true" *ngIf="showInitialLoading">
+<div class="skeletons" *ngIf="showInitialLoading">
   <div class="skeleton"></div>
   <div class="skeleton"></div>
   <div class="skeleton short"></div>
 </div>
 <p class="hint wake-hint" *ngIf="showInitialLoading">{{ 'common.serverWaking' | translate }}</p>
 <!-- ข้อความผิดพลาดพร้อมปุ่มลองโหลดข้อมูลอีกครั้ง -->
-<div class="error" role="alert" *ngIf="errorMessage">
+<div class="error" *ngIf="errorMessage">
   {{ errorMessage }}
   <button class="outline" type="button" [disabled]="busy" (click)="retryLoad()">
     {{ 'common.loadLatest' | translate }}
   </button>
 </div>
-<output class="notice save-verification" aria-live="polite" *ngIf="saveVerificationPending">
+<output class="notice save-verification" *ngIf="saveVerificationPending">
   <!-- ตัวเลือกตรวจสอบและกู้แบบร่างเมื่อผลการบันทึกยังไม่ชัดเจน -->
   {{ saveVerificationMessage }}
   <button class="outline check-save" type="button" [disabled]="!canCheckSave" (click)="checkSaveResult()">
-    {{ 'memberSeeds.recheckResult' | translate }}
+    {{ 'memberFlowerInventory.recheckResult' | translate }}
   </button>
   <button
     class="outline accept-verified"
@@ -55,7 +55,7 @@
     [disabled]="!canCheckSave"
     (click)="useVerifiedInventory()"
   >
-    {{ 'memberSeeds.useDetected' | translate }}
+    {{ 'memberFlowerInventory.useDetected' | translate }}
   </button>
   <button
     class="outline"
@@ -64,7 +64,7 @@
     [disabled]="!canCheckSave"
     (click)="reloadMember()"
   >
-    {{ 'memberSeeds.reloadAndReselect' | translate }}
+    {{ 'memberFlowerInventory.reloadAndReselect' | translate }}
   </button>
   <button
     class="primary resend-save"
@@ -73,7 +73,7 @@
     [disabled]="!canCheckSave"
     (click)="resendSave()"
   >
-    {{ 'memberSeeds.resend' | translate }}
+    {{ 'memberFlowerInventory.resend' | translate }}
   </button>
   <button
     class="outline discard-save"
@@ -82,21 +82,21 @@
     [disabled]="!canDiscardUnconfirmed"
     (click)="reloadMember()"
   >
-    {{ 'memberSeeds.discardAndReload' | translate }}
+    {{ 'memberFlowerInventory.discardAndReload' | translate }}
   </button>
 </output>
 <!-- ข้อความเมื่อบัญชีนี้ยังไม่มีสมาชิกที่เชื่อมไว้ -->
-<div class="empty" *ngIf="showNoLinkedMember">{{ 'memberSeeds.noLinkedMember' | translate }}</div>
+<div class="empty" *ngIf="showNoLinkedMember">{{ 'memberFlowerInventory.noLinkedMember' | translate }}</div>
 <!-- พื้นที่คลังของสมาชิก แสดงเมื่อโหลดหน้าแล้วและมีสมาชิก -->
-<section class="card garden rise" style="--i: 1" *ngIf="showGarden" [attr.aria-busy]="busy">
+<section class="card garden rise" style="--i: 1" *ngIf="showGarden">
   <div class="garden-head">
     <h2>
       {{ gardenTitleText }}
     </h2>
     <span class="count" *ngIf="showSelectedCount"
-      >{{ 'memberSeeds.selected' | translate }} <strong>{{ selectedSeeds.length }}</strong> {{ 'memberSeeds.ofMax' | translate
+      >{{ 'memberFlowerInventory.selected' | translate }} <strong>{{ selectedSeeds.length }}</strong> {{ 'memberFlowerInventory.ofMax' | translate
       }}<ng-container *ngIf="inactiveSelectedCount">
-        {{ 'memberSeeds.inactiveCount' | translate: { count: inactiveSelectedCount } }}</ng-container
+        {{ 'memberFlowerInventory.inactiveCount' | translate: { count: inactiveSelectedCount } }}</ng-container
       ></span
     >
   </div>
@@ -109,14 +109,13 @@
       #memberFilter
       type="search"
       autocomplete="off"
-      [attr.aria-label]="'memberSeeds.searchMemberLabel' | translate"
       [placeholder]="'common.typeMemberToSearch' | translate"
       [value]="memberQuery"
       (input)="onMemberQueryInput(memberFilter.value)"
       (keydown.enter)="pickOnlyMatch($event)"
       [disabled]="memberPickerDisabled"
     />
-    <small class="hint" role="status" *ngIf="hasMemberQuery">{{ memberSearchResultText }}</small>
+    <small class="hint" *ngIf="hasMemberQuery">{{ memberSearchResultText }}</small>
     <select
       id="member-select"
       #memberSelect
@@ -131,14 +130,14 @@
   </div>
 
   <div class="empty garden-empty" *ngIf="!currentMemberId">
-    <span aria-hidden="true">❧</span>
-    <p>{{ 'memberSeeds.chooseMemberHint' | translate }}</p>
+    <span>❧</span>
+    <p>{{ 'memberFlowerInventory.chooseMemberHint' | translate }}</p>
   </div>
 
   <!-- เครื่องมือจัดการคลังจะเริ่มแสดงหลังเลือกสมาชิกแล้ว -->
   <ng-container *ngIf="currentMemberId">
     <output class="notice access-note" *ngIf="showAccessRejected">
-      {{ 'memberSeeds.permissionDenied' | translate }}
+      {{ 'memberFlowerInventory.permissionDenied' | translate }}
       <span class="access-actions"
         ><button class="outline" type="button" [disabled]="busy" (click)="reloadMember()">
           {{ 'common.loadLatest' | translate }}
@@ -149,14 +148,14 @@
       >
     </output>
     <!-- ค้นหาชื่อดอกไม้และเพิ่มชื่อใหม่เมื่อเงื่อนไขอนุญาต -->
-    <section class="finder" [class.ready]="finderReady" aria-labelledby="finder-title">
-      <span class="finder-leaf left" aria-hidden="true"></span
-      ><span class="finder-leaf right" aria-hidden="true"></span>
+    <section class="finder" [class.ready]="finderReady">
+      <span class="finder-leaf left"></span
+      ><span class="finder-leaf right"></span>
       <div class="finder-head">
         <span class="finder-icon"><app-lotus-icon class="large" /><i class="spark a"></i><i class="spark b"></i></span>
         <div>
-          <h3 id="finder-title">{{ 'memberSeeds.searchOrAdd' | translate }}</h3>
-          <p>{{ 'memberSeeds.searchOrAddHint' | translate }}</p>
+          <h3 id="finder-title">{{ 'memberFlowerInventory.searchOrAdd' | translate }}</h3>
+          <p>{{ 'memberFlowerInventory.searchOrAddHint' | translate }}</p>
         </div>
       </div>
       <div class="finder-row">
@@ -166,12 +165,11 @@
             id="seed-search"
             #seedSearch
             type="search"
-            [attr.aria-label]="'memberSeeds.searchFlowerLabel' | translate"
             [value]="searchTerm"
             (input)="onSearch(seedSearch.value)"
             [disabled]="editingLocked"
             autocomplete="off"
-            [placeholder]="'memberSeeds.searchFlowerPlaceholder' | translate"
+            [placeholder]="'memberFlowerInventory.searchFlowerPlaceholder' | translate"
           />
         </div>
         <button
@@ -183,40 +181,40 @@
           [attr.title]="addFlowerTitle"
           (click)="onAddFlowerClick(seedSearch)"
         >
-          <span class="plus" aria-hidden="true">＋</span><app-lotus-icon /><span>{{
-            'memberSeeds.addFlower' | translate
+          <span class="plus">＋</span><app-lotus-icon /><span>{{
+            'memberFlowerInventory.addFlower' | translate
           }}</span>
         </button>
       </div>
       <!-- ผลตอบกลับสำหรับคำค้นที่พิมพ์ไว้ -->
       <ng-container *ngIf="hasSearchTerm">
         <output class="finder-status ready" *ngIf="showNotFoundAddHint"
-          >{{ 'memberSeeds.notFoundPress' | translate: { query: trimmedSearchTerm } }}
-          <strong>{{ 'memberSeeds.addFlower' | translate }}</strong> {{ 'memberSeeds.notFoundPressAfter' | translate }}</output
+          >{{ 'memberFlowerInventory.notFoundPress' | translate: { query: trimmedSearchTerm } }}
+          <strong>{{ 'memberFlowerInventory.addFlower' | translate }}</strong> {{ 'memberFlowerInventory.notFoundPressAfter' | translate }}</output
         >
         <!-- นับเฉพาะการ์ดที่แสดงจริง: ตัวกรอง 'เลือกแล้ว' อาจซ่อนบางชื่อ (บอกแยกในบรรทัด hiddenMatchCount) -->
         <output class="finder-status" *ngIf="showPartialMatchAddHint"
-          >{{ 'memberSeeds.partialMatchPress' | translate: { count: filteredFlowers.length, query: trimmedSearchTerm } }}
-          <strong>{{ 'memberSeeds.addFlower' | translate }}</strong> {{ 'memberSeeds.partialMatchPressAfter' | translate }}</output
+          >{{ 'memberFlowerInventory.partialMatchPress' | translate: { count: filteredFlowers.length, query: trimmedSearchTerm } }}
+          <strong>{{ 'memberFlowerInventory.addFlower' | translate }}</strong> {{ 'memberFlowerInventory.partialMatchPressAfter' | translate }}</output
         >
         <output class="finder-status" *ngIf="showExactExists">{{
           exactExistsKey | translate: { query: trimmedSearchTerm }
         }}</output>
         <output class="finder-status" *ngIf="showNameTooLong">{{
-          'memberSeeds.nameTooLong' | translate: { length: newNameLength }
+          'memberFlowerInventory.nameTooLong' | translate: { length: newNameLength }
         }}</output>
         <output class="finder-status" *ngIf="hiddenMatchCount"
-          >{{ 'memberSeeds.hiddenUnselected' | translate: { count: hiddenMatchCount } }}
-          <strong>{{ 'memberSeeds.all' | translate }}</strong> {{ 'memberSeeds.hiddenUnselectedAfter' | translate }}</output
+          >{{ 'memberFlowerInventory.hiddenUnselected' | translate: { count: hiddenMatchCount } }}
+          <strong>{{ 'memberFlowerInventory.all' | translate }}</strong> {{ 'memberFlowerInventory.hiddenUnselectedAfter' | translate }}</output
         >
         <output class="finder-status" *ngIf="hiddenByFilter"
-          >{{ 'memberSeeds.exactNotSelected' | translate: { query: trimmedSearchTerm } }}
-          <strong>{{ 'memberSeeds.all' | translate }}</strong> {{ 'memberSeeds.exactNotSelectedAfter' | translate }}</output
+          >{{ 'memberFlowerInventory.exactNotSelected' | translate: { query: trimmedSearchTerm } }}
+          <strong>{{ 'memberFlowerInventory.all' | translate }}</strong> {{ 'memberFlowerInventory.exactNotSelectedAfter' | translate }}</output
         >
       </ng-container>
-      <output class="message" *ngIf="creatingFlower">{{ 'memberSeeds.refreshingFlowers' | translate }}</output>
+      <output class="message" *ngIf="creatingFlower">{{ 'memberFlowerInventory.refreshingFlowers' | translate }}</output>
       <output class="success" *ngIf="flowerNotice">{{ flowerNotice }}</output>
-      <div class="error" role="alert" *ngIf="flowerMessage">
+      <div class="error" *ngIf="flowerMessage">
         {{ flowerMessage }}
         <button
           class="outline"
@@ -225,31 +223,29 @@
           [disabled]="editingLocked"
           (click)="refreshFlowers()"
         >
-          {{ 'memberSeeds.reloadFlowers' | translate }}
+          {{ 'memberFlowerInventory.reloadFlowers' | translate }}
         </button>
       </div>
     </section>
     <!-- ปุ่มกรองรายการดอกไม้ เช่น ดูเฉพาะที่เลือกไว้ -->
-    <fieldset class="filters" [attr.aria-label]="'memberSeeds.filterList' | translate">
+    <fieldset class="filters">
       <button
         type="button"
         [class.active]="isFilter('all')"
-        [attr.aria-pressed]="isFilter('all')"
         (click)="setFilter('all')"
       >
-        {{ 'memberSeeds.all' | translate }}
+        {{ 'memberFlowerInventory.all' | translate }}
       </button>
       <button
         type="button"
         [class.active]="isFilter('selected')"
-        [attr.aria-pressed]="isFilter('selected')"
         (click)="setFilter('selected')"
       >
-        {{ 'memberSeeds.selected' | translate }}
+        {{ 'memberFlowerInventory.selected' | translate }}
       </button>
     </fieldset>
     <p class="hint" *ngIf="showInactiveSelectedHint">
-      {{ 'memberSeeds.inactiveSelected' | translate: { count: inactiveSelectedCount } }}
+      {{ 'memberFlowerInventory.inactiveSelected' | translate: { count: inactiveSelectedCount } }}
     </p>
 
     <!-- แสดงดอกไม้เป็นการ์ด กดการ์ดเพื่อเพิ่มหรือนำออกจากรายการที่เลือก -->
@@ -260,11 +256,10 @@
         *ngFor="let flower of visibleFlowers; trackBy: trackFlower"
         [class.on]="isSelected(flower.flowerId)"
         [id]="seedCardId(flower)"
-        [attr.aria-pressed]="isSelected(flower.flowerId)"
         [disabled]="seedCardDisabled(flower)"
         (click)="toggleSeed(flower)"
       >
-        <span class="add-mark" aria-hidden="true">{{ seedMark(flower) }}</span>
+        <span class="add-mark">{{ seedMark(flower) }}</span>
         <app-flower-bloom class="art" [seed]="flower.flowerId" [name]="flower.name" variant="framed"></app-flower-bloom>
         <strong>{{ flower.name }}</strong>
         <small>{{ seedCardHintKey(flower) | translate }}</small>
@@ -277,13 +272,13 @@
     <div class="empty" *ngIf="showNoFlowers">
       {{ emptyFlowersMessage }}
     </div>
-    <output class="finder-status" *ngIf="seedLimitReached">{{ 'memberSeeds.limitReached' | translate }}</output>
+    <output class="finder-status" *ngIf="seedLimitReached">{{ 'memberFlowerInventory.limitReached' | translate }}</output>
 
     <!-- หัวข้อและรายการดอกไม้ที่สมาชิกเลือกไว้ -->
     <div class="section-bar chosen-bar">
       <h3>
-        {{ 'memberSeeds.selectedTitle' | translate }}
-        <span>{{ 'memberSeeds.selectedCount' | translate: { count: selectedSeeds.length } }}</span>
+        {{ 'memberFlowerInventory.selectedTitle' | translate }}
+        <span>{{ 'memberFlowerInventory.selectedCount' | translate: { count: selectedSeeds.length } }}</span>
       </h3>
       <button
         class="outline"
@@ -292,13 +287,13 @@
         [disabled]="clearSeedsDisabled"
         (click)="clearSeeds()"
       >
-        {{ 'memberSeeds.clear' | translate }}
+        {{ 'memberFlowerInventory.clear' | translate }}
       </button>
     </div>
     <output class="notice undo" *ngIf="clearedSeeds"
-      >{{ 'memberSeeds.cleared' | translate }}
+      >{{ 'memberFlowerInventory.cleared' | translate }}
       <button class="outline" type="button" [disabled]="editingLocked" (click)="undoClear()">
-        {{ 'memberSeeds.undo' | translate }}
+        {{ 'memberFlowerInventory.undo' | translate }}
       </button></output
     >
     <div class="chips" id="selected-chips" *ngIf="selectedSeeds.length; else emptySeeds">
@@ -308,17 +303,16 @@
           type="button"
           [disabled]="editingLocked"
           (click)="removeSeed(i)"
-          [attr.aria-label]="'memberSeeds.removeFlower' | translate: { name: flowerName(seed) }"
         >
-          <span aria-hidden="true">×</span>
+          <span>×</span>
         </button></span
       >
     </div>
     <!-- ข้อความสำรองเมื่อยังไม่มีดอกไม้ที่เลือก -->
     <ng-template #emptySeeds>
-      <p class="hint" *ngIf="inventoryReady">{{ 'memberSeeds.noneSelected' | translate }}</p>
+      <p class="hint" *ngIf="inventoryReady">{{ 'memberFlowerInventory.noneSelected' | translate }}</p>
     </ng-template>
-    <p class="hint">{{ 'memberSeeds.maxHint' | translate }}</p>
+    <p class="hint">{{ 'memberFlowerInventory.maxHint' | translate }}</p>
 
     <!-- แถบบันทึกแสดงสถานะการแก้ไขและเรียก save() เมื่อกดปุ่ม -->
     <div
@@ -326,7 +320,7 @@
       [class.dirty]="hasPendingChanges"
       [class.has-error]="hasSaveError"
     >
-      <p class="save-error" role="alert" *ngIf="saveError">{{ saveError }}</p>
+      <p class="save-error" *ngIf="saveError">{{ saveError }}</p>
       <small [class.pending]="saveStatusPending">
         {{ saveStatusMessage }}
       </small>
@@ -337,14 +331,13 @@
         [disabled]="saveDisabled"
         (click)="save()"
       >
-        <span class="spinner" *ngIf="saving" aria-hidden="true"></span>
+        <span class="spinner" *ngIf="saving"></span>
         <app-check-icon *ngIf="justSaved" />
         <app-save-icon *ngIf="showSaveIcon" />
         {{ saveButtonLabel }}
         <span
           class="badge"
           *ngIf="hasPendingChanges"
-          [attr.aria-label]="'memberSeeds.pendingCount' | translate: { count: pendingCount }"
           >{{ pendingCount }}</span
         >
       </button>
