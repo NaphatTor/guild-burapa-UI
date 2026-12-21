@@ -20,7 +20,6 @@ import type { I18nKey } from '../../i18n/translate';
 import type { AuthState } from '../auth.models';
 import { toApiError } from '../../api/api-error';
 import { startLoginMotion } from './login-garden-animation';
-import { environment } from '../../../../environments/environment';
 import { matchingPasswords, passwordValidators, trimmedLength, usernameValidators } from '../../../shared/validation/form-validators';
 import { FIELD_LIMITS, NAME_MAX_LENGTH } from '../../../shared/validation/field-limits';
 
@@ -38,7 +37,6 @@ export class LoginPageComponent {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  readonly previewMotion = !environment.production || this.route.snapshot.queryParamMap.get('meteors') === 'on';
   private readonly location = inject(Location);
   private readonly cdr = inject(ChangeDetectorRef);
   // Set by an explicit action on this page (retry or sign-in); access-denied then continues to returnUrl.
@@ -83,7 +81,7 @@ export class LoginPageComponent {
     if (el === this.sceneEl) return;
     this.stopMotion?.();
     this.sceneEl = el;
-    this.stopMotion = el ? startLoginMotion(el, this.previewMotion) : null;
+    this.stopMotion = el ? startLoginMotion(el) : null;
   }
   private shakeTimer: ReturnType<typeof setTimeout> | null = null;
 

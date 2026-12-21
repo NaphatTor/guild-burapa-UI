@@ -177,11 +177,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .side-foot::before {
-    animation: none !important;
-  }
-}
 
 .side-foot .plant {
   font: 60px/1 var(--font-display);

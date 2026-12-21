@@ -73,9 +73,3 @@
     opacity: 0;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ambient {
-    display: none;
-  }
-}

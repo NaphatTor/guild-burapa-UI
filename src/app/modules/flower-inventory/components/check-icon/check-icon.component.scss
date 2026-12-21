@@ -13,9 +13,3 @@ use {
     stroke-dashoffset: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  use {
-    animation: none;
-    stroke-dashoffset: 0;
-  }
-}

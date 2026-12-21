@@ -1,9 +1,9 @@
 /**
  * หิมะโปรยบนฉากหน้าเข้าสู่ระบบ
- * หยุดเมื่อแท็บถูกซ่อน และเคารพค่าลดการเคลื่อนไหว ยกเว้นเมื่อเปิด preview
+ * หยุดเมื่อแท็บถูกซ่อนเพื่อประหยัดทรัพยากร
  * คืนฟังก์ชันล้าง listener และ animation frame
  */
-export function startLoginMotion(scene: HTMLElement, previewMotion = false): () => void {
+export function startLoginMotion(scene: HTMLElement): () => void {
   const win = scene.ownerDocument.defaultView;
   const canvas = scene.querySelector<HTMLCanvasElement>('canvas.fireflies');
   if (!win || !canvas || typeof win.requestAnimationFrame !== 'function' || /jsdom/i.test(win.navigator.userAgent))
@@ -43,7 +43,6 @@ export function startLoginMotion(scene: HTMLElement, previewMotion = false): () 
   }
 
   const dpr = Math.min(win.devicePixelRatio || 1, 2);
-  const reducedMotion = win.matchMedia?.('(prefers-reduced-motion: reduce)');
   const sprites = new Map<string, HTMLCanvasElement>();
   let width = 0;
   let height = 0;
@@ -105,23 +104,21 @@ export function startLoginMotion(scene: HTMLElement, previewMotion = false): () 
     last = time;
     const c = ctx!;
     c.clearRect(0, 0, width, height);
-    if (previewMotion || !reducedMotion?.matches) {
-      const light = root.dataset['theme'] === 'light';
-      for (const flake of flakes) {
-        flake.phase += dt * (0.65 + flake.depth);
-        flake.x += dt * (9 + 16 * flake.depth + Math.sin(flake.phase) * 12);
-        flake.y += dt * flake.speed;
-        if (flake.y > height + 12 || flake.x > width + 12) {
-          Object.assign(flake, spawn(false));
-        }
-        const edgeFade = Math.max(0, Math.min(1, (height - flake.y) / 22));
-        const entryFade = Math.max(0, Math.min(1, (flake.y + 6) / 18));
-        c.globalAlpha = flake.opacity * edgeFade * entryFade;
-        const radius = flake.radius;
-        c.drawImage(snowSprite(flake.depth > 0.78, light), flake.x - radius, flake.y - radius, radius * 2, radius * 2);
+    const light = root.dataset['theme'] === 'light';
+    for (const flake of flakes) {
+      flake.phase += dt * (0.65 + flake.depth);
+      flake.x += dt * (9 + 16 * flake.depth + Math.sin(flake.phase) * 12);
+      flake.y += dt * flake.speed;
+      if (flake.y > height + 12 || flake.x > width + 12) {
+        Object.assign(flake, spawn(false));
       }
-      c.globalAlpha = 1;
+      const edgeFade = Math.max(0, Math.min(1, (height - flake.y) / 22));
+      const entryFade = Math.max(0, Math.min(1, (flake.y + 6) / 18));
+      c.globalAlpha = flake.opacity * edgeFade * entryFade;
+      const radius = flake.radius;
+      c.drawImage(snowSprite(flake.depth > 0.78, light), flake.x - radius, flake.y - radius, radius * 2, radius * 2);
     }
+    c.globalAlpha = 1;
     frame = win.requestAnimationFrame(tick);
   };
   resize();

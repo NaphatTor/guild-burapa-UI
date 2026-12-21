@@ -74,7 +74,7 @@
 }
 /* Guild Burapa design system: a night-time fantasy garden.
    Tokens follow design-preview/tokens.json. Names from the older light theme are kept as aliases so every
-   component reads one source. Motion states what changed; prefers-reduced-motion switches it all off (end of file). */
+   component reads one source. Motion states what changed. */
 :root {
   color-scheme: dark;
   --font-body:
@@ -844,31 +844,6 @@ body::after {
   }
 }
 
-// ลดการเคลื่อนไหวตามการตั้งค่าของผู้ใช้
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-  /* Keep the cold-start hint on its 4 second timer, only without the fade. */
-  .wake-hint {
-    animation-duration: 0.01ms !important;
-    animation-delay: 4s !important;
-  }
-  .skeleton {
-    animation: none !important;
-    background: rgba(var(--rgb-purple), 0.2);
-  }
-  body::before,
-  body::after {
-    animation: none !important;
-  }
-}
 
 /* Windows High Contrast (forced colors) drops backgrounds and custom colors, so invalid and selected states get a shape too. */
 // ปรับการแสดงผลเมื่อระบบเปิดโหมดคอนทราสต์สูง

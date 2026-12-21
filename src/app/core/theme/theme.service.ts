@@ -51,21 +51,20 @@ export class ThemeService {
   }
 
   /**
-   * เปลี่ยนเป็นธีมที่ระบุ: ใช้ View Transition ถ้าเบราว์เซอร์รองรับและผู้ใช้ไม่ได้ขอลดการเคลื่อนไหว
-   * ไม่รองรับก็ค่อย ๆ เปลี่ยนสีด้วย transition ส่วนผู้ที่ขอลดการเคลื่อนไหวจะเปลี่ยนทันที
+   * เปลี่ยนเป็นธีมที่ระบุ: ใช้ View Transition ถ้าเบราว์เซอร์รองรับ
+   * ถ้าไม่รองรับก็ค่อย ๆ เปลี่ยนสีด้วย transition
    */
   set(next: Theme, origin?: { x: number; y: number }): void {
     if (next === this.theme) return;
     const root = this.doc.documentElement;
     const win = this.doc.defaultView;
-    const reduce = !!win?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const commit = () => {
       this.apply(next);
       this.state.next(next);
       this.save(next);
     };
     const start = (this.doc as Document & { startViewTransition?: StartViewTransition }).startViewTransition;
-    if (!reduce && typeof start === 'function' && origin && win) {
+    if (typeof start === 'function' && origin && win) {
       const radius = Math.hypot(
         Math.max(origin.x, win.innerWidth - origin.x),
         Math.max(origin.y, win.innerHeight - origin.y),
@@ -77,7 +76,7 @@ export class ThemeService {
       start.call(this.doc, commit).finished.finally(() => root.classList.remove('vt-theme'));
       return;
     }
-    if (!reduce && win) {
+    if (win) {
       root.classList.add('theme-fade');
       win.setTimeout(() => root.classList.remove('theme-fade'), 600);
     }

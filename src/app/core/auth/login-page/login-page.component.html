@@ -2,7 +2,7 @@
 <div class="login-scene" *ngIf="auth.state$ | async as state" [class.sign-in]="showSignIn(state)" #scene>
   <!-- ภาพพื้นหลังและปุ่มเปลี่ยนธีมของหน้าเข้าสู่ระบบ -->
   <div class="login-art" aria-hidden="true"></div>
-  <canvas class="petals fireflies" [class.preview-motion]="previewMotion" aria-hidden="true"></canvas>
+  <canvas class="petals fireflies" aria-hidden="true"></canvas>
   <app-theme-toggle class="login-theme"></app-theme-toggle>
 
   <!-- กล่องหลักที่รวมโลโก้ หัวเรื่อง และทางเลือกในการเข้าสู่ระบบ -->

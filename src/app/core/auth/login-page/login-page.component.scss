@@ -498,11 +498,3 @@ form.shake {
     }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .fireflies:not(.preview-motion) {
-    display: none;
-  }
-  form.shake {
-    animation: none;
-  }
-}

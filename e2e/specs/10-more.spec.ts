@@ -22,17 +22,23 @@ test.describe('login page extras (A1, A10, J3, L1)', () => {
     await expect(page).toHaveTitle('คลังดอกไม้ | วังบูรพา');
   });
 
-  test('A10 + J3 with reduced motion the sparkle layer stays (gentle twinkle) and a failed sign-in plays no visible animation', async ({ page }) => {
+  test('A10 + J3 motion remains enabled and failed sign-in shakes the form even with reduced motion on', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/auth/login');
     await expect(page.locator('.petals')).toBeVisible();
+    const form = page.locator('form').filter({ has: page.locator('#password') });
+    await form.evaluate((element) => {
+      element.addEventListener('animationstart', (event) => {
+        if (event instanceof AnimationEvent && event.target === element && event.animationName.includes('lg-shake')) {
+          element.setAttribute('data-test-shake-started', 'true');
+        }
+      });
+    });
     await page.locator('#username').fill(MEMBER.user);
     await page.locator('#password').fill('Wrong-Pass-9');
     await page.getByRole('button', { name: SUBMIT }).click();
     await expect(page.locator('#password-error')).toHaveText('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
-    const longAnimations = await page.evaluate(() => document.getAnimations()
-      .filter((a) => Number(a.effect?.getComputedTiming().duration) > 50 && a.playState === 'running').length);
-    expect(longAnimations).toBe(0);
+    await expect(form).toHaveAttribute('data-test-shake-started', 'true');
   });
 
   test('A10 control: without the reduced-motion preference the petals are shown', async ({ page }) => {

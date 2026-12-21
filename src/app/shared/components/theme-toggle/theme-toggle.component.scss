@@ -53,10 +53,3 @@
   // พระอาทิตย์มีแสงรอบๆ 0ซ้ายขวา 0บนล่าง ฟุ้ง6px
   filter: drop-shadow(0 0 6px currentColor);
 }
-
-// media เหมือน if ใน ts
-@media (prefers-reduced-motion: reduce) {
-  .ico {
-    transition: none;
-  }
-}

@@ -172,13 +172,6 @@
     grid-column: 1 / -1;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .owners-wrap,
-  .chev,
-  .fill {
-    transition: none;
-  }
-}
 .mini {
   flex: none;
   // Same slot width as a flower picture (.has-art), so every name starts at the same x; the bloom icon stays centred inside.
